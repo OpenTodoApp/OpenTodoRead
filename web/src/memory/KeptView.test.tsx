@@ -12,6 +12,7 @@ const kept: Kept = {
   title: 'How tides work',
   source: 'youtube.com',
   category: '',
+  collections: [],
   keptAt: '2026-12-01T00:00:00Z',
   marks: [],
   markCount: 0,
@@ -27,9 +28,9 @@ const show = (k: Kept) =>
       words={en}
       kept={k}
       lang="en"
-      categories={[]}
+      collections={[]}
       onBack={vi.fn()}
-      onPlace={vi.fn()}
+      onCollect={vi.fn()}
       onNote={vi.fn()}
       onForget={vi.fn()}
       onMark={vi.fn()}

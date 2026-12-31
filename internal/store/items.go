@@ -281,7 +281,7 @@ func setTranscript(ctx context.Context, tx *sql.Tx, id int64, address string) er
 func chosen(id string) string {
 	return `(EXISTS (SELECT 1 FROM item_states c WHERE c.item_id = ` + id + ` AND ((c.later_at > 0 AND c.read_at = 0) OR c.opened_at > 0))
 		OR EXISTS (SELECT 1 FROM memory c WHERE c.item_id = ` + id + ` AND c.item_id > 0)
-		OR EXISTS (SELECT 1 FROM item_labels c WHERE c.item_id = ` + id + ` AND c.rule_id = '' AND c.by_ai = 0)
+		OR ` + filedByHand(id) + `
 		OR EXISTS (SELECT 1 FROM picks c WHERE c.item_id = ` + id + `)
 		OR EXISTS (SELECT 1 FROM otd_tasks c WHERE c.item_id = ` + id + ` AND c.closed_at = 0))`
 }
@@ -309,7 +309,7 @@ const unreadNow = `coalesce(st.read_at, 0) = 0
 
 // listedNow says that an item is unreadNow and no mute hides it. The lists, their counts and "mark all read" share it,
 // so that they never disagree.
-const listedNow = unreadNow + " AND NOT " + hidden
+var listedNow = unreadNow + " AND NOT " + hidden
 
 // Query says which items to list.
 type Query struct {
@@ -325,7 +325,7 @@ type Query struct {
 	Heard     bool      // episodes half heard
 	Episodes  bool      // episodes nobody started
 	Now       time.Time // for what was put off until a time
-	Label     string    // only items with this label
+	Label     string    // only items in this collection, or below it
 	Entity    int64     // only items about this entity
 	Search    string    // what to find in the title, author or text, as words.Parse reads it
 	Fetched   time.Time // only items fetched since then
@@ -393,7 +393,7 @@ var shelves = map[string]string{
 func (q Query) key() (key string, args []any, way string) {
 	switch {
 	case q.ByPlace: // what a rule or the AI put there has no place, and comes last
-		return "(SELECT iif(o.place > 0, o.place, 1000000000) FROM item_labels o WHERE o.item_id = i.id AND o.label = ?)", []any{q.Label}, "ASC"
+		return "coalesce((SELECT o.place FROM item_labels o WHERE o.item_id = i.id AND o.label = ? AND o.place > 0), 1000000000)", []any{q.Label}, "ASC"
 	case q.Shelf == ShelfToRead:
 		return "max(st.touched_at, st.later_at)", nil, "DESC"
 	case q.Shelf == ShelfRecent, q.Shelf == ShelfRead:
@@ -433,7 +433,7 @@ var listColumns = strings.Replace(itemColumns, itemContent, "''", 1)
 
 var itemColumns = `i.id, i.source_id, ` + sourceName + `, i.url, i.title, i.author, ` + itemContent + `, i.summary,
 	i.enclosure_url, i.enclosure_type, i.published, coalesce(st.read_at, 0), coalesce(st.touched_at, 0),
-	coalesce((SELECT json_group_array(label) FROM (SELECT label FROM item_labels WHERE item_id = i.id ORDER BY label)), '[]'),
+	` + collectionsOf("i.id") + `,
 	coalesce((SELECT json_group_array(json_object('label', label, 'temporary', json(iif(temporary, 'true', 'false')))) FROM
 	 (SELECT l.label, ` + temporary("l.label") + ` AS temporary FROM item_labels l WHERE l.item_id = i.id AND l.by_ai = 1 ORDER BY l.label)), '[]'),
 	coalesce(st.later_at, 0), coalesce(st.later_until, 0), length(` + itemContent + `),
@@ -546,8 +546,8 @@ func (q Query) where() (string, []any) {
 		where = append(where, isAudio+" AND coalesce(st.heard, 0) = 0")
 	}
 	if q.Label != "" {
-		where = append(where, "EXISTS (SELECT 1 FROM item_labels l WHERE l.item_id = i.id AND l.label = ?)")
-		args = append(args, q.Label)
+		where = append(where, itemWithin("i.id"))
+		args = append(args, itemWithinArgs(q.Label)...)
 	}
 	if q.Entity != 0 {
 		where = append(where, "i.id IN (SELECT item_id FROM item_entities WHERE entity_id = ?)")

@@ -11,6 +11,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
   collection.
 - **One line for each article,** on a computer, to see many at once: the library starts so. **One line each**, behind the three dots, turns it off,
   and on in any other list.
+- **One way to put things in order.** The categories of what you kept are now collections, with everything that was in them, so an article has one
+  place to be filed whether you keep it or not. A collection shows its articles with all their actions, the pages and books you kept there, and
+  what is in the collections inside it, such as Databases in Technology. What you take out of the memory stays in its collections. A feed you had
+  already shared stays as it was. The data moves one step on: 0.12.0 cannot open it afterwards.
+- *For scripts and agents:* `label` in `GET /api/v1/items` and `category` in `GET /api/v1/memory` speak of the same collections, with what is kept and
+  what is below; `collections` on what is kept, and `pages=true` for what is no article; `otr memory -no-article`; `pages` in the tool `search_memory`.
 - *For scripts and agents:* `GET /api/v1/items/months`, `month` on `GET /api/v1/items` and `/items/ids`; `otr list -months` and `-month 2026-03`; the tool
   `list_months`, and `month` in `list_articles`.
 - **Articles you already read no longer come back as new** from sources with more than 500 articles in their feed, or whose dates Read

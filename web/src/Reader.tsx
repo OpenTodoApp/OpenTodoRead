@@ -13,7 +13,6 @@ import {
   api,
   fetched,
   Refusal,
-  type Category,
   type Chosen,
   type Item,
   type Listed,
@@ -80,7 +79,9 @@ import { QueuePage } from './podcasts/QueuePage'
 import { ShowPage } from './podcasts/ShowPage'
 import { usePodcasts } from './podcasts/usePodcasts'
 import { ExplorePage, inExplore, useExplore } from './reader/ExplorePage'
-import { sameName } from './reader/collections'
+import { isIn, sameName } from './reader/collections'
+import { CollectionPlaces, PagesIn } from './reader/CollectionParts'
+import { usePagesIn } from './reader/usePagesIn'
 import { pinOf, samePin, togglePin } from './reader/pins'
 import { useAppearance } from './theme/appearance'
 import { isEpisode } from './reader/episodes'
@@ -96,6 +97,8 @@ import { ShareFeed } from './reader/ShareFeed'
 import { allowToo, articleTag, clearShown } from './notify/device'
 import { MuteDialog } from './reader/MuteDialog'
 import { WatcherDialog } from './reader/WatcherDialog'
+import { TextsWaiting } from './memory/TextsWaiting'
+import { GoBackOver } from './memory/GoBackOver'
 import { KeepPage } from './memory/KeepPage'
 import { Memory } from './memory/Memory'
 import { feel, useTodayForApp } from './appShell'
@@ -264,9 +267,8 @@ export function Reader({
   const [sharing, setSharing] = useState('')
   // The watcher dialog: a new watcher, with its words when they are known, or the one to change.
   const [editing, setEditing] = useState<{ watcher?: Watcher; words?: string; web?: boolean } | null>(null)
-  // The article being dragged, with the category it is kept under; and the one a new collection is being named for.
-  const [held, setHeld] = useState<{ item: Item; keptIn?: string } | null>(null)
-  const [categories, setCategories] = useState<Category[]>([])
+  // The article being dragged; and the one a new collection is being named for.
+  const [held, setHeld] = useState<{ item: Item } | null>(null)
   const [naming, setNaming] = useState<Item | null>(null)
   // "Mark all read" waits for a yes, which says how many.
   const [marking, setMarking] = useState(false)
@@ -414,6 +416,11 @@ export function Reader({
   }
 
   function goMemory(to: MemoryAt, instead?: boolean) {
+    const collection = !to.kept && !to.about && to.category
+    if (collection && collection !== '-') {
+      if (instead) history.replaceState(null, '', '/')
+      return setPlace({ show: 'all', label: collection })
+    }
     setOpen(null)
     setMemory(to, instead)
   }
@@ -586,14 +593,15 @@ export function Reader({
   /** Puts an article in a collection or takes it out, and says whether that was saved: if not, it is as it was, and the
    * page says why. */
   async function setLabel(item: Item, label: string, on: boolean): Promise<boolean> {
-    const set = (within: boolean, ai: Item['aiLabels'] = []) => {
+    const set = (within: boolean) => {
       const change = (i: Item) =>
         i.id !== item.id
           ? i
           : {
               ...i,
-              labels: within ? [...new Set([...i.labels, label])] : i.labels.filter((l) => l !== label),
-              aiLabels: i.aiLabels && [...i.aiLabels.filter((l) => l.label !== label), ...ai],
+              labels: within ? [...new Set([...i.labels, label])].sort() : i.labels.filter((l) => !isIn(l, label)),
+              keptIn: !within && i.keptIn && isIn(i.keptIn, label) ? undefined : i.keptIn,
+              aiLabels: i.aiLabels?.filter((l) => (within ? l.label !== label : !isIn(l.label, label))),
             }
       setItems((list) => list.map(change))
       setOpen((o) => (o ? change(o) : o))
@@ -604,10 +612,13 @@ export function Reader({
     try {
       await api.label(item.id, label, on)
     } catch (err) {
-      set(
-        item.labels.includes(label),
-        item.aiLabels?.filter((l) => l.label === label),
-      )
+      // As it was, with what was below it too.
+      const was = (i: Item) =>
+        i.id === item.id ? { ...i, labels: item.labels, keptIn: item.keptIn, aiLabels: item.aiLabels } : i
+      setItems((list) => list.map(was))
+      setOpen((o) => (o ? was(o) : o))
+      setExplore((e) => e && inExplore(e, (list) => list.map(was)))
+      podcasts.change((list) => list.map(was))
       setProblem(err instanceof Refusal && err.message ? err.message : words.offline)
       return false
     }
@@ -833,10 +844,10 @@ export function Reader({
   }
 
   /** Keeps an article, and says so in the list and the page; gives the kept id. */
-  async function keep(item: Item, category = ''): Promise<number> {
+  async function keep(item: Item): Promise<number> {
     if (item.kept) return item.kept
-    const { kept } = await api.keep(item.id, category)
-    put(item, { kept: kept.id, keptIn: kept.category })
+    const { kept } = await api.keep(item.id)
+    put(item, { kept: kept.id })
     refreshCopy(20_000) // once the server has read the rest of it
     return kept.id
   }
@@ -849,15 +860,6 @@ export function Reader({
         setPeek(null)
         list.setUndo(null) // it is about what was done before
         setHeld({ item })
-        api.categories().then(
-          (r) => setCategories(r.categories),
-          () => {}, // the memory is offered without them
-        )
-        if (item.kept)
-          api.kept(item.kept).then(
-            (r) => setHeld((h) => h && { ...h, keptIn: r.kept.category }),
-            () => {},
-          )
       },
       onDrop: (to) => drop(item, to),
       onEnd: () => setHeld(null),
@@ -871,7 +873,7 @@ export function Reader({
     else if (kind === 'read') patch(item.id, { read: false })
     else if (kind === 'new-label') setNaming(item)
     else if (kind === 'label') void collect(item, value)
-    else if (kind === 'memory') void remember(item, value)
+    else if (kind === 'memory') void remember(item)
   }
 
   /** Puts an article in a collection, or takes it out of one it is in. From the list of a collection it moves: it
@@ -899,30 +901,21 @@ export function Reader({
     return false
   }
 
-  /** Keeps an article under a category; one kept already moves there. */
-  async function remember(item: Item, category: string) {
+  /** Keeps an article, and says where to find it; one kept already stays as it is. */
+  async function remember(item: Item) {
+    if (item.kept) return
     try {
-      const was = item.kept ? (await api.kept(item.kept)).kept.category : undefined
-      if (was !== undefined && (!category || was === category)) return // it is there
-      const kept = await keep(item, category)
-      if (was !== undefined) {
-        await api.changeKept(kept, { category })
-        put(item, { keptIn: category })
-      }
+      const kept = await keep(item)
       list.setUndo({
-        text: words.keptIn(category.split('/').join(' › ')),
+        text: words.kept,
         go: () => {
           setOpen(null)
           void goKept(kept)
         },
         run: () => {
           list.setUndo(null)
-          const back = was !== undefined ? api.changeKept(kept, { category: was }) : api.forget(kept)
-          back.then(
-            () => {
-              if (was !== undefined) put(item, { keptIn: was })
-              else notKept(item.id)
-            },
+          api.forget(kept).then(
+            () => notKept(item.id),
             () => setProblem(words.offline),
           )
         },
@@ -933,7 +926,16 @@ export function Reader({
   }
 
   /** Says in the list and the page that an article is out of the memory. */
+  // It stays in the collections it was in.
   const notKept = (id: number) => patchKept(id, { kept: undefined, keptIn: undefined })
+  /** The collections of something kept are those of its article. */
+  function placedIn(id: number, collections: string[]) {
+    patchKept(id, { labels: collections })
+    api.labels().then(
+      (r) => setLabels(r.labels),
+      () => setProblem(words.offline),
+    )
+  }
   /** Says in the list and the page what changed of what is kept. */
   function patchKept(id: number, to: Partial<Item>) {
     const none = (i: Item) => (i.id === id ? { ...i, ...to } : i)
@@ -1032,6 +1034,7 @@ export function Reader({
     }
   }
 
+  const collections = labels.map((l) => l.label)
   const currentSource = place.source ? sources.find((s) => s.id === place.source) : undefined
   const title = placeTitle(words, place, currentSource, byDate)
   const count = currentSource
@@ -1051,6 +1054,11 @@ export function Reader({
   const resting = paced && enough && items.length > 0 && !onToday
   // A list by date says which day, or month, its rows are of; a collection in its own order is not by date.
   const byDay = list.order !== 'own' && !onToday
+
+  // What a collection holds beside articles.
+  // Going back over a few highlights of it.
+  const [sitting, setSitting] = useState<string>()
+  const pagesIn = usePagesIn(place.label, !!under || !!remembered || !!open)
 
   // The list whose articles can be chosen, to decide on many at once: that of a place, or a part of the library.
   const inLists = !memory && !page && !over && !laid && !onToday
@@ -1127,13 +1135,13 @@ export function Reader({
         case 'skip':
           return i.read ? {} : moved(stateOf(i) === 'started' ? 'read' : 'skipped')
         case 'keep':
-          return kept?.[i.id] ? { kept: kept[i.id], keptIn: '' } : {}
+          return kept?.[i.id] ? { kept: kept[i.id] } : {}
         case 'later':
           return moved('later', bulk.until)
         case 'label':
           return { labels: [...new Set([...i.labels, bulk.label])] }
         case 'unlabel':
-          return { labels: i.labels.filter((l) => l !== bulk.label) }
+          return { labels: i.labels.filter((l) => !isIn(l, bulk.label)) }
         default:
           return { ...moved(bulk.do), ...(isEpisode(i) && { position: undefined }) }
       }
@@ -1212,7 +1220,7 @@ export function Reader({
       lang={lang}
       ids={selection.ids}
       items={listed}
-      collections={labels.map((l) => l.label)}
+      collections={collections}
       sources={inLists && place.source ? [] : chosenFrom.slice(0, 4)}
       busy={changing}
       problem={refused}
@@ -1302,7 +1310,13 @@ export function Reader({
   const away = fiveView ? today.away : undefined
   const waiting = (onToday && (fiveView || items.length === 0) && today?.waiting) || nothing
   // Nothing to list, and nothing that says why: the empty list does.
-  const empty = list.loaded && items.length === 0 && waiting.length === 0 && rest === 0
+  const empty =
+    list.loaded &&
+    items.length === 0 &&
+    waiting.length === 0 &&
+    rest === 0 &&
+    pagesIn.known &&
+    pagesIn.pages.length === 0
   // Who follows nothing is asked for a first site, in place of the list to read.
   const first = empty && followed.known && sources.length === 0 && plain(place) && place.show === 'unread' && !open
   const canMarkAll =
@@ -1339,17 +1353,17 @@ export function Reader({
   const deciding = (item: Item): Decide => ({
     selected: peek === item.id && !open,
     leaving: list.leaving[item.id],
-    collections: labels.map((l) => l.label),
+    collections,
     onLater: later,
     // Out of the collection looked at, its card goes, with a way back.
     onCollect: (it, c, on) => (!on && place.label === c ? collect(it, c) : setLabel(it, c, on)),
     onSkip: skip,
     onRead: finish,
-    onKeep: (it) => (it.kept ? goMemory({ category: it.keptIn || '-' }) : void remember(it, '')),
+    onKeep: (it) => (it.kept ? goMemory({ category: it.labels[0] ?? '-' }) : void remember(it)),
     memory: {
       demo,
       onForgotten: (it) => notKept(it.id),
-      onPlaced: (it, category) => patchKept(it.id, { keptIn: category }),
+      onPlaced: (it, collections) => placedIn(it.id, collections),
       onProblem: setProblem,
       onOpen: (it) => void show(it),
     },
@@ -1400,8 +1414,8 @@ export function Reader({
       )
     }
   }
-  // What Read has to ask: over a list, or before the end of Today.
-  const notes = looks?.suggestions !== false && (
+  // What Read has to ask: over a list, or before the end of Today. Not in a collection, which it is never about.
+  const notes = looks?.suggestions !== false && !place.label && (
     <>
       {paced && !resting && list.proposal && (
         <ProposalNote words={words} proposal={list.proposal} onAnswer={(p, yes) => void list.answerProposal(p, yes)} />
@@ -1551,16 +1565,7 @@ export function Reader({
               onWidth={(sidebar) => setColumns({ sidebar })}
             />
           )}
-          {held && (
-            <DropPanel
-              words={words}
-              lang={lang}
-              item={held.item}
-              keptIn={held.keptIn}
-              labels={labels}
-              categories={categories}
-            />
-          )}
+          {held && <DropPanel words={words} lang={lang} item={held.item} labels={labels} />}
           <SidebarEdge words={words} strip={!!columns.strip} onToggle={() => setColumns({ strip: !columns.strip })} />
         </aside>
         <Sheet whole={reading}>
@@ -1572,7 +1577,7 @@ export function Reader({
                 library={library}
                 tab={tab}
                 sources={sources}
-                collections={labels.map((l) => l.label)}
+                collections={collections}
                 onNarrow={(by) => {
                   setPeek(null)
                   setLibrary(tab, true, by)
@@ -1585,7 +1590,7 @@ export function Reader({
                   <KeptPane
                     words={words}
                     lang={lang}
-                    labels={labels}
+                    collections={collections}
                     away={!!open}
                     demo={demo}
                     onOut={failed}
@@ -1685,6 +1690,8 @@ export function Reader({
                 ai={aiReady}
                 demo={demo}
                 at={remembered}
+                collections={collections}
+                onCollections={() => void followed.reload()}
                 away={!!open}
                 onAt={goMemory}
                 onMenu={() => setMenu(true)}
@@ -1802,6 +1809,11 @@ export function Reader({
                           ? () => keepLabel(place.label!)
                           : undefined
                       }
+                      more={
+                        place.label && (pagesIn.pages.some((k) => k.markCount > 0) || items.some((i) => i.kept))
+                          ? [{ icon: 'rotate-cw', label: words.goBackOver, run: () => setSitting(place.label) }]
+                          : undefined
+                      }
                       pin={pinHere && { on: pins.some((p) => samePin(p, pinHere)), run: () => pin(title) }}
                       onShare={
                         place.label && !demo && labels.some((l) => l.label === place.label)
@@ -1814,6 +1826,15 @@ export function Reader({
                       help={place.watcher ? 'watchers' : place.label ? 'collections' : place.entity ? 'ai' : 'deciding'}
                       phone={{ pills: !onToday }}
                     >
+                      {place.label && (
+                        <CollectionPlaces
+                          words={words}
+                          collections={collections}
+                          at={place.label}
+                          onCollection={(label) => setPlace({ show: 'all', label })}
+                        />
+                      )}
+                      {pagesIn.pages.length > 0 && <TextsWaiting words={words} />}
                       <Pills place={place} talked={talked} words={words} byDate={byDate} onPlace={showIn} />
                     </ListHeader>
                   )}
@@ -1875,6 +1896,21 @@ export function Reader({
                           : `row-list flex-1 overflow-y-auto pb-4 lg:px-1 ${whole ? 'lg:*:-mx-3' : ''} max-lg:flex-none max-lg:px-2 ${empty ? 'hidden' : ''}`
                       }
                     >
+                      {place.label && list.loaded && place.show === 'all' && !place.month && (
+                        <PagesIn
+                          words={words}
+                          lang={lang}
+                          demo={demo}
+                          collection={place.label}
+                          pages={pagesIn.pages}
+                          onOpen={(id) => void goKept(id)}
+                          onChanged={() => {
+                            pagesIn.reload()
+                            void followed.reload()
+                          }}
+                          onMore={pagesIn.more}
+                        />
+                      )}
                       {(resting || onToday ? [] : shown).map((item, i, all) => {
                         const row = {
                           item,
@@ -1971,7 +2007,7 @@ export function Reader({
                         onTextWidth={() => setColumns({ article: undefined })}
                         item={open}
                         lang={lang}
-                        labels={labels.map((l) => l.label)}
+                        labels={collections}
                         ai={aiReady}
                         summary={article.summary}
                         summing={article.summing}
@@ -2001,6 +2037,7 @@ export function Reader({
                         inMemory={{
                           demo,
                           onForgotten: () => notKept(open.id),
+                          onPlaced: (collections) => placedIn(open.id, collections),
                           onProblem: article.setProblem,
                         }}
                         onMark={(quote, at, note) => void article.mark(keep, quote, at, note)}
@@ -2024,7 +2061,13 @@ export function Reader({
         </Sheet>
       </div>
       {!open && !over && !selectionBar && (
-        <TabBar words={words} current={home} byDate={byDate} onTab={goHome} onAsk={() => find()} />
+        <TabBar
+          words={words}
+          current={home}
+          byDate={byDate}
+          onTab={goHome}
+          onAsk={() => find(inLists && place.label ? { label: place.label } : undefined)}
+        />
       )}
       {asksWhy && fiveView && today && (
         <WhyThese
@@ -2043,7 +2086,7 @@ export function Reader({
           onClose={() => setNaming(null)}
           onName={(name) => {
             setNaming(null)
-            const meant = sameName([...naming.labels, ...labels.map((l) => l.label)], name)
+            const meant = sameName([...naming.labels, ...collections], name)
             if (!naming.labels.includes(meant)) void collect(naming, meant)
           }}
         />
@@ -2082,7 +2125,7 @@ export function Reader({
         <SavePage
           words={words}
           brought={saving}
-          collections={labels.map((l) => l.label)}
+          collections={collections}
           collection={place.label}
           onSaved={savedPage}
           onClose={() => setSaving(null)}
@@ -2095,6 +2138,17 @@ export function Reader({
         >
           {words.dropToSave}
         </p>
+      )}
+      {sitting && (
+        <GoBackOver
+          words={words}
+          category={sitting}
+          onRead={(id) => {
+            setSitting(undefined)
+            void goKept(id)
+          }}
+          onClose={() => setSitting(undefined)}
+        />
       )}
       {keeping && (
         <KeepPage

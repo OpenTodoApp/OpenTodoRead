@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { Words } from '../i18n/words'
 import { Button, hueOf, Icon } from '../ui'
-import { sameName } from './collections'
+import { isIn, levels, sameName } from './collections'
 import { laterChoices } from './place'
 
 /** A small menu under the bar; a click outside or Escape closes it. */
@@ -109,8 +109,9 @@ export function LaterMenu({
   )
 }
 
-/** Every collection, ticked when the article is in it, and a new one. It stays open, as an article can be in many; it
- * closes when a change is not saved, since the page under it says why. */
+/** Every collection, ticked when the article is in it or below it, and a new one: the one way to file, for what is kept
+ * too. It stays open, as an article can be in many; it closes when a change is not saved, since the page under it says
+ * why. */
 export function CollectMenu({
   words,
   collections,
@@ -137,6 +138,7 @@ export function CollectMenu({
     row?.scrollIntoView?.({ block: 'nearest' })
   }, [added])
   const all = [...new Set([...collections, ...chosen, ...touched])].sort((a, b) => a.localeCompare(b))
+  const holds = (c: string) => chosen.some((x) => isIn(x, c))
   async function choose(c: string, on: boolean) {
     setTouched((list) => [...list, c])
     if (!(await onChoose(c, on))) onClose()
@@ -159,10 +161,10 @@ export function CollectMenu({
         className="max-h-[45dvh] overflow-y-auto lg:max-h-56"
       >
         {all.map((c) => (
-          <MenuItem key={c} name={c} on={chosen.includes(c)} onClick={() => void choose(c, !chosen.includes(c))}>
+          <MenuItem key={c} name={c} on={holds(c)} onClick={() => void choose(c, !holds(c))}>
             <span className="flex items-center gap-2">
               <span aria-hidden="true" data-hue={hueOf(c)} className="size-2 shrink-0 rounded-full bg-hue-solid" />
-              <span className="truncate">{c}</span>
+              <span className="truncate">{levels(c)}</span>
             </span>
           </MenuItem>
         ))}

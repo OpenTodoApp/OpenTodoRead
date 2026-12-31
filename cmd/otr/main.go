@@ -171,22 +171,23 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr today -how           how your five are chosen: each signal's weight, what your corrections taught it
   otr today -weigh covered=1.5,recent=0   weigh signals from 0 (off) to 2 (twice): covered, echo, taste, rule, recent
   otr keep ID|ADDRESS… [-category PATH]   keep articles, or any web page by its address, for good in your memory, in a
-                           category like Tecnologia/Database
+                           collection like Tecnologia/Database
   otr import FILE [FILE] [-preview]   bring in what you saved in Pocket or Omnivore (the .zip it gave you, or a .csv
                            from Pocket's), or highlighted on a Kindle (My Clippings.txt) or in Readwise (its .csv);
                            a whole Reader library is its .csv and its .zip, given together;
                            -preview only says what is in it. Texts that are not in the file are read from
                            their pages later, slowly
   otr import               how many of them still wait for their text
-  otr memory [words] [-category PATH]   what you kept: newest first, or with words what speaks of them best first,
-                           by words and meaning, in any language; -category - for what is not placed
+  otr memory [words] [-category COLLECTION] [-no-article]   what you kept: newest first, or with words what speaks of
+                           them best first, by words and meaning, in any language; -category - for what is in no
+                           collection, -no-article only web pages and books, which are no article of a source
   otr kept ID              something kept, as text, with your highlights and notes
-  otr categories           the places of your memory, with how much each holds
+  otr categories           the collections of what you kept, with how much each holds; otr labels has them all
   otr export [-markdown] [-o FILE]   your whole memory, with text, highlights and notes, to a file: JSON, or with
                            -markdown a zip of .md files by category (read-memory-DATE.json or .zip by default)
   otr export -into FOLDER  the same .md files in a folder, such as one of Obsidian; run it again and only what changed
                            is written. A file you changed there is left as it is
-  otr place ID… -category PATH   move kept things to a category
+  otr place ID… -category PATH   put kept things in a collection, web pages and books too
   otr order                order your memory now: place what is not placed, link it, find news about it
   otr highlights [-category PATH]   a few of your highlights to go back to, others every day
   otr highlights -soon ID | -later ID | -never ID   how soon one comes back: in a week, in a month and then each time
@@ -675,6 +676,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	fs.Func("not", "", func(v string) error { except = append(except, v); return nil })
 	month := fs.String("month", "", "")
 	months := fs.Bool("months", false, "")
+	noArticle := fs.Bool("no-article", false, "")
 	preview := fs.Bool("preview", false, "")
 	say := fs.String("say", "", "")
 	change := fs.String("change", "", "")
@@ -2757,6 +2759,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		if *category != "" {
 			q.Set("category", *category)
 		}
+		if *noArticle {
+			q.Set("pages", "true")
+		}
 		path := "/api/v1/memory?" + q.Encode()
 		if *asJSON {
 			return raw("GET", path, nil)
@@ -2765,7 +2770,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			Kept []struct {
 				ID                   int64
 				Title, Source        string
-				Category             string
+				Collections          []string
 				MarkCount, NoteCount int
 			}
 		}
@@ -2785,7 +2790,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			if k.MarkCount > 0 {
 				marks = fmt.Sprintf("%d highlights", k.MarkCount)
 			}
-			fmt.Fprintf(t, "%d\t%s\t%s\t%s\t%s\n", k.ID, k.Category, k.Source, k.Title, marks)
+			fmt.Fprintf(t, "%d\t%s\t%s\t%s\t%s\n", k.ID, strings.Join(k.Collections, ", "), k.Source, k.Title, marks)
 		}
 		return t.Flush()
 	case "kept":

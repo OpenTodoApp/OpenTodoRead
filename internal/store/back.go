@@ -54,8 +54,8 @@ type MarkRef struct {
 func (s *Store) MarkRefs(ctx context.Context, category string, now time.Time) ([]MarkRef, error) {
 	where, args := "", []any{now.Unix()}
 	if category != "" {
-		where = " AND k.memory_id IN (SELECT m.id FROM memory m WHERE " + inCategory + ")"
-		args = append(args, categoryArgs(category)...)
+		where = " AND k.memory_id IN (SELECT m.id FROM memory m WHERE " + keptWithin + ")"
+		args = append(args, itemWithinArgs(category)...)
 	}
 	// #nosec G202 -- where is a constant; values are parameters
 	rows, err := s.rd.QueryContext(ctx, `SELECT k.id, k.created_at, k.rests_days > 0, k.question != '' OR k.hide != '[]'

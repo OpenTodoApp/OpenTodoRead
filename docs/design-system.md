@@ -138,7 +138,7 @@ An article has one card in every list (`ItemRow`, chosen on 2026-12-22 with `Pro
 the minutes and the reason as a badge of a word or two, then the title on at most two lines, and the article's picture (`Thumb`, change
 `comfort`): `narrowThumb` beside the title, `wideThumb` before the `EntryBar`, so that the bars stay in one column; without a picture no room is kept.
 A list by date has a heading over each day, then over each month (`periodName`, `li.list-day`). What the whole list can do is in `ListMenu`,
-one button with named rows: a new act of a list goes there, never as another icon beside the title. The page of a podcast and a category of what is kept have the same menu. The row never shows the article's text and
+one button with named rows: a new act of a list goes there, never as another icon beside the title. The page of a podcast and the list of what is kept have the same menu. The row never shows the article's text and
 never grows, but for news that several sources carry: **+2 sources** beside its source opens the others under the title
 (`Versions.tsx`, 2026-12-29), indented on a hairline, the source quiet and the title in the text's colour. The whole reason is a tooltip on the badge.
 
@@ -216,6 +216,12 @@ words with a chevron beside the parts; one that is set is tinted, says to what, 
 only those that have something, never a count. On a computer the library shows one line for each article (`reader/CompactRow.tsx`), with all
 its decisions; `useLook` keeps the look of the lists and of the library apart, on the device. A phone has no such line: there the decisions
 would not fit.
+
+One way to file (`one-way-to-file`, 2026-12-31): the memory's categories are collections, with one icon, one picker with ticks and one page.
+The page of a collection leads up and to those inside it in a line of names under its title (`reader/CollectionParts.tsx`), then has the last
+three of its **Pages and books**, which are no article and would be lost after hundreds of them, then its articles. What Read has to ask is
+not shown there. A level is written with "›", never with the slash of its path, and a row inside a
+collection says only the rest of the name. Kept shows the collections in one line of names, without how many each holds.
 
 Newsletters from the mail are "Chi ti scrive" (proposal A of `Proposals/mail`, chosen on 2026-12-21,
 `web/src/sources/Mail.tsx`, stories in `Sources/Newsletter`): a "Newsletter" tab beside "Un sito" in "Aggiungi una

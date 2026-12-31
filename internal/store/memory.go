@@ -34,11 +34,13 @@ type Kept struct {
 	// is what was highlighted in it.
 	OnlyHighlights bool `json:"onlyHighlights,omitempty"`
 	// Content is the safe HTML; only a thing read on its own has it.
-	Content  string    `json:"content,omitempty"`
-	Category string    `json:"category"`
-	PlacedBy string    `json:"placedBy,omitempty"`
-	Note     string    `json:"note,omitempty"`
-	KeptAt   time.Time `json:"keptAt"`
+	Content  string `json:"content,omitempty"`
+	Category string `json:"category"`
+	// Collections are all those it is in: its category, and those its article was put in.
+	Collections []string  `json:"collections"`
+	PlacedBy    string    `json:"placedBy,omitempty"`
+	Note        string    `json:"note,omitempty"`
+	KeptAt      time.Time `json:"keptAt"`
 	// Marks are all its highlights when read on its own; in a list, only the first.
 	Marks []Mark `json:"marks"`
 	// Counts, for a list.
@@ -150,6 +152,11 @@ func keep(ctx context.Context, tx *sql.Tx, it *Item, category, placedBy string, 
 	if id, err = res.LastInsertId(); err != nil {
 		return 0, err
 	}
+	if category != "" && placedBy == "" {
+		if err := ownLabel(ctx, tx, category, now); err != nil {
+			return 0, err
+		}
+	}
 	return id, reindexKept(ctx, tx, id)
 }
 
@@ -254,17 +261,20 @@ func reindexKept(ctx context.Context, tx *sql.Tx, id int64) error {
 	return err
 }
 
-const keptColumns = `m.id, m.item_id, m.url, m.title, m.author, m.source, m.published, m.category, m.placed_by, m.note, m.kept_at,
+var keptColumns = `m.id, m.item_id, m.url, m.title, m.author, m.source, m.published, m.category, m.placed_by, m.note, m.kept_at,
 	(SELECT count(*) FROM marks k WHERE k.memory_id = m.id),
 	(SELECT count(*) FROM marks k WHERE k.memory_id = m.id AND k.note != '') + (m.note != ''),
 	m.item_id = 0 AND m.text = '', m.text = '' AND EXISTS (SELECT 1 FROM kept_waiting w WHERE w.memory_id = m.id),
-	m.item_id = 0 AND m.url = ''`
+	m.item_id = 0 AND m.url = '', iif(m.item_id > 0, ` + keptCollections + `, iif(m.category = '', '[]', json_array(m.category)))`
+
+var keptCollections = collectionsOf("m.item_id")
 
 func scanKept(row interface{ Scan(...any) error }, content *string) (*Kept, error) {
 	var k Kept
 	var published, keptAt int64
+	var in string
 	dest := []any{&k.ID, &k.ItemID, &k.URL, &k.Title, &k.Author, &k.Source, &published, &k.Category, &k.PlacedBy,
-		&k.Note, &keptAt, &k.MarkCount, &k.NoteCount, &k.LinkOnly, &k.Waiting, &k.OnlyHighlights}
+		&k.Note, &keptAt, &k.MarkCount, &k.NoteCount, &k.LinkOnly, &k.Waiting, &k.OnlyHighlights, &in}
 	if content != nil {
 		dest = append(dest, content)
 	}
@@ -276,7 +286,7 @@ func scanKept(row interface{ Scan(...any) error }, content *string) (*Kept, erro
 	if k.KeptAt = time.Unix(keptAt, 0); published != 0 {
 		k.Published = time.Unix(published, 0)
 	}
-	return &k, nil
+	return &k, json.Unmarshal([]byte(in), &k.Collections)
 }
 
 // KeptOne reads one kept thing with its content and every highlight.
@@ -345,13 +355,8 @@ type MemoryQuery struct {
 	Ranked bool
 	// IDs, when not nil, lists only these, in no order: the caller orders them.
 	IDs []int64
-}
-
-// inCategory takes what is in a category or below it, with categoryArgs.
-const inCategory = `(m.category = ? OR m.category LIKE ? ESCAPE '\')`
-
-func categoryArgs(path string) []any {
-	return []any{path, strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(path) + "/%"}
+	// Pages lists only what is no article of a source: web pages and books.
+	Pages bool
 }
 
 // Memory lists what a person kept, newest first, each with its first highlight.
@@ -383,10 +388,13 @@ func (s *Store) Memory(ctx context.Context, q MemoryQuery) ([]Kept, error) {
 	switch q.Category {
 	case "":
 	case "-":
-		where = append(where, "m.category = ''")
+		where = append(where, unplaced)
 	default:
-		where = append(where, inCategory)
-		args = append(args, categoryArgs(q.Category)...)
+		where = append(where, keptWithin)
+		args = append(args, itemWithinArgs(q.Category)...)
+	}
+	if q.Pages {
+		where = append(where, "m.item_id = 0")
 	}
 	if q.Before > 0 {
 		where = append(where, "(m.kept_at, m.id) < (SELECT b.kept_at, b.id FROM memory b WHERE b.id = ?)")
@@ -425,42 +433,39 @@ func (s *Store) Memory(ctx context.Context, q MemoryQuery) ([]Kept, error) {
 	return all, nil
 }
 
-// Categories lists the places in a person's memory, each with what it holds, its own and below it, by path; the
-// parents of a path are listed even when they hold nothing of their own.
-func (s *Store) Categories(ctx context.Context) (all []Category, unplaced int, err error) {
-	rows, err := s.rd.QueryContext(ctx, "SELECT category, count(*), id, max(kept_at) FROM memory GROUP BY category")
+// Categories lists the collections that hold something kept, each with how much, its own and below it, by name; those
+// above a name are listed even when they hold nothing of their own. unplaced is how much is in none.
+func (s *Store) Categories(ctx context.Context) (all []Category, unplacedN int, err error) {
+	if err := s.rd.QueryRowContext(ctx, "SELECT count(*) FROM memory m WHERE "+unplaced).Scan(&unplacedN); err != nil {
+		return nil, 0, err
+	}
+	in := map[string]map[int64]bool{}
+	type kept struct{ id, at int64 }
+	last := map[string]kept{}
+	err = s.each(ctx, func(scan func(...any) error) error {
+		var path string
+		var k kept
+		if err := scan(&path, &k.id, &k.at); err != nil {
+			return err
+		}
+		for _, p := range append(parents(path), path) {
+			if in[p] == nil {
+				in[p] = map[int64]bool{}
+			}
+			in[p][k.id] = true
+			if !strings.Contains(p, "/") && k.at >= last[p].at {
+				last[p] = k
+			}
+		}
+		return nil
+	}, `SELECT category, id, kept_at FROM memory WHERE category != ''
+		UNION SELECT l.label, m.id, m.kept_at FROM memory m JOIN item_labels l ON l.item_id = m.item_id WHERE m.item_id > 0`)
 	if err != nil {
 		return nil, 0, err
 	}
-	defer func() { _ = rows.Close() }()
-	n := map[string]int{}
-	type kept struct{ id, at int64 }
-	last := map[string]kept{}
-	for rows.Next() {
-		var path string
-		var c int
-		var k kept
-		if err := rows.Scan(&path, &c, &k.id, &k.at); err != nil {
-			return nil, 0, err
-		}
-		if path == "" {
-			unplaced = c
-			continue
-		}
-		parts := strings.Split(path, "/")
-		for i := range parts {
-			n[strings.Join(parts[:i+1], "/")] += c
-		}
-		if k.at >= last[parts[0]].at {
-			last[parts[0]] = k
-		}
-	}
-	if err := rows.Err(); err != nil {
-		return nil, 0, err
-	}
 	all = []Category{}
-	for p, c := range n {
-		one := Category{Path: p, N: c}
+	for p, ids := range in {
+		one := Category{Path: p, N: len(ids)}
 		if k, top := last[p]; top {
 			var text string
 			if err := s.rd.QueryRowContext(ctx, "SELECT title, content FROM memory WHERE id = ?", k.id).Scan(&one.Last, &text); err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -470,16 +475,8 @@ func (s *Store) Categories(ctx context.Context) (all []Category, unplaced int, e
 		}
 		all = append(all, one)
 	}
-	sortCategories(all)
-	return all, unplaced, nil
-}
-
-func sortCategories(all []Category) {
-	for i := 1; i < len(all); i++ {
-		for j := i; j > 0 && strings.ToLower(all[j].Path) < strings.ToLower(all[j-1].Path); j-- {
-			all[j], all[j-1] = all[j-1], all[j]
-		}
-	}
+	slices.SortFunc(all, func(a, b Category) int { return byName(a.Path, b.Path) })
+	return all, unplacedN, nil
 }
 
 // ChangeKept places a kept thing in a category, or changes its note. nil leaves that one as it is.
@@ -501,6 +498,11 @@ func (s *Store) ChangeKept(ctx context.Context, id int64, category *string, plac
 		if err != nil {
 			return err
 		}
+		if category != nil && placedBy == "" {
+			if _, err := tx.ExecContext(ctx, "UPDATE ai_labels SET kept_at = unixepoch() WHERE label = ? AND kept_at = 0", *category); err != nil {
+				return err
+			}
+		}
 		if n, _ := res.RowsAffected(); n == 0 {
 			return ErrNotFound
 		}
@@ -510,14 +512,16 @@ func (s *Store) ChangeKept(ctx context.Context, id int64, category *string, plac
 
 // Forget takes something out of the memory, with its highlights.
 func (s *Store) Forget(ctx context.Context, id int64) error {
-	res, err := s.db.ExecContext(ctx, "DELETE FROM memory WHERE id = ?", id)
-	if err != nil {
-		return err
-	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		return ErrNotFound
-	}
-	return nil
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		// Its article stays in the collection it was kept in.
+		if _, err := tx.ExecContext(ctx, `INSERT INTO item_labels (item_id, label, added_at, by_ai)
+			SELECT m.item_id, m.category, m.kept_at, m.placed_by != '' FROM memory m JOIN items i ON i.id = m.item_id
+			WHERE m.id = ? AND m.item_id > 0 AND m.category != '' ON CONFLICT DO NOTHING`, id); err != nil {
+			return err
+		}
+		res, err := tx.ExecContext(ctx, "DELETE FROM memory WHERE id = ?", id)
+		return affected(res, err)
+	})
 }
 
 // AddMark highlights a quote in something kept, with an optional note. The quote must be in its text; at is where

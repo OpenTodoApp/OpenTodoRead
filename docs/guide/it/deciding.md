@@ -63,7 +63,7 @@ Per una voce migliore, che continua a schermo bloccato e c’è anche nell’app
 
 ## Trascinare un articolo
 
-Sul computer, prendi una riga con il mouse e trascinala: al posto della barra laterale trovi quando leggerlo, le tue [raccolte](collections.md) e le categorie della tua [memoria](memory.md). Lascialo dove vuoi, o premi `Esc` per lasciar perdere. Una spunta dice dove si trova già: lasciato su una raccolta con la spunta, ne esce. Dalla lista di una raccolta passa all’altra. Nella memoria, trascina ciò che hai conservato su una categoria.
+Sul computer, prendi una riga con il mouse e trascinala: al posto della barra laterale trovi quando leggerlo, le tue [raccolte](collections.md) e la tua [memoria](memory.md). Lascialo dove vuoi, o premi `Esc` per lasciar perdere. Una spunta dice dove si trova già: lasciato su una raccolta con la spunta, ne esce. Dalla lista di una raccolta passa all’altra. Nella memoria, trascina ciò che hai conservato su una categoria.
 
 ## Ritrovare ciò che hai rimandato
 

@@ -63,7 +63,7 @@ For a better voice, one that goes on with the screen locked and also in the Andr
 
 ## Dragging an article
 
-On a computer, take a row with the mouse and drag it: in place of the sidebar you find when to read it, your [collections](collections.md) and the categories of your [memory](memory.md). Drop it where you want it, or press `Esc` to let it go. A tick says where it is already: dropped on a ticked collection, it leaves it. From the list of a collection it moves to the other one. In the memory, drag what you kept onto a category.
+On a computer, take a row with the mouse and drag it: in place of the sidebar you find when to read it, your [collections](collections.md) and your [memory](memory.md). Drop it where you want it, or press `Esc` to let it go. A tick says where it is already: dropped on a ticked collection, it leaves it. From the list of a collection it moves to the other one. In the memory, drag what you kept onto a category.
 
 ## Finding what you put off
 

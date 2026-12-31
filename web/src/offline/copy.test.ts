@@ -44,6 +44,7 @@ async function setUp() {
     if (url === '/api/v1/memory/7')
       return json({ kept: { id: 7, content: '<img src="https://elsewhere.test/i.png">' } })
     if (url === '/api/v1/memory/categories') return json({ categories: [], unplaced: 1 })
+    if (url === '/api/v1/labels') return json({ labels: [{ label: 'Home/Garden', unread: 0 }] })
     if (url === image) return new Response('12345', { headers: { 'Content-Type': 'image/png' } })
     return json({ items: [], kept: [] })
   })
@@ -81,6 +82,8 @@ describe('the copy on this device', () => {
     expect([...caches.all.get('otr-images-1')!.keys()]).toEqual([image])
     expect(calls).toContain('GET /api/v1/items?show=unread&source=s1&order=chosen')
     expect(calls).toContain('GET /api/v1/memory?')
+    expect(calls).toContain('GET /api/v1/memory?category=Home%2FGarden&pages=true')
+    expect(calls.some((c) => c.startsWith('GET /api/v1/items?show=all&label=Home%2FGarden'))).toBe(true)
     calls.length = 0
     await pass()
     expect(calls).toEqual([

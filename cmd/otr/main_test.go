@@ -114,6 +114,8 @@ func TestCLI(t *testing.T) {
 			raw, _ := io.ReadAll(r.Body)
 			patched = append(patched, r.Method+" "+r.URL.Path+" "+string(raw))
 			_, _ = io.WriteString(w, `{"prompt":"databases","ai":true,"kept":{"id":4,"category":"Tech"}}`)
+		case r.URL.Path == "/api/v1/memory" && r.URL.Query().Get("pages") == "true":
+			_, _ = w.Write([]byte(`{"kept": []}`))
 		case r.URL.Path == "/api/v1/memory" && r.URL.Query().Get("category") == "Tech":
 			_, _ = io.WriteString(w, `{"kept":[{"id":4,"title":"Why SQLite","source":"News","category":"Tech","markCount":2}]}`)
 		case r.URL.Path == "/api/v1/memory/4" && r.Method == "GET":
@@ -433,6 +435,9 @@ func TestCLI(t *testing.T) {
 	}
 	if out, err := do("memory", "-category", "Tech"); err != nil || !strings.Contains(out, "Why SQLite  2 highlights") {
 		t.Fatalf("memory: %q %v", out, err)
+	}
+	if out, err := do("memory", "-category", "Tech", "-no-article"); err != nil || !strings.Contains(out, "Nothing kept here") {
+		t.Fatalf("no article: %q %v", out, err)
 	}
 	if out, err := do("kept", "4"); err != nil || !strings.Contains(out, "“One file”\n    cite") || !strings.Contains(out, "Note: for the talk") {
 		t.Fatalf("kept: %q %v", out, err)

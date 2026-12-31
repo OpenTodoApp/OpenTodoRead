@@ -1,8 +1,10 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
-import type { Category, Echo, Kept } from '../api'
+import { useState, type ReactNode } from 'react'
+import type { Echo, Kept } from '../api'
 import { shortDay } from '../reader/place'
 import type { Words } from '../i18n/words'
 import { FollowedText } from '../reader/FollowedText'
+import { levels } from '../reader/collections'
+import { CollectMenu, Popover } from '../reader/DecideMenus'
 import { bringMark } from '../reader/places'
 import { Pages } from '../reader/Pages'
 import { useTextLook } from '../reader/textLook'
@@ -19,9 +21,9 @@ export function KeptView({
   words,
   kept: k,
   lang,
-  categories,
+  collections,
   onBack,
-  onPlace,
+  onCollect,
   onNote,
   onForget,
   onRead,
@@ -38,9 +40,11 @@ export function KeptView({
   words: Words
   kept: Kept
   lang: string
-  categories: Category[]
+  /** Every collection there is. */
+  collections: string[]
   onBack: () => void
-  onPlace: (category: string) => void
+  /** Puts it in a collection or takes it out, and says whether that was saved. */
+  onCollect: (collection: string, on: boolean) => Promise<boolean>
   onNote: (note: string) => void
   onForget: () => void
   /** Tries again to read the text of a page kept without it. */
@@ -58,7 +62,6 @@ export function KeptView({
   onOpenItem?: (id: number) => void
 }) {
   const [placing, setPlacing] = useState(false)
-  const [path, setPath] = useState(k.category)
   const [note, setNote] = useState(k.note ?? '')
   const [sure, setSure] = useState(false)
   const [reading, setReading] = useState(false)
@@ -66,12 +69,6 @@ export function KeptView({
   const { press, watching, watch, heard } = useWatch(k.id)
 
   const paged = useTextLook().flow === 'pages' && !k.video
-
-  function place(e: FormEvent) {
-    e.preventDefault()
-    onPlace(path)
-    setPlacing(false)
-  }
 
   const text = (
     <>
@@ -86,36 +83,17 @@ export function KeptView({
         {k.author ? ` · ${k.author}` : ''}
       </p>
       <h1 className="article-title mt-4 text-strong">{k.title}</h1>
-      {placing ? (
-        <form className="mt-4 flex items-center gap-2" onSubmit={place}>
-          <input
-            autoFocus
-            value={path}
-            onChange={(e) => setPath(e.target.value)}
-            aria-label={words.category}
-            data-tip={words.categoryHint}
-            placeholder={words.categoryHint}
-            list="memory-categories"
-            maxLength={120}
-            className="ui-input min-w-0 flex-1"
-          />
-          <datalist id="memory-categories">
-            {categories.map((c) => (
-              <option key={c.path} value={c.path} />
-            ))}
-          </datalist>
-          <Button variant="primary" size="sm" type="submit">
-            {words.save}
-          </Button>
-        </form>
-      ) : (
+      <div className="relative z-raised mt-4 w-fit max-w-full has-aria-expanded:z-overlay">
         <button
           type="button"
-          onClick={() => setPlacing(true)}
-          className="mt-4 flex cursor-pointer items-center gap-1.5 rounded-chip px-1 text-meta text-muted hover:bg-hover hover:text-strong"
+          aria-expanded={placing}
+          onClick={() => setPlacing(!placing)}
+          className="-ms-1 flex max-w-full cursor-pointer items-center gap-1.5 rounded-chip px-1 text-meta text-muted hover:bg-hover hover:text-strong"
         >
-          <Icon name="folder" size="xs" />
-          {k.category ? k.category.split('/').join(' › ') : words.unplaced}
+          <Icon name="layers" size="xs" className="shrink-0" />
+          <span className="truncate">
+            {k.collections.length > 0 ? k.collections.map(levels).join(', ') : words.inNone}
+          </span>
           {k.placedBy === 'ai' && (
             <span data-tip={words.placedByAi} className="text-faint">
               <Icon name="sparkles" size="xs" />
@@ -127,7 +105,18 @@ export function KeptView({
             </span>
           )}
         </button>
-      )}
+        {placing && (
+          <Popover className="start-0 end-auto! w-64" onClose={() => setPlacing(false)}>
+            <CollectMenu
+              words={words}
+              collections={collections}
+              chosen={k.collections}
+              onChoose={onCollect}
+              onClose={() => setPlacing(false)}
+            />
+          </Popover>
+        )}
+      </div>
       <textarea
         value={note}
         onChange={(e) => setNote(e.target.value)}
@@ -233,7 +222,7 @@ export function KeptView({
             <LinkedRow
               key={r.id}
               title={r.title}
-              meta={[r.source, r.category.split('/').join(' › ')].filter(Boolean).join(' · ')}
+              meta={[r.source, r.collections.map(levels).join(', ')].filter(Boolean).join(' · ')}
               onOpen={() => onOpenKept?.(r.id)}
             />
           ))}

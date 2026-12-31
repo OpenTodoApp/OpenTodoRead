@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, type Listed, type Month, type Source } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, hueOf, Icon, Problem } from '../ui'
+import { levels } from './collections'
 import { Dialog } from './Dialog'
 
 /** What a list is narrowed to besides its part and its words: one source or a folder of them, a collection, and the month
@@ -171,7 +172,7 @@ export function CollectionFilter({
 }) {
   if (!collections.length) return null
   return (
-    <Filter words={words} name={words.narrow.collection} value={at} onClear={() => onPick()}>
+    <Filter words={words} name={words.narrow.collection} value={at && levels(at)} onClear={() => onPick()}>
       {(close) => (
         <ul className="-mx-2">
           {collections.map((c) => (
@@ -186,7 +187,7 @@ export function CollectionFilter({
                 }}
               >
                 <span aria-hidden data-hue={hueOf(c)} className="mx-0.5 size-2 shrink-0 rounded-full bg-hue-solid" />
-                <span className="min-w-0 flex-1 truncate">{c}</span>
+                <span className="min-w-0 flex-1 truncate">{levels(c)}</span>
                 {at === c && <Icon name="check" size="sm" className="text-accent" />}
               </button>
             </li>

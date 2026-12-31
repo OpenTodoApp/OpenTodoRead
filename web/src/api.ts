@@ -347,7 +347,7 @@ export type Item = {
   aiLabels?: AILabel[]
   /** The id of its copy in the memory, when kept. */
   kept?: number
-  /** The category of that copy. */
+  /** The collection that copy was put in, one of labels. */
   keptIn?: string
   /** Put off to read later: when it comes back among the unread, or "someday" when there is time. */
   later?: string
@@ -547,6 +547,8 @@ export type Kept = {
   /** Only on something read on its own. */
   content?: string
   category: string
+  /** All it is in: its category, and those its article was put in. */
+  collections: string[]
   placedBy?: '' | 'rule' | 'ai'
   note?: string
   keptAt: string
@@ -1175,11 +1177,13 @@ export const api = {
   removeDevice: (id: string) => call<void>('DELETE', `/api/v1/push/devices/${encodeURIComponent(id)}`),
   testDevice: () => call<void>('POST', '/api/v1/push/test'),
   seeWatcher: (id: string) => call<void>('POST', `/api/v1/watchers/${encodeURIComponent(id)}/seen`),
-  memory: (p: { q?: string; category?: string; before?: string } = {}) => {
+  /** What is kept: of a collection, or '-' for what is in none; pages is only what is no article of a source. */
+  memory: (p: { q?: string; category?: string; before?: string; pages?: boolean } = {}) => {
     const q = new URLSearchParams()
     if (p.q) q.set('q', p.q)
     if (p.category) q.set('category', p.category)
     if (p.before) q.set('before', p.before)
+    if (p.pages) q.set('pages', 'true')
     return call<{ kept: Kept[]; next?: string }>('GET', `/api/v1/memory?${q}`)
   },
   keep: (itemId: number, category = '') => call<{ kept: Kept }>('POST', '/api/v1/memory', { itemId, category }),

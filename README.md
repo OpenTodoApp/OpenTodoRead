@@ -33,7 +33,7 @@ Free, open source, on your own server. Part of the <a href="https://github.com/O
 > and a computer, search, labels and rules. With an AI of your choice: questions answered from your articles with
 > their sources, summaries, rules written in a sentence. Five articles a day chosen for you (by your signals, your
 > prompt or an agent), then "done, or keep going?". A memory that keeps what matters for good, with highlights, notes
-> and categories, orders itself and tells you when something new follows up what you kept. Decide in the list before reading, stories (the same news from every source) and watchers. See
+> and collections, orders itself and tells you when something new follows up what you kept. Decide in the list before reading, stories (the same news from every source) and watchers. See
 > [PLAN.md](PLAN.md) (in Italian).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/reader-1280-dark.png"><img src="docs/images/reader-1280-light.png" alt="Sources on the left, the list of articles in the middle and an article on the right, in a serif."></picture>
@@ -44,7 +44,7 @@ Free, open source, on your own server. Part of the <a href="https://github.com/O
 - **Order:** collections and rules you can read, with search over everything. Articles about the same news become one story,
   with every source on it.
 - **Reading:** a list to decide what to read, now or later, and five a day when you want an end.
-- **Memory:** what you keep stays for good, with highlights, notes and categories. Watchers tell you when something new
+- **Memory:** what you keep stays for good, with highlights, notes and collections. Watchers tell you when something new
   comes up.
 - **AI, bring your own:** Anthropic, OpenAI, Gemini or a model on your network (Ollama), for summaries, questions
   answered with their sources, and rules written in a sentence. Useful without any.

@@ -96,16 +96,16 @@ Choose with `-pick` only when the user asks you to; change the prompt, weights a
 ## The memory
 
 ```bash
-otr keep 42 -category Tecnologia/Database -json   # keep for good; the category is optional
+otr keep 42 -category Tecnologia/Database -json   # keep for good; -category is a collection, and optional
 otr keep https://example.org/post -json            # keep any web page, whether or not its site is followed
 otr import pocket.zip -preview -json               # what a Pocket, Omnivore, Readwise or Kindle (My Clippings.txt) file holds; without -preview, brings it into the memory
 otr memory sqlite -json            # what was kept, best first, by words and meaning in any language;
-                                   # -category PATH, -category - for what is not placed
+                                   # -category COLLECTION, - for what is in none; -no-article only pages and books
 otr search -json                   # what makes search understand meaning, and how many vectors are ready;
                                    # -use builtin|words only when they ask
 otr kept 7                         # something kept, with highlights and notes
 otr categories -json
-otr export -o memory.json          # the whole memory to a file (-markdown: a zip of .md by category), when asked
+otr export -o memory.json          # the whole memory to a file (-markdown: a zip of .md by collection), when asked
 otr export -into ~/Notes/Read      # the .md files in a folder (Obsidian); again, only what changed, and never over their edits
 otr place 7 8 -category Tecnologia -json
 otr order -json                    # place what is not placed, link it, find news about it now
@@ -121,7 +121,7 @@ otr echoes -json                   # new articles that follow up something kept
 otr know "local-first sync" -json  # what the user already knows; -ai adds a cited answer
 ```
 
-Prefer the user's existing categories, and say where you placed what.
+Prefer the user's existing collections (`otr labels`: they hold articles and what is kept alike), and say where you placed what.
 
 ## Sources, rules and watchers
 

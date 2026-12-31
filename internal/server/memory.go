@@ -90,7 +90,8 @@ func (s *Server) keep(w http.ResponseWriter, r *http.Request, v *visitor) error 
 }
 
 func (s *Server) memory(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	q := store.MemoryQuery{Now: s.Now(), Search: r.URL.Query().Get("q"), Category: r.URL.Query().Get("category")}
+	q := store.MemoryQuery{Now: s.Now(), Search: r.URL.Query().Get("q"), Category: r.URL.Query().Get("category"),
+		Pages: r.URL.Query().Get("pages") == "true"}
 	if len(q.Search) > 200 || len(q.Category) > 120 {
 		return errUnclear
 	}

@@ -31,6 +31,9 @@ type Share struct {
 	// Whole says that the feed has whole articles, not only how they begin.
 	Whole bool
 	Since time.Time
+	// all says that the feed has all that the collection holds. One shared before what is kept was in collections has
+	// only the articles put in it by its very name, or it would tell more than the person chose to.
+	all bool
 }
 
 // SharedItem is an article as a shared feed gives it: nothing the person did with it or called it is here.
@@ -53,13 +56,13 @@ func (s *Store) shareSecret(ctx context.Context, id string) (string, error) {
 	return id + base64.RawURLEncoding.EncodeToString(m.Sum(nil))[:shareSign], nil
 }
 
-const shareColumns = "SELECT label, id, whole, shared_at FROM shared_labels WHERE "
+const shareColumns = "SELECT label, id, whole, shared_at, all_in FROM shared_labels WHERE "
 
 func (s *Store) scanShare(ctx context.Context, row *sql.Row) (*Share, error) {
 	var sh Share
 	var id string
 	var since int64
-	err := row.Scan(&sh.Label, &id, &sh.Whole, &since)
+	err := row.Scan(&sh.Label, &id, &sh.Whole, &since, &sh.all)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	} else if err != nil {
@@ -103,16 +106,16 @@ func (s *Store) SharedAt(ctx context.Context, secret string) (*Share, error) {
 // is an excerpt at first. The collection becomes the person's own. ErrNotFound when no article and no rule uses it.
 func (s *Store) ShareLabel(ctx context.Context, label string, whole *bool, now time.Time) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {
-		var used bool
-		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM item_labels WHERE label = ?1)
+		var there bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM `+used+` WHERE label = ?1 OR (label > ?1 || '/' AND label < ?1 || '0'))
 			OR EXISTS (SELECT 1 FROM rules, json_each(rules.actions) a WHERE a.value ->> 'do' = 'label' AND a.value ->> 'label' = ?1)
-			OR EXISTS (SELECT 1 FROM shared_labels WHERE label = ?1)`, label).Scan(&used); err != nil {
+			OR EXISTS (SELECT 1 FROM shared_labels WHERE label = ?1)`, label).Scan(&there); err != nil {
 			return err
 		}
-		if !used {
+		if !there {
 			return ErrNotFound
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO shared_labels (label, id, whole, shared_at) VALUES (?1, ?2, coalesce(?3, 0), ?4)
+		if _, err := tx.ExecContext(ctx, `INSERT INTO shared_labels (label, id, whole, shared_at, all_in) VALUES (?1, ?2, coalesce(?3, 0), ?4, 1)
 			ON CONFLICT (label) DO UPDATE SET whole = coalesce(?3, whole)`, label, NewID(), whole, now.Unix()); err != nil {
 			return err
 		}
@@ -137,10 +140,13 @@ func (s *Store) UnshareLabel(ctx context.Context, label string) error {
 func (s *Store) SharedItems(ctx context.Context, sh *Share) ([]SharedItem, error) {
 	// #nosec G202 -- fixed SQL; the values are parameters
 	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, i.url, i.title, i.author, s.title, i.summary,
-		CASE WHEN ? THEN `+itemContent+` ELSE '' END, i.published, max(l.added_at, i.published) AS added
-		FROM item_labels l JOIN items i ON i.id = l.item_id `+itemJoins+`
-		WHERE l.label = ? AND s.url LIKE 'http%' AND `+visible+`
-		ORDER BY added DESC, i.id DESC LIMIT ?`, sh.Whole, sh.Label, ShareMost)
+		CASE WHEN ?1 THEN `+itemContent+` ELSE '' END, i.published, max(l.added_at, i.published) AS added
+		FROM (SELECT item_id, max(added_at) AS added_at FROM (
+			SELECT item_id, added_at FROM item_labels WHERE label = ?2 OR (?3 AND label > ?2 || '/' AND label < ?2 || '0')
+			UNION ALL SELECT item_id, kept_at FROM memory WHERE ?3 AND item_id > 0 AND (category = ?2 OR (category > ?2 || '/' AND category < ?2 || '0')))
+			GROUP BY item_id) l JOIN items i ON i.id = l.item_id `+itemJoins+`
+		WHERE s.url LIKE 'http%' AND `+visible+`
+		ORDER BY added DESC, i.id DESC LIMIT ?4`, sh.Whole, sh.Label, sh.all, ShareMost)
 	if err != nil {
 		return nil, err
 	}

@@ -1,29 +1,31 @@
 import { useEffect, useState } from 'react'
-import { api, type Category, type Kept, type LabelCount, type Mark } from '../api'
+import { api, type Kept, type Mark } from '../api'
 import type { Words } from '../i18n/words'
 import { isAsked } from '../memory/Asked'
 import { GoBackOver } from '../memory/GoBackOver'
 import { Button, Icon, Problem } from '../ui'
+import { below, levels } from '../reader/collections'
+import { CollectionLink } from '../reader/CollectionParts'
 import { Nothing } from './LibraryPage'
 import { KeptLine } from './LibraryRow'
 
 /** How many of the things kept last show before all of them are asked for. */
 const few = 12
 
-type Holds = { categories: Category[]; unplaced: boolean; kept: Kept[] }
+type Holds = { unplaced: boolean; kept: Kept[] }
 
 /** What is kept, read again each time it is come back to: it may have changed on the way. */
 export function KeptPane({
   words,
   lang,
-  labels,
+  collections,
   away,
   onOut,
   ...go
 }: Go & {
   words: Words
   lang: string
-  labels: LabelCount[]
+  collections: string[]
   /** An article is open over it. */
   away: boolean
   onOut: (e: unknown) => string
@@ -42,7 +44,6 @@ export function KeptPane({
         if (gone) return
         setProblem('')
         setHolds({
-          categories: c.categories,
           unplaced: c.unplaced > 0,
           kept: m.kept.slice(0, few),
         })
@@ -68,7 +69,7 @@ export function KeptPane({
           words={words}
           lang={lang}
           marks={marks}
-          labels={labels}
+          collections={collections}
           {...holds}
           {...go}
           onGoBackOver={() => setSitting(true)}
@@ -93,21 +94,20 @@ export function KeptPane({
 /** Where what is kept leads. */
 type Go = {
   onOpenKept: (id: number) => void
-  /** Opens the list of a category, '-' for what has none, '' for everything. */
-  onShelf: (path: string) => void
-  onCollection: (label: string) => void
+  /** Opens the list of what is in no collection, '-', or of everything, ''. */
+  onShelf: (which: '' | '-') => void
+  onCollection: (name: string) => void
   onGalaxy: () => void
   demo?: boolean
 }
 
-/** The part of the library with what is kept: its categories and the collections by name, a few highlights given back,
+/** The part of the library with what is kept: the collections by name, a few highlights given back,
  * and what was kept last. */
 export function KeptFront({
   words,
   lang,
   now,
-  categories,
-  labels,
+  collections,
   marks,
   kept,
   unplaced,
@@ -123,7 +123,7 @@ export function KeptFront({
     words: Words
     lang: string
     now?: number
-    labels: LabelCount[]
+    collections: string[]
     marks: Mark[]
     /** Goes back over a few highlights, one at a time. */
     onGoBackOver: () => void
@@ -131,28 +131,17 @@ export function KeptFront({
     onChanged: () => void
   }) {
   const w = words.library
-  const tops = categories.filter((c) => !c.path.includes('/'))
-  const shelf = (key: string, icon: 'library' | 'layers', name: string, run: () => void) => (
-    <li key={key} className="min-w-0 max-lg:shrink-0">
-      <button
-        type="button"
-        onClick={run}
-        className="flex min-h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-control text-start text-body text-default hover:text-strong hover:underline pointer-coarse:min-h-11"
-      >
-        <Icon name={icon} size="xs" className="shrink-0 text-muted" />
-        <span className="truncate">{name}</span>
-      </button>
-    </li>
-  )
+  const tops = below(collections)
   return (
     <>
-      {tops.length + labels.length > 0 && (
+      {tops.length > 0 && (
         <ul
           aria-label={w.shelves}
           className="mt-4 flex flex-wrap gap-x-5 max-lg:-mx-5 max-lg:flex-nowrap max-lg:scroll-px-5 max-lg:overflow-x-auto max-lg:px-5 max-lg:[scrollbar-width:none]"
         >
-          {tops.map((c) => shelf(`c ${c.path}`, 'library', c.path, () => onShelf(c.path)))}
-          {labels.map((l) => shelf(`l ${l.label}`, 'layers', l.label, () => onCollection(l.label)))}
+          {tops.map((c) => (
+            <CollectionLink key={c} name={levels(c)} hue={c} onOpen={() => onCollection(c)} />
+          ))}
         </ul>
       )}
       {kept.length === 0 && <Nothing title={words.nothingKept}>{words.nothingKeptBody}</Nothing>}

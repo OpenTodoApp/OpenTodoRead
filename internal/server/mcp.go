@@ -219,7 +219,7 @@ var mcpTools = []schema{
 		"description": "What arrived unread since the person last finished an edition, as stories: the news most sources cover first, each with its lead article and the same news from other sources. It does not mark anything read.",
 		"inputSchema": object(nil, schema{})},
 	{"name": "list_labels", "title": "Labels", "annotations": readOnly,
-		"description": "The person's labels (their collections) and how many of their articles are unread. temporary marks a label the AI made that the person has not made theirs; shared one that whoever has its address reads as a feed (collection_feed).",
+		"description": "The person's collections (labels) and how many of their articles are unread: the one way they file articles and what they kept. A name may have levels, as \"Tecnologia/Database\"; one holds what is in those below it too. list_articles with label lists its articles, search_memory with category what is kept in it. temporary marks a label the AI made that the person has not made theirs; shared one that whoever has its address reads as a feed (collection_feed).",
 		"inputSchema": object(nil, schema{})},
 	{"name": "list_entities", "title": "What is talked about", "annotations": readOnly,
 		"description": "The people, organisations, places and topics most of the person's articles of the last days are about, with how many articles. Empty when the person has not turned on tagging.",
@@ -271,7 +271,7 @@ var mcpTools = []schema{
 		"description": "Has the person's speech-to-text model write what is said in a podcast episode, or stops it with stop true. It sends the sound to that service, which may cost the person money, and takes minutes: only when they ask for this episode, after telling them how long it is and where the sound goes (transcript_state). One episode at a time.",
 		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer"}, "stop": schema{"type": "boolean"}})},
 	{"name": "label_articles", "title": "Label", "annotations": changes,
-		"description": "Gives articles a label, or takes it away with remove true.",
+		"description": "Puts articles in a collection (label), or with remove true takes them out of it and of those below it; what is kept of them stays kept.",
 		"inputSchema": object([]string{"ids", "label"}, schema{"ids": ids, "label": schema{"type": "string", "maxLength": 40},
 			"remove": schema{"type": "boolean"}})},
 	{"name": "collect_articles", "title": "Collect with the AI", "annotations": changes,
@@ -290,7 +290,7 @@ var mcpTools = []schema{
 			"whole": schema{"type": "boolean", "description": "Left out, it stays as it is: an excerpt at first."},
 			"do":    schema{"type": "string", "enum": []string{"share", "renew", "stop"}, "description": "Default share, which also changes whole."}})},
 	{"name": "keep_articles", "title": "Keep", "annotations": changes,
-		"description": "Keeps articles in the person's memory for good: a copy of the full text that outlives its source, to find again, cite and learn from. category is a path like \"Tecnologia/Database\"; leave it empty to place them later.",
+		"description": "Keeps articles in the person's memory for good: a copy of the full text that outlives its source, to find again, cite and learn from. category is a collection (list_labels), or a new one, as a path like \"Tecnologia/Database\"; leave it empty to place them later.",
 		"inputSchema": object([]string{"ids"}, schema{"ids": ids, "category": str("A path of up to 4 levels, parts separated by /.")})},
 	{"name": "keep_page", "title": "Keep a web page", "annotations": changes,
 		"description": "Keeps any web page in the person's memory for good, by its address: its title and whole text are read from the page now, and its site does not have to be followed nor becomes a source. Only when the person asks to keep that page. A page kept already is answered as it is, not kept twice; one of an article of theirs is kept as that article (itemId). linkOnly true says that the text could not be read (a sign-in, a script, a file, a site that is down) and only the title and the address are kept: calling again with the same address tries again.",
@@ -313,8 +313,9 @@ var mcpTools = []schema{
 			"since": schema{"type": "integer", "description": "Only what changed after a cursor: the cursor that the first page of an earlier export gave. The answer then says in gone the ids no longer kept."},
 			"limit": schema{"type": "integer", "minimum": 1, "maximum": 20}})},
 	{"name": "search_memory", "title": "Search the memory", "annotations": readOnly,
-		"description": "Searches what the person kept: titles, full texts, their highlights and notes, by words and by meaning, in any language (a question in Italian finds what was kept in English). With q, what speaks of it best first, 50 at most; without, newest first, 50 at a time, before being the last id of the previous page. category narrows to a place and what is below it; \"-\" lists what is not placed yet.",
-		"inputSchema": object(nil, schema{"q": str("Words, and as in list_articles's query \"exact words\", -word to leave out, title:, author:, source:, minutes:, before: and after: (when it was kept)."), "category": str("A path from list_categories, or -."),
+		"description": "Searches what the person kept: titles, full texts, their highlights and notes, by words and by meaning, in any language (a question in Italian finds what was kept in English). With q, what speaks of it best first, 50 at most; without, newest first, 50 at a time, before being the last id of the previous page. category narrows to a collection and what is below it; \"-\" lists what is in none. collections are all those each is in, its category among them.",
+		"inputSchema": object(nil, schema{"q": str("Words, and as in list_articles's query \"exact words\", -word to leave out, title:, author:, source:, minutes:, before: and after: (when it was kept)."), "category": str("A collection from list_labels, or -."),
+			"pages":  schema{"type": "boolean", "description": "Only what is no article of a source: web pages and books."},
 			"before": schema{"type": "integer"}})},
 	{"name": "read_kept", "title": "Read something kept", "annotations": readOnly,
 		"description": "One thing the person kept, with its plain text, its category, their note and every highlight with its note; page has the address where they share it, or is null (share_kept). A long text comes in parts: next is the from of the next one.",
@@ -323,13 +324,13 @@ var mcpTools = []schema{
 		"description": "Puts the title, the link, the highlights and the notes of something kept (never its text) on a page at a secret address: whoever has the address reads it, with what the person highlights and writes in it later. Only when the person asks for this very page, and tell them that their notes are on it. do: share (default) gives the address, renew another one that ends the old, stop ends it. Not on the public demo.",
 		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer", "description": "A kept id from search_memory."},
 			"do": schema{"type": "string", "enum": []string{"share", "renew", "stop"}}})},
-	{"name": "list_categories", "title": "Categories", "annotations": readOnly,
-		"description": "The places of the person's memory as paths, each with how much it holds (its own and below it), and how many kept things are not placed yet.",
+	{"name": "list_categories", "title": "Collections of what is kept", "annotations": readOnly,
+		"description": "The person's collections that hold something they kept, each with how much (its own and below it), and how many kept things are in none. list_labels has every collection.",
 		"inputSchema": object(nil, schema{})},
-	{"name": "place_kept", "title": "Place in a category", "annotations": changes,
-		"description": "Puts kept things in a category of the memory, marked as placed by an AI so the person can tell. Prefer the person's existing categories (list_categories); a new path is created by using it. Tell the person where you put what.",
+	{"name": "place_kept", "title": "Place in a collection", "annotations": changes,
+		"description": "Puts kept things in a collection, marked as placed by an AI so the person can tell: the way for web pages and books, which can be in one; an article can be in many (label_articles). Prefer the person's existing collections (list_labels); a new path is created by using it. Tell the person where you put what.",
 		"inputSchema": object([]string{"ids", "category"}, schema{"ids": schema{"type": "array", "items": schema{"type": "integer"}, "minItems": 1, "maxItems": 200},
-			"category": str("A path of up to 4 levels, parts separated by /; empty takes them out of any category.")})},
+			"category": str("A path of up to 4 levels, parts separated by /; empty takes them out of it.")})},
 	{"name": "search_model", "title": "Search model", "annotations": readOnly,
 		"description": "What makes the vectors that search articles and the memory by meaning: builtin (the multilingual model inside Read: nothing leaves the server), external (an embedding model the person set up, such as Ollama; model names it), or words (no meaning, words alone); and how many articles of the last days searched and kept things have vectors of it yet (done of all), which is below all for a while after a change.",
 		"inputSchema": object(nil, schema{})},
@@ -1195,11 +1196,12 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		var in struct {
 			Q, Category string
 			Before      int64
+			Pages       bool
 		}
 		if err := decode(&in); err != nil {
 			return nil, err
 		}
-		list, err := s.searchMemory(ctx, store.MemoryQuery{Now: s.Now(), Search: in.Q, Category: in.Category, Before: in.Before, Limit: 50})
+		list, err := s.searchMemory(ctx, store.MemoryQuery{Now: s.Now(), Search: in.Q, Category: in.Category, Before: in.Before, Pages: in.Pages, Limit: 50})
 		if err != nil {
 			return nil, err
 		}

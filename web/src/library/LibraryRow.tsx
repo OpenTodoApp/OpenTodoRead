@@ -7,6 +7,7 @@ import { stateOf } from '../reader/state'
 import { hueOf, Icon } from '../ui'
 import { CardSheet } from '../reader/CardSheet'
 import { pressing, Tick } from '../reader/choosing'
+import { levels, nameIn } from '../reader/collections'
 import { editedSince } from '../reader/Edits'
 import { EntryBar } from '../reader/EntryBar'
 import type { Decide } from '../reader/ItemRow'
@@ -80,7 +81,9 @@ export function LibraryRow({
           </span>
         )}
         {editedSince(item) && <span className="shrink-0 font-medium text-default">· {words.editedShort}</span>}
-        {item.keptIn && <span className="min-w-0 truncate max-lg:hidden">· {item.keptIn.split('/').join(' › ')}</span>}
+        {item.labels.length > 0 && (
+          <span className="min-w-0 truncate max-lg:hidden">· {item.labels.map(levels).join(', ')}</span>
+        )}
         {searched && <span className="shrink-0">· {shortDay(new Date(item.published), lang, now)}</span>}
         {/* The clock that is lit says that it is put off, and a day over the row when it was read. */}
         <span
@@ -105,7 +108,7 @@ export function LibraryRow({
 }
 
 /** Something kept, as a row like an article's, wherever it is listed: it says when it was kept, and in the list of a
- * category what the person marked in it. */
+ * collection what the person marked in it. */
 export function KeptLine({
   kept: k,
   words,
@@ -113,7 +116,7 @@ export function KeptLine({
   now,
   demo,
   active = false,
-  placed = true,
+  within,
   marked = false,
   onOpen,
   onChanged,
@@ -126,17 +129,18 @@ export function KeptLine({
   demo?: boolean
   /** It is open beside the list. */
   active?: boolean
-  /** Whether it says its category: not in the list of that one. */
-  placed?: boolean
+  /** The collection it is listed in, which it does not say; of one below, it says the rest of the name. */
+  within?: string
   /** With its first highlight and the note on it. */
   marked?: boolean
   onOpen: (id: number) => void
-  /** Its category changed, or it was taken out. */
+  /** Its collections changed, or it was taken out. */
   onChanged: () => void
-  /** A press on it, which may become a drag to a category. */
+  /** A press on it, which may become a drag to a collection. */
   onGrab?: (e: PointerEvent<HTMLElement>) => void
 }) {
   const mark = marked ? k.marks[0] : undefined
+  const places = k.collections.filter((c) => c !== within).map((c) => nameIn(c, within))
   return (
     <Row
       title={k.title}
@@ -160,8 +164,14 @@ export function KeptLine({
       }
       end={<KeptAct kept={k} words={words} demo={demo} onOpen={() => onOpen(k.id)} onChanged={onChanged} />}
     >
-      {k.category && placed && <span className="min-w-0 truncate">· {k.category.split('/').join(' › ')}</span>}
-      {k.placedBy === 'ai' && placed && (
+      {places.length > 0 && (
+        <>
+          <span className="min-w-0 truncate max-lg:hidden">· {places.map(levels).join(', ')}</span>
+          {/* A phone has room for the last level. */}
+          <span className="min-w-0 truncate lg:hidden">· {places.map((c) => c.split('/').at(-1)).join(', ')}</span>
+        </>
+      )}
+      {k.placedBy === 'ai' && places.length > 0 && (
         <span data-tip={words.placedByAi} className="shrink-0">
           <Icon name="sparkles" size="xs" label={words.placedByAi} />
         </span>

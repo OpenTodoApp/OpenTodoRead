@@ -93,7 +93,8 @@ func itemFilter(f *words.Filter, now time.Time) (string, []any) {
 		})
 	case "collection":
 		return anyOf(f.Values, func(name string) (string, any) {
-			return "EXISTS (SELECT 1 FROM item_labels l WHERE l.item_id = i.id AND " + folded + "(l.label) = ?)", name
+			// In it or below it, whatever the capitals.
+			return "EXISTS (SELECT 1 FROM json_each(" + collectionsOf("i.id") + ") l WHERE instr(" + folded + "(l.value) || '/', ? || '/') = 1)", name
 		})
 	case "site":
 		return anyOf(f.Values, func(site string) (string, any) { return onSite + "(i.url, ?)", site })

@@ -23,23 +23,29 @@ between them; of several places, the one nearest where the person saw it SHALL b
 
 ### Requirement: Categories
 
-A category SHALL be a path of up to 4 levels separated by "/", cleaned of extra spaces. The categories SHALL be listed
-as paths, each with what it holds and what is below it, with a count of what is not placed yet. Each kept thing SHALL
-say whether the person, a rule or an AI placed it.
+The category of something kept SHALL be the collection it was kept in: a path of up to 4 levels separated by "/", cleaned of extra spaces.
+The collections that hold something kept SHALL be listed as paths, each with how much, its own and below it, with a count of what is in
+none. Something kept SHALL be in its category and in every collection its article is in, and SHALL say whether the person, a rule or an AI
+placed it.
 
 #### Scenario: A tree
 
 - **WHEN** one thing is kept in "Tecnologia/Database" and one is not placed
 - **THEN** the categories are "Tecnologia" with 1 and "Tecnologia/Database" with 1, and 1 is not placed
 
+#### Scenario: Placed by its article
+
+- **WHEN** a person puts an article they kept without a place in the collection "Home"
+- **THEN** it is listed among what is kept in Home, and is not to place any more
+
 ### Requirement: Finding
 
 The memory SHALL list newest first, a page at a time, each kept thing with its first highlight and how many highlights
-and notes it has. Its row SHALL look as one of the library, with a lit bookmark that opens its note, its category and the way out
+and notes it has. Its row SHALL look as one of the library, with a lit bookmark that opens its note, its collections and the way out
 of the memory. A search SHALL list what speaks of it best first, found by words in titles, texts, highlights and
 notes and by meaning, in any language the search model knows, and SHALL list nothing when nothing stands out. Exact
 words in quotes, words left out with a dash, `title:`, `author:` and `source:`, and the filters `site:`, `minutes:`, `before:` and `after:`, by the day it was kept, SHALL work as in the lists and always
-hold; meaning SHALL stand in only for the other words. A category SHALL list itself and what is below it; "-" SHALL list what is not placed.
+hold; meaning SHALL stand in only for the other words. A collection SHALL list itself and what is below it; "-" SHALL list what is in none. What is no article of a source SHALL be listed alone when asked.
 
 #### Scenario: Found by a note
 
@@ -64,7 +70,7 @@ hold; meaning SHALL stand in only for the other words. A category SHALL list its
 ### Requirement: Memory for agents
 
 Agents with a token SHALL be able to keep articles, search the memory, read a kept thing with its text and
-highlights, list the categories, and place kept things in a category through MCP; what an agent places SHALL be marked
+highlights, list the collections, and place kept things in one through MCP; what an agent places SHALL be marked
 as placed by an AI.
 
 #### Scenario: Placed by an agent
@@ -74,11 +80,11 @@ as placed by an AI.
 
 ### Requirement: The memory orders itself
 
-Every kept thing SHALL get a vector from the embedder the articles use. A kept thing that nobody placed SHALL be placed
+Every kept thing SHALL get a vector from the embedder the articles use. A kept thing that nobody placed, nor put its article in a collection by hand, SHALL be placed
 beside the closest kept thing with a place, marked as placed by a rule; when none is close enough and an AI is set up,
-the AI SHALL place it among the person's categories or in a short new one, marked as placed by an AI, reading the
+the AI SHALL place it among the person's collections or in a short new one, marked as placed by an AI, reading the
 article only as data. The reader SHALL try a kept thing once on its own; ordering on request SHALL try again what is
-not placed. What a person placed SHALL never be moved.
+not placed. What a person placed SHALL never be moved, and what they took out SHALL not be placed again until they ask.
 
 #### Scenario: Beside something similar
 
@@ -176,10 +182,10 @@ the person sees what they already know before reading.
 
 A signed-in person SHALL be able to keep an article they may see: a copy of its title, source name, address, safe
 content and plain text that stays when the article or its source is gone. Keeping it again SHALL give the same kept
-thing. A kept thing MAY be in a category and MAY have a note.
+thing. A kept thing MAY be in collections and MAY have a note. Taking an article out of the memory SHALL leave it in the collections it was in.
 
 Keeping SHALL never leave the article. Once it is kept, its bookmark SHALL open over the article what the memory holds
-of it: its note, its category, its highlights, sharing them and taking it out.
+of it: its note, its collections, its highlights, sharing them and taking it out.
 
 A kept article SHALL have one page, the article's own: opened from the memory, the galaxy or a cited source, it SHALL
 open there with everything that can be done, and Back SHALL be where it was opened from, as it was. What is kept
@@ -501,15 +507,15 @@ part of the text that is highlighted, copied or heard.
 
 ### Requirement: Where the memory opens
 
-The memory SHALL be Kept in the library. It SHALL open on its categories at the top and the collections by name, three
+The memory SHALL be Kept in the library. It SHALL open on the collections by name, those inside another left to it, three
 highlights given back, one on a phone, others every day, and what was kept last. The whole list,
-what has no category and the galaxy SHALL be at its end. A category SHALL open the list, named after it, with the rows of the library and, under each, the first highlight in it, from which one action leads back, and choosing the library again SHALL open it at its first page. Something kept, or a subject to ask about,
-opened from elsewhere SHALL be shown at once. The API SHALL say what came last in each category at the top.
+what is in no collection and the galaxy SHALL be at its end. A collection SHALL open its page. Choosing the library again SHALL open it at its first page. Something kept, or a subject to ask about,
+opened from elsewhere SHALL be shown at once. The API SHALL say what came last in each collection at the top.
 
 #### Scenario: A shelf
 
-- **WHEN** a person chooses the category Home
-- **THEN** the list shows what is kept under Home and below it, and Back gives the first page again
+- **WHEN** a person chooses the collection Home
+- **THEN** its page shows what is in Home and below it, and Back gives the first page again
 
 #### Scenario: Searching
 
@@ -523,14 +529,14 @@ opened from elsewhere SHALL be shown at once. The API SHALL say what came last i
 
 ### Requirement: Going back in the memory
 
-Each page of the memory SHALL have its address under `/memory`: the first page, a category, something kept and a subject
+Each page of the memory SHALL have its address under `/memory`: the first page, all that is kept, something kept and a subject
 asked about. Back, in the browser or on a phone, SHALL go one step at a time: from something kept to where it was opened,
-from a list to Kept. Changing category in the list, or opening another kept thing beside it, SHALL not add a
-step. What was searched in the library SHALL still be there after opening something found.
+from a list to Kept. Going from all to what is in no collection, or opening another kept thing beside it, SHALL not add a
+step. What was searched in the library SHALL still be there after opening something found. The address a category had SHALL open the collection.
 
 #### Scenario: Back from a list
 
-- **WHEN** a person opens a shelf, chooses another category and goes back in the browser
+- **WHEN** a person opens all they kept, chooses what is to place and goes back in the browser
 - **THEN** they are on Kept
 
 #### Scenario: Back from something kept
@@ -540,8 +546,8 @@ step. What was searched in the library SHALL still be there after opening someth
 
 #### Scenario: A reload
 
-- **WHEN** a person reloads the page on a category
-- **THEN** the same category is shown
+- **WHEN** a person reloads the page on a collection
+- **THEN** the same collection is shown
 
 ### Requirement: Bringing in highlights
 
