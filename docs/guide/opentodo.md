@@ -18,7 +18,7 @@ A task done in OpenTodo marks its article read here, and an article read here co
 
 ## Your other apps
 
-Once linked, the icons of OpenTodo and of your other apps, such as OpenTodo Family, are at the foot of the sidebar. Press one to go there. Read puts itself on the list in OpenTodo, in **Settings › Integrations › Your apps**, where you can remove it; removing the link takes it off too. With an OpenTodo from before that list, only OpenTodo is shown.
+Once linked, the icons of OpenTodo and of your other apps, such as OpenTodo Family and OpenTodo Wall, are at the foot of the sidebar. Press one to go there. Read puts itself on the list in OpenTodo, in **Settings › Integrations › Your apps**, where you can remove it; removing the link takes it off too. With an OpenTodo from before that list, only OpenTodo is shown.
 
 ## From elsewhere
 

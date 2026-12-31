@@ -40,6 +40,19 @@ const marks = {
       </>
     ),
   },
+  wall: {
+    viewBox: '230 230 1472 1472',
+    body: (
+      <>
+        {frame}
+        <g fill="var(--brand-green)">
+          <rect x="650" y="690" width="280" height="560" rx="60" />
+          <rect x="1010" y="690" width="280" height="220" rx="60" />
+          <rect x="1010" y="990" width="280" height="260" rx="60" />
+        </g>
+      </>
+    ),
+  },
 } satisfies Record<string, { viewBox: string; body: ReactNode }>
 
 export type MarkedApp = keyof typeof marks

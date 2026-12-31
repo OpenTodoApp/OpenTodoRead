@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **OpenTodo Wall among your other apps.** When Wall is on the list in your OpenTodo, its icon is at the foot of the sidebar, beside the
+  others.
+
 ## 0.13.0 - 2026-12-31
 
 - **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no

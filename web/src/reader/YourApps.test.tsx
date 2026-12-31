@@ -23,6 +23,7 @@ it('says the host when the same app is there twice', () => {
         { app: 'family', url: 'https://home.test' },
         { app: 'family', url: 'https://cabin.test:8443/f' },
         { app: 'read', url: 'https://other.test' },
+        { app: 'wall', url: 'https://wall.test' },
       ]}
     />,
   )
@@ -31,6 +32,7 @@ it('says the host when the same app is there twice', () => {
     'OpenTodo Family (home.test)',
     'OpenTodo Family (cabin.test:8443)',
     'OpenTodo Read',
+    'OpenTodo Wall',
   ])
   expect(screen.getAllByRole('link')[0].getAttribute('referrerpolicy')).toBe('no-referrer')
 })

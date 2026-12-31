@@ -18,7 +18,7 @@ Un’attività fatta in OpenTodo segna letto il suo articolo qui, e un articolo 
 
 ## Le tue altre app
 
-Una volta collegato, in fondo alla barra laterale ci sono le icone di OpenTodo e delle tue altre app, come OpenTodo Family. Premine una per andarci. Read si aggiunge da solo all’elenco in OpenTodo, in **Impostazioni › Integrazioni › Le tue app**, dove puoi toglierlo; anche togliere il collegamento lo toglie da lì. Con un OpenTodo che non ha ancora quell’elenco si vede solo OpenTodo.
+Una volta collegato, in fondo alla barra laterale ci sono le icone di OpenTodo e delle tue altre app, come OpenTodo Family e OpenTodo Wall. Premine una per andarci. Read si aggiunge da solo all’elenco in OpenTodo, in **Impostazioni › Integrazioni › Le tue app**, dove puoi toglierlo; anche togliere il collegamento lo toglie da lì. Con un OpenTodo che non ha ancora quell’elenco si vede solo OpenTodo.
 
 ## Da altre parti
 
