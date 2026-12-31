@@ -2162,6 +2162,11 @@ export function Reader({
           onImported={(r) => {
             setKeeping(false)
             goMemory({ category: r.from })
+            // What came in brings its own collections, inside that one.
+            api.labels().then(
+              (l) => setLabels(l.labels),
+              () => setProblem(words.offline),
+            )
           }}
         />
       )}
