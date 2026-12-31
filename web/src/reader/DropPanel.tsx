@@ -1,30 +1,29 @@
 import type { ReactNode } from 'react'
-import type { Category, Item, LabelCount } from '../api'
+import type { Item, LabelCount } from '../api'
 import type { Words } from '../i18n/words'
 import { hueOf, Icon, SIDEBAR_HEADING, type IconName } from '../ui'
+import { isIn, levels } from './collections'
 import { laterChoices, putOff } from './place'
 
 /** Where an article dragged from a list can go, over the sidebar while it is held: when to read it, the collections
- * and the memory with its categories. What it already has is ticked; a ticked collection takes it out. Each does what a
+ * and the memory. What it already has is ticked; a ticked collection takes it out. Each does what a
  * menu of the card or of the article does, so it is only for the pointer. */
 export function DropPanel({
   words,
   lang,
   item,
   labels,
-  categories,
-  keptIn,
   now,
 }: {
   words: Words
   lang: string
   item: Item
   labels: LabelCount[]
-  categories: Category[]
-  /** The category it is kept under, once known. */
-  keptIn?: string
   now?: Date
 }) {
+  const names = labels.map((l) => l.label)
+  /** How many of the collections above it are there to stand under. */
+  const depthOf = (name: string) => names.filter((n) => n !== name && isIn(name, n)).length
   return (
     <div
       aria-hidden="true"
@@ -49,9 +48,10 @@ export function DropPanel({
             key={l.label}
             to={`label:${l.label}`}
             leading={<span data-hue={hueOf(l.label)} className="size-2 rounded-full bg-hue-solid" />}
-            on={item.labels.includes(l.label)}
+            depth={depthOf(l.label)}
+            on={item.labels.some((x) => isIn(x, l.label))}
           >
-            {l.label}
+            {depthOf(l.label) ? l.label.split('/').at(-1) : levels(l.label)}
           </Target>
         ))}
         <Target to="new-label" icon="plus">
@@ -62,20 +62,6 @@ export function DropPanel({
         <Target to="memory:" icon="bookmark" on={!!item.kept}>
           {item.kept ? words.kept : words.keep}
         </Target>
-        {categories.map((c) => {
-          const parts = c.path.split('/')
-          return (
-            <Target
-              key={c.path}
-              to={`memory:${c.path}`}
-              icon="folder"
-              depth={parts.length - 1}
-              on={!!item.kept && keptIn === c.path}
-            >
-              {parts[parts.length - 1]}
-            </Target>
-          )
-        })}
       </Group>
       {/* Apart: next to the times, a slip would do the opposite of saving it. */}
       <div className="mt-4 border-t border-soft pt-2">

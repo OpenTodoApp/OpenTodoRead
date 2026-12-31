@@ -755,6 +755,9 @@ var migrations = []string{
 	   PRIMARY KEY (source_id, place)
 	 ) STRICT, WITHOUT ROWID;
 	 ALTER TABLE items ADD COLUMN archive INTEGER NOT NULL DEFAULT 0;`,
+	// 69: one way to file (OpenSpec change one-way-to-file): whether a shared feed has all that its collection holds,
+	// what is kept in it and what is below it too. Those shared before keep to what they had (share.go).
+	`ALTER TABLE shared_labels ADD COLUMN all_in INTEGER NOT NULL DEFAULT 0;`,
 }
 
 const databaseFile = "read.db"

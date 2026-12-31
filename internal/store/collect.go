@@ -28,7 +28,8 @@ func temporary(label string) string {
 // that the AI has not looked at yet.
 func (s *Store) Uncollected(ctx context.Context, since time.Time, limit int) ([]ToTag, error) {
 	return s.toTag(ctx, `NOT EXISTS (SELECT 1 FROM collected c WHERE c.item_id = i.id)
-		AND NOT EXISTS (SELECT 1 FROM item_labels l WHERE l.item_id = i.id)`, since, limit)
+		AND NOT EXISTS (SELECT 1 FROM item_labels l WHERE l.item_id = i.id)
+		AND NOT EXISTS (SELECT 1 FROM memory m WHERE m.item_id = i.id AND m.item_id > 0 AND m.category != '')`, since, limit)
 }
 
 // Shelf is what the AI needs to know to put articles in collections.
@@ -49,9 +50,9 @@ type Collection struct {
 // Shelf reads the collections: those with articles, and those a rule names. since is for Shelf.Made.
 func (s *Store) Shelf(ctx context.Context, since time.Time) (*Shelf, error) {
 	rows, err := s.rd.QueryContext(ctx, `SELECT n.label, coalesce((SELECT json_group_array(title) FROM (
-			SELECT i.title FROM item_labels l JOIN items i ON i.id = l.item_id
-			WHERE l.label = n.label AND l.by_ai = 0 ORDER BY i.id DESC LIMIT 3)), '[]')
-		FROM (SELECT label FROM item_labels UNION SELECT a.value ->> 'label' FROM rules, json_each(rules.actions) a WHERE a.value ->> 'do' = 'label') n
+			SELECT i.title, i.id FROM item_labels l JOIN items i ON i.id = l.item_id WHERE l.label = n.label AND l.by_ai = 0
+			UNION SELECT m.title, m.item_id FROM memory m WHERE m.category = n.label ORDER BY 2 DESC LIMIT 3)), '[]')
+		FROM (SELECT label FROM item_labels UNION SELECT category FROM memory WHERE category != '' UNION SELECT a.value ->> 'label' FROM rules, json_each(rules.actions) a WHERE a.value ->> 'do' = 'label') n
 		ORDER BY n.label COLLATE NOCASE, n.label`)
 	if err != nil {
 		return nil, err
@@ -145,6 +146,7 @@ func ownLabel(ctx context.Context, tx *sql.Tx, label string, now time.Time) erro
 // person takes articles out: one that empties because its articles grew old may be made again.
 func refuseEmptied(ctx context.Context, tx *sql.Tx, now time.Time) error {
 	_, err := tx.ExecContext(ctx, `UPDATE ai_labels SET refused_at = ? WHERE kept_at = 0 AND refused_at = 0
-		AND NOT EXISTS (SELECT 1 FROM item_labels l WHERE l.label = ai_labels.label)`, now.Unix())
+		AND NOT EXISTS (SELECT 1 FROM item_labels l WHERE l.label = ai_labels.label)
+		AND NOT EXISTS (SELECT 1 FROM memory m WHERE m.category = ai_labels.label)`, now.Unix())
 	return err
 }

@@ -5597,6 +5597,12 @@
                           "category": {
                             "type": "string"
                           },
+                          "collections": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
                           "id": {
                             "type": "integer"
                           },
@@ -5633,6 +5639,7 @@
                         },
                         "required": [
                           "category",
+                          "collections",
                           "id",
                           "itemId",
                           "keptAt",
@@ -8875,6 +8882,13 @@
           },
           {
             "in": "query",
+            "name": "pages",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
             "name": "q",
             "schema": {
               "type": "string"
@@ -8895,6 +8909,12 @@
                           },
                           "category": {
                             "type": "string"
+                          },
+                          "collections": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
                           },
                           "id": {
                             "type": "integer"
@@ -8978,6 +8998,7 @@
                         },
                         "required": [
                           "category",
+                          "collections",
                           "id",
                           "keptAt",
                           "markCount",
@@ -9059,6 +9080,12 @@
                         "category": {
                           "type": "string"
                         },
+                        "collections": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
                         "content": {
                           "type": "string"
                         },
@@ -9101,6 +9128,7 @@
                       },
                       "required": [
                         "category",
+                        "collections",
                         "id",
                         "keptAt",
                         "markCount",
@@ -9358,6 +9386,12 @@
                           "category": {
                             "type": "string"
                           },
+                          "collections": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
                           "id": {
                             "type": "integer"
                           },
@@ -9394,6 +9428,7 @@
                         },
                         "required": [
                           "category",
+                          "collections",
                           "id",
                           "itemId",
                           "keptAt",
@@ -10391,6 +10426,12 @@
                         "category": {
                           "type": "string"
                         },
+                        "collections": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
                         "content": {
                           "type": "string"
                         },
@@ -10492,6 +10533,7 @@
                       },
                       "required": [
                         "category",
+                        "collections",
                         "id",
                         "keptAt",
                         "markCount",
@@ -11005,6 +11047,12 @@
                           "category": {
                             "type": "string"
                           },
+                          "collections": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
                           "id": {
                             "type": "integer"
                           },
@@ -11044,6 +11092,7 @@
                         },
                         "required": [
                           "category",
+                          "collections",
                           "id",
                           "itemId",
                           "keptAt",

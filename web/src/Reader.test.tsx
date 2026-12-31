@@ -63,7 +63,12 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
     if (url.endsWith('/ai-labels')) return json({ removed: 1 })
     if (url.startsWith('/api/v1/labels'))
       return json({
-        labels: [{ label: 'later', unread: 1 }, ...(byAI ? [{ label: 'Space', unread: 1, temporary: true }] : [])],
+        labels: [
+          { label: 'later', unread: 1 },
+          ...(byAI ? [{ label: 'Space', unread: 1, temporary: true }] : []),
+          { label: 'Tech', unread: 0 },
+          { label: 'Tech/Go', unread: 0 },
+        ],
       })
     if (url.startsWith('/api/v1/suggestions'))
       return json({
@@ -98,6 +103,7 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
       source: 'Go',
       published: '2026-12-20T10:00:00Z',
       category: 'Tech/Go',
+      collections: ['Tech/Go'],
       keptAt: '2026-12-20T11:00:00Z',
       marks: [{ id: 3, quote: 'small and fast', at: 4, note: 'cite', createdAt: '', keptId: 9 }],
       markCount: 1,
@@ -1232,9 +1238,13 @@ describe('Reader', () => {
     expect(location.pathname).toBe('/')
     expect(await screen.findByRole('toolbar', { name: en.articleActions })).toBeTruthy()
 
-    fireEvent.click(await screen.findByRole('button', { name: /^Category/ }))
-    fireEvent.change(screen.getByRole('combobox', { name: en.category }), { target: { value: 'Tech/Web' } })
-    fireEvent.click(screen.getByRole('button', { name: en.save }))
+    // A page is in one collection, chosen among all or new.
+    fireEvent.click(await screen.findByRole('button', { name: /^Collection:/ }))
+    const all = await screen.findByRole('menu', { name: en.toCollection })
+    expect(within(all).getByRole('menuitemcheckbox', { name: 'Tech › Go' }).getAttribute('aria-checked')).toBe('true')
+    const named = all.parentElement!
+    fireEvent.change(within(named).getByRole('textbox', { name: en.newLabel }), { target: { value: 'Tech/Web' } })
+    fireEvent.click(within(named).getByRole('button', { name: en.add }))
     await waitFor(() => expect(sent('PATCH', '/api/v1/memory/9').at(-1)?.body).toBe('{"category":"Tech/Web"}'))
 
     // A click outside takes the menu away: the note is saved all the same.
@@ -1577,7 +1587,7 @@ describe('Reader', () => {
     await waitFor(() => expect(history.state?.article).toBeUndefined())
     // It stays, read, until the page is come to again.
     expect(again.getByText('On a shelf')).toBeTruthy()
-    fireEvent.click(again.getByRole('button', { name: 'Tech' }))
+    fireEvent.click(again.getAllByRole('button', { name: 'Tech' })[0])
     await waitFor(() => expect(calls.some((c) => c.url.includes('folder=Tech'))).toBe(true))
     expect(location.pathname).toBe('/')
   })
@@ -1795,9 +1805,14 @@ describe('Reader', () => {
     fireEvent.click(screen.getByRole('button', { name: en.listOptions }))
     fireEvent.click(await screen.findByRole('button', { name: en.orderMemory }))
     expect(await screen.findByText(en.ordered(2))).toBeTruthy()
-    fireEvent.click(screen.getAllByRole('button', { name: /Tech/ })[0])
-    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/memory?category=Tech')).toBe(true))
-    expect(screen.getByRole('heading', { level: 1, name: 'Tech' })).toBeTruthy()
+    // A collection is a page of its own: its articles, then what is no article of a source.
+    fireEvent.click(screen.getByRole('button', { name: 'Tech' }))
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/memory?category=Tech&pages=true')).toBe(true))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tech' })).toBeTruthy()
+    expect(calls.some((c) => c.url.startsWith('/api/v1/items?') && c.url.includes('label=Tech'))).toBe(true)
+    expect(await screen.findByRole('heading', { name: en.pagesHere })).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: /Kept Go/ }))
+    expect(await screen.findByRole('heading', { name: 'Kept Go' })).toBeTruthy()
   })
 
   it('goes back a step at a time in the memory, and never out of it at once', async () => {
@@ -1806,16 +1821,15 @@ describe('Reader', () => {
     await openLibrary('kept')
     expect(location.pathname).toBe('/memory')
     fireEvent.click(await screen.findByRole('button', { name: en.memoryAll }))
-    // Another category takes the place of the one shown.
-    fireEvent.click((await screen.findAllByRole('button', { name: /^Tech/ }))[0])
-    expect(location.search).toBe('?category=Tech')
+    // What is in no collection takes the place of the whole.
+    fireEvent.click((await screen.findAllByRole('button', { name: en.unplaced }))[0])
+    expect(location.search).toBe('?category=-')
     fireEvent.click(await screen.findByRole('button', { name: /Kept Go/ }))
     expect(await screen.findByRole('heading', { name: 'Kept Go' })).toBeTruthy()
     history.back()
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Kept Go' })).toBeNull())
-    expect(location.search).toBe('?category=Tech')
+    expect(location.search).toBe('?category=-')
     history.back()
-    // The list is called Tech too: the address says which of the two it is.
     await waitFor(() => expect(location.pathname + location.search).toBe('/memory'))
     expect(
       await within(await screen.findByRole('group', { name: en.library.which })).findByRole('button', {
@@ -1838,7 +1852,17 @@ describe('Reader', () => {
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     expect(await screen.findByRole('heading', { name: 'Kept Go' })).toBeTruthy()
     fireEvent.click(screen.getAllByRole('button', { name: en.back }).at(-1)!)
-    expect(location.pathname + location.search).toBe('/memory?category=Tech')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tech' })).toBeTruthy()
+  })
+
+  it('opens the collection that the address of a category names', async () => {
+    const calls = server()
+    history.replaceState(null, '', '/memory?category=Tech%2FGo')
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tech › Go' })).toBeTruthy()
+    expect(calls.some((c) => c.url.startsWith('/api/v1/items?') && c.url.includes('label=Tech%2FGo'))).toBe(true)
+    fireEvent.click(await screen.findByRole('button', { name: en.above('Tech') }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tech' })).toBeTruthy()
   })
 
   it('opens a kept article as the article it is, and goes back to where it was found', async () => {
@@ -1865,7 +1889,7 @@ describe('Reader', () => {
     expect(await screen.findByRole('article', { name: 'Go 2' })).toBeTruthy()
     history.back()
     await waitFor(() => expect(screen.queryByRole('article', { name: 'Go 2' })).toBeNull())
-    expect(location.pathname + location.search).toBe('/memory?category=Tech')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tech' })).toBeTruthy()
   })
 
   it('shows the kept copy when its article cannot be read', async () => {
@@ -2256,9 +2280,8 @@ describe('dragging an article', () => {
     await sent(calls, 'PUT', '/api/v1/items/1/labels/Space')
     fireEvent.click(screen.getByRole('button', { name: en.undo }))
     await sent(calls, 'DELETE', '/api/v1/items/1/labels/Space')
-    await drag('memory:Tech/Go')
-    await sent(calls, 'POST', '/api/v1/memory', { itemId: 1, category: 'Tech/Go' })
-    await screen.findByText(en.keptIn('Tech › Go'))
+    await drag('memory:')
+    await sent(calls, 'POST', '/api/v1/memory', { itemId: 1, category: '' })
     await drag('later:someday')
     await sent(calls, 'PATCH', '/api/v1/items/1', { later: 'someday' })
   })

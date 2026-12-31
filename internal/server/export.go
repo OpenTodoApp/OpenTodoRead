@@ -133,11 +133,14 @@ func (s *Server) exportMarkdown(ctx context.Context, w http.ResponseWriter, sinc
 	return nil
 }
 
-// markdownPath is where a kept thing goes in the zip: its category as folders, then its date, title and id. Every
+// markdownPath is where a kept thing goes in the zip: its category, or else the first of its collections, as folders, then its date, title and id. Every
 // part is made of letters, digits, spaces and a few marks, so no name can climb out of the folder.
 func markdownPath(e store.Exported) string {
-	parts := []string{"memory"}
-	for _, c := range strings.Split(e.Category, "/") {
+	parts, place := []string{"memory"}, e.Category
+	if place == "" && len(e.Collections) > 0 {
+		place = e.Collections[0]
+	}
+	for _, c := range strings.Split(place, "/") {
 		if c = services.SafeName(c, 60); c != "" {
 			parts = append(parts, c)
 		}

@@ -911,9 +911,9 @@ func (s *Store) Labels(ctx context.Context) ([]LabelCount, error) {
 	// #nosec G202 -- temporary and hidden are fixed SQL
 	rows, err := s.rd.QueryContext(ctx, `SELECT l.label, count(l.item_id) FILTER (WHERE coalesce(st.read_at, 0) = 0 AND NOT `+hidden+`), `+temporary("l.label")+`,
 		EXISTS (SELECT 1 FROM shared_labels sh WHERE sh.label = l.label)
-		FROM (SELECT label, item_id FROM item_labels UNION ALL SELECT label, NULL FROM shared_labels) l
+		FROM (SELECT label, item_id FROM `+used+` UNION ALL SELECT label, NULL FROM shared_labels) l
 		LEFT JOIN items i ON i.id = l.item_id
-		LEFT JOIN item_states st ON st.item_id = l.item_id GROUP BY l.label ORDER BY l.label COLLATE NOCASE`)
+		LEFT JOIN item_states st ON st.item_id = l.item_id GROUP BY l.label`)
 	if err != nil {
 		return nil, err
 	}
@@ -926,7 +926,53 @@ func (s *Store) Labels(ctx context.Context) ([]LabelCount, error) {
 		}
 		all = append(all, l)
 	}
-	return all, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return s.withParents(ctx, all)
+}
+
+// withParents adds the collections above those of what is kept, and gives each the unread of what is below it too.
+func (s *Store) withParents(ctx context.Context, all []LabelCount) ([]LabelCount, error) {
+	var paths []string
+	err := s.each(ctx, func(scan func(...any) error) error {
+		var p string
+		err := scan(&p)
+		paths = append(paths, p)
+		return err
+	}, "SELECT DISTINCT category FROM memory WHERE category LIKE '%/%'")
+	if err != nil {
+		return nil, err
+	}
+	at := map[string]int{}
+	for i, l := range all {
+		at[l.Label] = i
+	}
+	for _, path := range paths {
+		for _, p := range parents(path) {
+			if _, ok := at[p]; !ok {
+				at[p] = len(all)
+				all = append(all, LabelCount{Label: p})
+			}
+		}
+	}
+	above := map[string]bool{}
+	for _, l := range all {
+		for _, p := range parents(l.Label) {
+			if _, ok := at[p]; ok {
+				above[p] = true
+			}
+		}
+	}
+	for p := range above {
+		// #nosec G202 -- fixed conditions
+		if err := s.rd.QueryRowContext(ctx, `SELECT count(*) FROM items i LEFT JOIN item_states st ON st.item_id = i.id
+			WHERE coalesce(st.read_at, 0) = 0 AND NOT `+hidden+` AND `+itemWithin("i.id"), itemWithinArgs(p)...).Scan(&all[at[p]].Unread); err != nil {
+			return nil, err
+		}
+	}
+	slices.SortFunc(all, func(a, b LabelCount) int { return byName(a.Label, b.Label) })
+	return all, nil
 }
 
 // OwnOrder says whether a collection has an order of its own, given to its articles one by one.
@@ -953,13 +999,27 @@ func (s *Store) SetLabel(ctx context.Context, itemID int64, label string, on boo
 	}
 	return s.inTx(ctx, func(tx *sql.Tx) error {
 		if !on {
-			if _, err := tx.ExecContext(ctx, "DELETE FROM item_labels WHERE item_id = ? AND label = ?", itemID, label); err != nil {
-				return err
-			}
-			return refuseEmptied(ctx, tx, now)
+			return takeOut(ctx, tx, []int64{itemID}, label, now)
 		}
 		return putLabel(ctx, tx, itemID, label, now)
 	})
+}
+
+// takeOut takes items out of a collection and of those below it, also what is kept of them, which Read does not place
+// again by itself.
+func takeOut(ctx context.Context, tx *sql.Tx, ids []int64, label string, now time.Time) error {
+	list := idList(ids)
+	// #nosec G202 -- fixed conditions; the values are parameters
+	if _, err := tx.ExecContext(ctx, "DELETE FROM item_labels WHERE item_id IN (SELECT value FROM json_each(?)) AND "+within("label"),
+		append([]any{list}, withinArgs(label)...)...); err != nil {
+		return err
+	}
+	// #nosec G202 -- as above
+	if _, err := tx.ExecContext(ctx, "UPDATE memory SET category = '', placed_by = '', ordered_at = ? WHERE item_id > 0 AND item_id IN (SELECT value FROM json_each(?)) AND "+
+		within("category"), append([]any{now.Unix(), list}, withinArgs(label)...)...); err != nil {
+		return err
+	}
+	return refuseEmptied(ctx, tx, now)
 }
 
 // putLabel puts an item in a collection for the person.

@@ -184,15 +184,16 @@ function passes(err: unknown) {
 }
 
 async function memoryLists(check: () => void) {
-  const { categories } = await api.categories()
+  const [{ labels }] = await Promise.all([api.labels(), api.categories()])
   let before: string | undefined
   do {
     check()
     before = (await api.memory({ before })).next
   } while (before && +before > 0)
-  for (const c of categories.slice(0, MOST_SOURCES)) {
+  for (const { label } of labels.slice(0, MOST_SOURCES)) {
     check()
-    await api.memory({ category: c.path })
+    await api.items({ show: 'all', label })
+    await api.memory({ category: label, pages: true })
   }
 }
 

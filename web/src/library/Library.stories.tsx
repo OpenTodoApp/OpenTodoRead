@@ -70,6 +70,7 @@ const kept: Kept[] = [
     title: 'SQLite, vent’anni dopo: come si mantiene un file che usano tutti',
     source: 'Quanta Magazine',
     category: 'Tecnologia/Database',
+    collections: ['Tecnologia/Database'],
     keptAt: ago(26),
     marks: [],
     markCount: 1,
@@ -81,6 +82,7 @@ const kept: Kept[] = [
     title: 'Il porto si sveglia prima della città',
     source: 'costa.example',
     category: '',
+    collections: [],
     keptAt: ago(200),
     marks: [],
     markCount: 0,
@@ -147,8 +149,7 @@ const front = (all: boolean) => (
     words={words}
     lang="it"
     now={NOW}
-    categories={all ? ['Europa', 'Scienza', 'Tecnologia', 'Tecnologia/Database'].map((path) => ({ path, n: 2 })) : []}
-    labels={all ? [{ label: 'Le cose semplici durano?', unread: 0 }] : []}
+    collections={all ? ['Europa', 'Le cose semplici durano?', 'Scienza', 'Tecnologia', 'Tecnologia/Database'] : []}
     marks={
       all
         ? [

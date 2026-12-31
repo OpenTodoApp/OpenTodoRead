@@ -5,7 +5,7 @@ import { KeptMenu } from '../reader/KeptMenu'
 import { Button, Icon } from '../ui'
 
 /** The bookmark at the end of the row of something kept, lit as on an article's row, with the same menu: its note, its
- * category, and the way out of the memory. */
+ * collections, and the way out of the memory. */
 export function KeptAct({
   kept: k,
   words,
@@ -18,7 +18,7 @@ export function KeptAct({
   demo?: boolean
   /** Opens it, to see a highlight. */
   onOpen: () => void
-  /** Its category changed, or it was taken out. */
+  /** Its collections changed, or it was taken out. */
   onChanged: () => void
 }) {
   const [menu, setMenu] = useState<{ wide: boolean }>()

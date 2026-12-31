@@ -55,7 +55,15 @@ function narrowAt(): Narrow {
   return narrow
 }
 
-const memoryFront = () => location.pathname === '/memory' && !memoryAt()
+/** What was a category of the memory is a collection, which is a list: its address still leads there. */
+function collectionAt(): string | undefined {
+  if (location.pathname !== '/memory') return undefined
+  const q = new URLSearchParams(location.search)
+  const name = q.get('category')
+  return name && name !== '-' && !q.get('kept') && !q.get('about') ? name : undefined
+}
+
+const memoryFront = () => location.pathname === '/memory' && !memoryAt() && !collectionAt()
 
 function tabAt(): Tab {
   if (memoryFront()) return 'kept'
@@ -63,12 +71,12 @@ function tabAt(): Tab {
   return tabs.find((t) => t === show) ?? 'recent'
 }
 
-/** Where the memory is: a category (all of it with ''), one kept thing, or what is known of a subject; with none, on its
+/** Where the memory is: all of it (''), what is in no collection ('-'), one kept thing, or what is known of a subject; with none, on its
  * first page, which is part of the library. */
 export type MemoryAt = { category?: string; kept?: number; about?: string }
 
 export function memoryAt(): MemoryAt | undefined {
-  if (location.pathname !== '/memory') return undefined
+  if (location.pathname !== '/memory' || collectionAt()) return undefined
   const q = new URLSearchParams(location.search)
   const at = {
     category: q.get('category') ?? undefined,
@@ -116,7 +124,9 @@ export function usePage(onPlace: (place: Place) => void) {
     const back = (e: PopStateEvent) => {
       if (inSettings()) return
       setShown(at())
-      if (e.state?.place) place.current(e.state.place)
+      const label = collectionAt()
+      if (label) place.current({ show: 'all', label })
+      else if (e.state?.place) place.current(e.state.place)
     }
     addEventListener('popstate', back)
     return () => removeEventListener('popstate', back)
@@ -164,8 +174,11 @@ export function usePlaceKept(place: Place, shown: boolean, open?: number) {
   }, [place, shown, open])
 }
 
-/** /?source=ID opens the reader on one source, all of its articles: Settings › Sources links there. */
+/** /?source=ID opens the reader on one source, all of its articles: Settings › Sources links there. A collection is
+ * shown again when its page is loaded again. */
 export function placeAt(): Place {
+  const label = collectionAt() ?? (location.pathname === '/' && !location.search && history.state?.place?.label)
+  if (label) return { show: 'all', label }
   const source = new URLSearchParams(location.search).get('source')
   return source ? { show: 'all', source } : { show: 'unread' }
 }

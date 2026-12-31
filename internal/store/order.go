@@ -26,12 +26,12 @@ func (s *Store) KeptToEmbed(ctx context.Context, model string, limit int) ([]Kep
 
 // Unordered are kept things not placed by anyone that the reader has not tried to place yet.
 func (s *Store) Unordered(ctx context.Context, model string, limit int) ([]KeptText, error) {
-	return s.keptTexts(ctx, "category = '' AND placed_by = '' AND ordered_at = 0 AND vec_model = ? ORDER BY id LIMIT ?", model, limit)
+	return s.keptTexts(ctx, unplaced+" AND placed_by = '' AND ordered_at = 0 AND vec_model = ? ORDER BY id LIMIT ?", model, limit)
 }
 
 func (s *Store) keptTexts(ctx context.Context, where string, args ...any) ([]KeptText, error) {
 	// #nosec G202 -- where is a constant from this file's callers; values go in args.
-	rows, err := s.rd.QueryContext(ctx, "SELECT id, title, substr(text, 1, ?), category, placed_by FROM memory WHERE "+where,
+	rows, err := s.rd.QueryContext(ctx, "SELECT id, title, substr(text, 1, ?), category, placed_by FROM memory m WHERE "+where,
 		append([]any{keptTextMost}, args...)...)
 	if err != nil {
 		return nil, err

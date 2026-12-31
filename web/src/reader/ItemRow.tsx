@@ -2,6 +2,7 @@ import { useId, useMemo, useState, type PointerEvent } from 'react'
 import type { Item } from '../api'
 import type { Words } from '../i18n/words'
 import { Chip, hueOf, Icon } from '../ui'
+import { levels, nameIn } from './collections'
 import { CardSheet } from './CardSheet'
 import { pressing, Tick } from './choosing'
 import { editedSince } from './Edits'
@@ -40,7 +41,7 @@ export type Decide = {
   memory?: {
     demo: boolean
     onForgotten: (item: Item) => void
-    onPlaced: (item: Item, category: string) => void
+    onPlaced: (item: Item, collections: string[]) => void
     onProblem: (problem: string) => void
     /** Opens it, to see a highlight. */
     onOpen: (item: Item) => void
@@ -102,6 +103,8 @@ export function ItemRow({
   const reasons = reasonsOf(item, words, lang)
   const why = reasons.length > 0 && !item.read
   const chips = item.labels.filter((l) => l !== item.byRule && l !== within)
+  // In a collection, one below it by the rest of its name.
+  const named = (l: string) => levels(nameIn(l, within))
   const temporary = new Set(item.aiLabels?.filter((l) => l.temporary).map((l) => l.label))
   // On a phone a card shows a few words of the article under its title, as a reader's list does.
   const excerpt = useMemo(() => firstWords(item.summary), [item.summary])
@@ -223,9 +226,11 @@ export function ItemRow({
                         temporary={temporary.has(chips[0])}
                         title={temporary.has(chips[0]) ? words.temporaryLabel : undefined}
                       >
-                        <span className="max-w-24 truncate">{chips[0]}</span>
+                        <span className="max-w-24 truncate">{named(chips[0])}</span>
                       </Chip>
-                      {chips.length > 1 && <span data-tip={chips.slice(1).join(', ')}>+{chips.length - 1}</span>}
+                      {chips.length > 1 && (
+                        <span data-tip={chips.slice(1).map(named).join(', ')}>+{chips.length - 1}</span>
+                      )}
                     </span>
                   )}
                   <span className="ms-auto flex shrink-0 items-center gap-2 @2xl:ms-0">

@@ -437,9 +437,11 @@ A feed, a site, or whoever controls its DNS.
   and one that ended get the same 404; `Cache-Control: private, no-cache` keeps an ended one from being served from a cache;
   60 requests a minute from one network. The log and traces have the route, never the address. The feed is built from its
   own query (`SharedItems`), which reads the article's title, source, author, link, date and text, leaves out
-  mail sources, and has no enclosure and no feed address. `X-Robots-Tag: noindex`. `demoDenied()` throughout.
+  mail sources, and has no enclosure and no feed address. A collection has what is kept in it and in those inside it: a feed
+  shared before that was so (`shared_labels.all_in` = 0) goes on with only the articles put there, so an update shares nothing new.
+  Web pages, books and documents kept are never in it. `X-Robots-Tag: noindex`. `demoDenied()` throughout.
 - **Verified by:** `TestShareACollection`, `TestSharedFeedIsNotGuessed`, `TestTheDemoSharesNothing`
-  (`internal/server/share_test.go`), `TestShareNeedsTheKey` (`internal/store/share_test.go`).
+  (`internal/server/share_test.go`), `TestShareNeedsTheKey`, `TestShareFromBeforeStaysAsItWas` (`internal/store/share_test.go`).
 - **Not defended:** the address is the only lock: whoever gets it, from the person, a reader's export or a proxy's log, reads
   the feed until it is renewed or ended, and keeps what they copied. A rule or the AI adds to a shared collection what it
   adds to any other, so a source can try to get an article in. A token can share a collection, as it can read

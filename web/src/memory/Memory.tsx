@@ -1,32 +1,37 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, Refusal, type Category, type Dossier, type Echo, type Kept } from '../api'
+import { api, Refusal, type Dossier, type Echo, type Kept } from '../api'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { Button, Icon, Problem, SIDEBAR_HEADING } from '../ui'
 import { KeptLine } from '../library/LibraryRow'
+import { isIn, levels } from '../reader/collections'
 import { startDrag } from '../reader/drag'
+import { file } from '../reader/KeptMenu'
 import { ListMenu, type ListAct } from '../reader/ListMenu'
 import { MenuButton } from '../reader/MenuButton'
 import { memoryAddress, stepBack, type MemoryAt } from '../reader/route'
-import { CategoryTree } from './MemoryList'
+import { Places } from './MemoryList'
 import { DossierView } from './Dossier'
 import { GoBackOver } from './GoBackOver'
 import { KeepPage } from './KeepPage'
 import { KeptView } from './KeptView'
+import { TextsWaiting } from './TextsWaiting'
 
-/** What is kept, beyond its first page, which is part of the library: on a computer the categories as a tree beside the
- * list ("Biblioteca", chosen by the maintainer), on a phone the top categories as pills above it. A kept article opens as the article it is, over all
- * of this; what is none (a web page, a book) has a page of its own, beside the list or over it. */
+/** What is kept, beyond its first page, which is part of the library: all of it, or what is in no collection. On a
+ * computer the collections stand beside the list, each a page of its own. A kept article opens as the article it is, over
+ * all of this; what is none (a web page, a book) has a page of its own, beside the list or over it. */
 export function Memory({
   words,
   lang,
   ai = false,
   demo = false,
   at,
+  collections,
   away = false,
   onAt,
   onMenu,
   onOut,
+  onCollections,
   onOpenItem,
 }: {
   words: Words
@@ -36,12 +41,15 @@ export function Memory({
   demo?: boolean
   /** What it shows, which its address says. */
   at: MemoryAt
+  collections: string[]
   /** An article is open over it. */
   away?: boolean
   /** Goes elsewhere in it, a step in the history, or instead of the step the person is on. */
   onAt: (to: MemoryAt, instead?: boolean) => void
   onMenu: () => void
   onOut: () => void
+  /** Something was put in a collection or taken out, which may have made or emptied one. */
+  onCollections: () => void
   /** Opens an article over the memory, which goes to `under` first when given; says whether it could. */
   onOpenItem: (id: number, under?: MemoryAt) => Promise<boolean>
 }) {
@@ -52,9 +60,7 @@ export function Memory({
   const [list, setList] = useState<Kept[]>([])
   const [next, setNext] = useState<string>()
   const [loaded, setLoaded] = useState(false)
-  const [categories, setCategories] = useState<Category[]>([])
   const [unplaced, setUnplaced] = useState(0)
-  const [total, setTotal] = useState<number>()
   const [read, setRead] = useState<Kept | null>(null)
   const open = read?.id === at.kept ? read : null
   const [links, setLinks] = useState<{ related: Kept[]; echoes: Echo[] }>({ related: [], echoes: [] })
@@ -68,8 +74,6 @@ export function Memory({
 
   // Keeping a web page by its address.
   const [keeping, setKeeping] = useState(false)
-  // The texts still to read of what was brought in from another app.
-  const [waiting, setWaiting] = useState(0)
 
   const reason = useCallback(
     (e: unknown): string => {
@@ -80,12 +84,9 @@ export function Memory({
   )
   const failed = useCallback((e: unknown) => setProblem(reason(e)), [reason])
 
-  const loadCategories = useCallback(async () => {
+  const loadUnplaced = useCallback(async () => {
     try {
-      const c = await api.categories()
-      setCategories(c.categories)
-      setUnplaced(c.unplaced)
-      setTotal(c.unplaced + c.categories.filter((x) => !x.path.includes('/')).reduce((n, x) => n + x.n, 0))
+      setUnplaced((await api.categories()).unplaced)
     } catch (e) {
       failed(e)
     }
@@ -109,29 +110,12 @@ export function Memory({
   useEffect(() => {
     // Reading the server is the external system these effects follow; the state is set when it answers.
     // oxlint-disable-next-line react/set-state-in-effect
-    void loadCategories()
-  }, [loadCategories])
+    void loadUnplaced()
+  }, [loadUnplaced])
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect
     void load()
   }, [load])
-  useEffect(() => {
-    api.importing().then(
-      (r) => setWaiting(r.waiting),
-      () => {}, // only a count: the memory is there without it
-    )
-  }, [])
-  useEffect(() => {
-    if (waiting === 0) return
-    const t = setInterval(() => {
-      if (!document.hidden)
-        void api.importing().then(
-          (r) => setWaiting(r.waiting),
-          () => {},
-        )
-    }, 30_000)
-    return () => clearInterval(t)
-  }, [waiting])
   useEffect(() => {
     const t = setTimeout(() => setQ(typed.trim()), 250)
     return () => clearTimeout(t)
@@ -171,17 +155,22 @@ export function Memory({
     if (away || !id) return
     opened.current = undefined
     const held = (k: Kept) =>
-      !category || (category === '-' ? !k.category : `${k.category}/`.startsWith(`${category}/`))
+      !category || (category === '-' ? k.collections.length === 0 : k.collections.some((c) => isIn(c, category)))
     api.kept(id).then(
       ({ kept }) => setList((l) => l.flatMap((k) => (k.id !== id ? [k] : held(kept) ? [kept] : []))),
       (e) => e instanceof Refusal && e.status === 404 && setList((l) => l.filter((k) => k.id !== id)),
     )
-    void loadCategories()
+    void loadUnplaced()
     // Only on coming back.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [away])
-  /** In the list, another category takes the place of the one shown, so that Back is on the first page. */
-  const choose = (to: string) => onAt({ category: to }, at.category !== undefined && !at.kept && !asking)
+  /** In the list, all and what is in no collection take the place of each other, so that Back is on the first page. */
+  const choose = (to: '' | '-') => onAt({ category: to }, at.category !== undefined && !at.kept && !asking)
+  const collection = (name: string) => onAt({ category: name })
+  const refiled = () => {
+    onCollections()
+    return loadUnplaced()
+  }
 
   const look = useCallback(async (id: number) => {
     // Without a network the thing itself is on the device, and what is around it may not be.
@@ -257,29 +246,31 @@ export function Memory({
     try {
       const r = await api.orderMemory()
       setOrdered(r.placed === 0 && r.unplaced > 0 ? words.orderedNone : words.ordered(r.placed))
-      await Promise.all([load(), loadCategories(), open && look(open.id).then(({ put }) => put())])
+      await Promise.all([load(), refiled(), open && look(open.id).then(({ put }) => put())])
     } catch (e) {
       failed(e)
     } finally {
       setOrdering(false)
     }
   }
-  /** Changes something, then reads the open page, the list and the categories again. */
-  async function change(work: () => Promise<unknown>, id: number) {
+  /** Changes something, then reads the open page, the list and the collections again; says whether it was saved. */
+  async function change(work: () => Promise<unknown>, id: number): Promise<boolean> {
     try {
       await work()
-      const [k] = await Promise.all([api.kept(id), load(), loadCategories()])
+      const [k] = await Promise.all([api.kept(id), load(), refiled()])
       setRead(k.kept)
+      return true
     } catch (e) {
       failed(e)
+      return false
     }
   }
 
-  /** Puts a kept thing dragged onto a category there. */
+  /** Puts a kept thing dragged onto a collection there. */
   async function move(k: Kept, to: string) {
     try {
-      await api.changeKept(k.id, { category: to })
-      const [now] = await Promise.all([open?.id === k.id ? api.kept(k.id) : null, load(), loadCategories()])
+      await file(k, to, true)
+      const [now] = await Promise.all([open?.id === k.id ? api.kept(k.id) : null, load(), refiled()])
       if (now) setRead(now.kept)
     } catch (e) {
       failed(e)
@@ -290,21 +281,22 @@ export function Memory({
     try {
       await api.forget(id)
       leave()
-      await Promise.all([load(), loadCategories()])
+      await Promise.all([load(), refiled()])
     } catch (e) {
       failed(e)
     }
   }
 
-  const name = category === '-' ? words.unplaced : category.split('/').at(-1) || words.memoryAll
+  const name = category === '-' ? words.unplaced : levels(category) || words.memoryAll
   const acts: ListAct[] = [
     ...(category !== '-' && list.some((k) => k.markCount > 0)
       ? [{ icon: 'rotate-cw' as const, label: words.goBackOver, run: () => setSitting(category) }]
       : []),
-    ...(total && !ordering ? [{ icon: 'sparkles' as const, label: words.orderMemory, run: () => void order() }] : []),
+    ...(unplaced > 0 && !ordering
+      ? [{ icon: 'sparkles' as const, label: words.orderMemory, run: () => void order() }]
+      : []),
   ]
-  const tops = categories.filter((c) => !c.path.includes('/'))
-  const pill = (key: string, label: string) => (
+  const pill = (key: '' | '-', label: string) => (
     <button
       key={key}
       type="button"
@@ -339,12 +331,11 @@ export function Memory({
       kept={k}
       lang={lang}
       active={at.kept === k.id}
-      placed={at.category !== k.category}
       marked
       demo={demo}
       onOpen={() => void show(k.id, !!at.kept)}
-      onChanged={() => void Promise.all([load(), loadCategories()]).catch(failed)}
-      onGrab={(e) => startDrag(e, k.title, { onDrop: (c) => c !== k.category && void move(k, c) })}
+      onChanged={() => void Promise.all([load(), refiled()]).catch(failed)}
+      onGrab={(e) => startDrag(e, k.title, { onDrop: (c) => !k.collections.includes(c) && void move(k, c) })}
     />
   ))
   const keepDialog = keeping && (
@@ -353,14 +344,13 @@ export function Memory({
       onClose={() => setKeeping(false)}
       onImported={(r) => {
         setKeeping(false)
-        setWaiting(r.waiting)
-        choose(r.from)
-        void Promise.all([load(), loadCategories()])
+        collection(r.from)
+        void Promise.all([load(), refiled()])
       }}
       onKept={(k) => {
         setKeeping(false)
         void show(k.id)
-        void Promise.all([load(), loadCategories()])
+        void Promise.all([load(), refiled()])
       }}
     />
   )
@@ -394,14 +384,14 @@ export function Memory({
                 <Icon name="arrow-left" size="sm" /> {words.library.tabs.kept}
               </Button>
             )}
-            <h2 className={`px-2 pt-4 pb-1 ${SIDEBAR_HEADING}`}>{words.category}</h2>
-            <CategoryTree
+            <h2 className={`px-2 pt-4 pb-1 ${SIDEBAR_HEADING}`}>{words.library.tabs.kept}</h2>
+            <Places
               words={words}
-              categories={categories}
-              unplaced={unplaced}
-              total={total}
-              category={asking ? undefined : category}
-              onCategory={choose}
+              collections={collections}
+              unplaced={unplaced > 0}
+              at={asking ? undefined : category}
+              onAll={choose}
+              onCollection={collection}
             />
           </nav>
           {asking ? (
@@ -419,7 +409,7 @@ export function Memory({
               onMenu={onMenu}
               onOpenKept={(id) => void show(id)}
               onOpenItem={(id) => void openItem(id)}
-              onCategory={choose}
+              onCategory={collection}
             />
           ) : (
             <>
@@ -446,11 +436,7 @@ export function Memory({
                       {ordering ? words.orderingMemory : ordered}
                     </p>
                   )}
-                  {waiting > 0 && (
-                    <p role="status" className="text-meta text-muted">
-                      {words.textsWaiting(waiting)}
-                    </p>
-                  )}
+                  <TextsWaiting words={words} />
                   <label className="search-box">
                     <Icon name="search" size="sm" />
                     <input
@@ -471,14 +457,13 @@ export function Memory({
                       <Icon name="library" /> <span className="truncate">{words.askAbout(typed.trim())}</span>
                     </Button>
                   )}
-                  {tops.length > 0 && (
+                  {unplaced > 0 && (
                     <nav
-                      aria-label={words.category}
+                      aria-label={words.library.tabs.kept}
                       className="-mx-5 mt-1 flex gap-1.5 overflow-x-auto px-5 py-0.5 [scrollbar-width:none] lg:hidden"
                     >
                       {pill('', words.memoryAll)}
-                      {tops.map((c) => pill(c.path, c.path))}
-                      {unplaced > 0 && pill('-', words.unplaced)}
+                      {pill('-', words.unplaced)}
                     </nav>
                   )}
                 </header>
@@ -515,12 +500,12 @@ export function Memory({
                     words={words}
                     kept={open}
                     lang={lang}
-                    categories={categories}
+                    collections={collections}
                     onBack={leave}
-                    onPlace={(c) => void change(() => api.changeKept(open.id, { category: c }), open.id)}
+                    onCollect={(c, on) => change(() => file(open, c, on), open.id)}
                     onNote={(n) => void change(() => api.changeKept(open.id, { note: n }), open.id)}
                     onForget={() => void forget(open.id)}
-                    onRead={() => change(() => api.keepPage(open.url, open.title), open.id)}
+                    onRead={async () => void (await change(() => api.keepPage(open.url, open.title), open.id))}
                     onMark={(quote, at, note) => void change(() => api.mark(open.id, { quote, at, note }), open.id)}
                     onMarkNote={(id, note) => void change(() => api.changeMark(id, { note }), open.id)}
                     onUnmark={(id) => void change(() => api.removeMark(id), open.id)}

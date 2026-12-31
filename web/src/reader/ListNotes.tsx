@@ -1,3 +1,4 @@
+import { levels } from './collections'
 import type { PickProposal, Source, Suggestion, Watcher } from '../api'
 import { problemOf } from '../discover/WebEngine'
 import type { Words } from '../i18n/words'
@@ -184,7 +185,7 @@ export function placeTitle(words: Words, place: Place, source?: Source, byDate =
   return (
     source?.name ??
     place.folder ??
-    place.label ??
+    (place.label && levels(place.label)) ??
     place.entity?.name ??
     place.watcher?.name ??
     (place.show === 'all' ? words.everything : byDate ? words.unread : words.tabToday)

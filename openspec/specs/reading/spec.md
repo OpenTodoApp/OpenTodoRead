@@ -581,7 +581,7 @@ signals choose and lead to setting one up. Trying SHALL be on the API, the MCP s
 ### Requirement: Dragging an article to file it
 
 On a computer a person SHALL file an article by dragging it from a list with a mouse or a pen. While it is held, the
-sidebar's place SHALL show when to read it, the collections, a new collection, and the memory with its categories, with a
+sidebar's place SHALL show when to read it, the collections, a new collection, and the memory, with a
 tick on where it is already. A drop SHALL be undoable, and Escape SHALL let the article go unchanged. Everything a drag
 does SHALL also be possible without dragging.
 
@@ -602,8 +602,13 @@ does SHALL also be possible without dragging.
 
 #### Scenario: To a category of the memory
 
-- **WHEN** a person drags an article onto a category
-- **THEN** it is kept under that category, and one kept already moves there
+- **WHEN** a person drags an article they kept onto a collection that was a category
+- **THEN** it is in that collection, and stays in the memory and in its others
+
+#### Scenario: To the memory
+
+- **WHEN** a person drags an article onto Keep
+- **THEN** it is kept, and one kept already stays as it is
 
 #### Scenario: Back now
 

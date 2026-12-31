@@ -29,6 +29,7 @@ import { Dialog } from './Dialog'
 import { KeptMenu } from './KeptMenu'
 import { Cover, Glow } from '../podcasts/Cover'
 import { Piece } from './Piece'
+import { levels } from './collections'
 import { untitled } from './untitled'
 import { Similar } from './Similar'
 import { Summary, type SummaryWriting } from './Summary'
@@ -141,7 +142,7 @@ export function ArticleView({
   marks?: Mark[]
   onKeep: () => void
   /** Once kept: whether this is the demo, and what follows when it leaves the memory or a change is not saved. */
-  inMemory?: Pick<ComponentProps<typeof KeptMenu>, 'demo' | 'onForgotten' | 'onProblem'>
+  inMemory?: Pick<ComponentProps<typeof KeptMenu>, 'demo' | 'onForgotten' | 'onPlaced' | 'onProblem'>
   /** Highlights words, keeping the article first if needed. */
   onMark: (quote: string, at: number, note: string) => void
   onMarkNote: (id: number, note: string) => void
@@ -405,7 +406,7 @@ export function ArticleView({
               >
                 <Chip hue={hueOf(l)} temporary={ai?.temporary} title={by}>
                   {ai && <Icon name="sparkles" size="xs" />}
-                  {l} <span aria-hidden>×</span>
+                  {levels(l)} <span aria-hidden>×</span>
                 </Chip>
               </button>
             )

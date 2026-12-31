@@ -15,6 +15,7 @@ import {
 } from '../proposals/api-fixtures'
 import { AnswerPanel } from './AnswerPanel'
 import { ArticleView } from './ArticleView'
+import { CollectionPlaces, PagesIn } from './CollectionParts'
 import { CollectMenu } from './DecideMenus'
 import { CardSheet } from './CardSheet'
 import { DropPanel } from './DropPanel'
@@ -925,6 +926,7 @@ export const ArticleKnown: StoryObj = {
             source: 'Wired Italia',
             published: article.published,
             category: 'Europa',
+            collections: ['Europa'],
             keptAt: new Date(Date.UTC(2026, 9, 3)).toISOString(),
             marks: [
               {
@@ -946,6 +948,7 @@ export const ArticleKnown: StoryObj = {
             source: 'Il Post',
             published: article.published,
             category: 'Europa',
+            collections: ['Europa'],
             keptAt: new Date(Date.UTC(2026, 10, 12)).toISOString(),
             marks: [],
             markCount: 0,
@@ -1575,11 +1578,62 @@ export const Collections: StoryObj = {
     <div className="w-72 rounded-card bg-pop p-1">
       <CollectMenu
         words={words}
-        collections={labels.map((l) => l.label)}
-        chosen={[labels[0].label]}
+        collections={[...labels.map((l) => l.label), 'Tecnica', 'Tecnica/Basi di dati']}
+        chosen={[labels[0].label, 'Tecnica/Basi di dati']}
         onChoose={async () => true}
         onClose={nothing}
       />
+    </div>
+  ),
+}
+
+// A collection inside another, with collections in it, and first what is no article of a source.
+export const InsideACollection: StoryObj = {
+  name: 'Una raccolta dentro un’altra',
+  render: () => (
+    <div className="page flex min-h-dvh flex-col gap-3 bg-canvas pt-6">
+      <h1 className="page-title">Tecnica › Basi di dati</h1>
+      <CollectionPlaces
+        words={words}
+        collections={['Tecnica', 'Tecnica/Basi di dati', 'Tecnica/Basi di dati/Grafi', 'Tecnica/Basi di dati/SQLite']}
+        at="Tecnica/Basi di dati"
+        onCollection={nothing}
+      />
+      <ul className="row-list">
+        <PagesIn
+          words={words}
+          lang="it"
+          collection="Tecnica/Basi di dati"
+          pages={[
+            {
+              id: 1,
+              url: '',
+              title: 'Designing Data-Intensive Applications',
+              source: 'Kindle',
+              category: 'Tecnica/Basi di dati',
+              collections: ['Tecnica/Basi di dati'],
+              keptAt: '2026-11-02T10:00:00Z',
+              marks: [],
+              markCount: 0,
+              noteCount: 0,
+            },
+            {
+              id: 2,
+              url: 'https://sqlite.org/whentouse.html',
+              title: 'Appropriate Uses For SQLite',
+              source: 'sqlite.org',
+              category: 'Tecnica/Basi di dati/SQLite',
+              collections: ['Tecnica/Basi di dati/SQLite'],
+              keptAt: '2026-10-12T10:00:00Z',
+              marks: [],
+              markCount: 0,
+              noteCount: 0,
+            },
+          ]}
+          onOpen={nothing}
+          onChanged={nothing}
+        />
+      </ul>
     </div>
   ),
 }
@@ -1592,14 +1646,8 @@ export const Dragging: StoryObj = {
         words={words}
         lang="it"
         now={new Date(2026, 11, 22, 10)}
-        item={{ ...items[0], labels: [labels[0].label], later: 'someday', kept: 1 }}
-        keptIn="Tecnica/Basi di dati"
-        labels={labels}
-        categories={[
-          { path: 'Cucina', n: 3 },
-          { path: 'Tecnica', n: 5 },
-          { path: 'Tecnica/Basi di dati', n: 2 },
-        ]}
+        item={{ ...items[0], labels: [labels[0].label, 'Tecnica/Basi di dati'], later: 'someday', kept: 1 }}
+        labels={[...labels, { label: 'Tecnica', unread: 0 }, { label: 'Tecnica/Basi di dati', unread: 0 }]}
       />
     </div>
   ),

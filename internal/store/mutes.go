@@ -25,12 +25,12 @@ var ErrMute = errors.New("mute")
 
 // chosenByHand is the condition that the person did something with item i (its state is st): opened it, listened to it,
 // put it off, kept it or put it in a collection themselves. A mute does not hide it.
-const chosenByHand = `(coalesce(st.opened_at, 0) > 0 OR coalesce(st.heard_at, 0) > 0 OR coalesce(st.later_at, 0) > 0
+var chosenByHand = `(coalesce(st.opened_at, 0) > 0 OR coalesce(st.heard_at, 0) > 0 OR coalesce(st.later_at, 0) > 0
 	OR EXISTS (SELECT 1 FROM memory k WHERE k.item_id = i.id AND k.item_id > 0)
-	OR EXISTS (SELECT 1 FROM item_labels k WHERE k.item_id = i.id AND k.rule_id = '' AND k.by_ai = 0))`
+	OR ` + filedByHand("i.id") + `)`
 
 // hidden is the condition that a mute keeps item i (its state is st) out of the lists.
-const hidden = `(EXISTS (SELECT 1 FROM muted h WHERE h.item_id = i.id)
+var hidden = `(EXISTS (SELECT 1 FROM muted h WHERE h.item_id = i.id)
 	AND coalesce(st.read_at, 0) = 0 AND NOT ` + chosenByHand + `)`
 
 // toMute is the condition, with its arguments, that item i of itemJoins is unread and on the subject.
@@ -111,6 +111,7 @@ func (s *Store) AddMute(ctx context.Context, typed string, until, now time.Time)
 		if err := hide(ctx, tx, id, typed, 0, math.MaxInt64, now); err != nil {
 			return err
 		}
+		// #nosec G202 -- a fixed condition, put together from fixed ones
 		res, err := tx.ExecContext(ctx, `DELETE FROM picks WHERE item_id IN (SELECT i.id FROM picks p JOIN items i ON i.id = p.item_id
 			LEFT JOIN item_states st ON st.item_id = i.id WHERE `+hidden+`)`)
 		if err != nil {

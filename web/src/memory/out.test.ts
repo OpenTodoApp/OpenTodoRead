@@ -9,6 +9,7 @@ const kept: Kept = {
   source: 'The Site',
   author: 'Bea',
   category: '',
+  collections: [],
   keptAt: '',
   note: ' for spring ',
   marks: [

@@ -39,6 +39,32 @@ type Undo struct {
 	label   string
 	touched []tableRows
 	kept    []int64
+	placed  []place
+}
+
+// place is where something kept was, before its article was taken out of there.
+type place struct {
+	kept         int64
+	category, by string
+}
+
+// placesOf are the places, in a collection, of what is kept of ids.
+func placesOf(ctx context.Context, tx *sql.Tx, ids []int64, label string) (all []place, err error) {
+	// #nosec G202 -- a fixed condition on a fixed column; the collection is a parameter
+	rows, err := tx.QueryContext(ctx, "SELECT id, category, placed_by FROM memory WHERE item_id > 0 AND item_id IN (SELECT value FROM json_each(?)) AND "+
+		within("category"), append([]any{idList(ids)}, withinArgs(label)...)...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var p place
+		if err := rows.Scan(&p.kept, &p.category, &p.by); err != nil {
+			return nil, err
+		}
+		all = append(all, p)
+	}
+	return all, rows.Err()
 }
 
 // tableRows are the rows of a table that were about some items, with every column, whatever columns it has.
@@ -100,8 +126,8 @@ var changes = map[string]string{
 	DoLater:   "true",
 	DoSkip:    "coalesce(st.read_at, 0) = 0",
 	DoKeep:    "NOT " + isKept,
-	DoLabel:   "NOT EXISTS (SELECT 1 FROM item_labels l WHERE l.item_id = i.id AND l.label = ?2 AND l.by_ai = 0)",
-	DoUnlabel: "EXISTS (SELECT 1 FROM item_labels l WHERE l.item_id = i.id AND l.label = ?2)",
+	DoLabel:   "NOT EXISTS (SELECT 1 FROM item_labels l WHERE l.item_id = i.id AND l.label = ?2 AND l.by_ai = 0) AND NOT EXISTS (SELECT 1 FROM memory k WHERE k.item_id = i.id AND k.item_id > 0 AND k.category = ?2 AND k.placed_by = '')",
+	DoUnlabel: "EXISTS (SELECT 1 FROM json_each(" + collectionsOf("i.id") + ") l WHERE l.value = ?2 OR (l.value > ?2 || '/' AND l.value < ?2 || '0'))",
 }
 
 // ChangeItems makes one change to many articles, and says how many of those named it changed, what they are kept as when
@@ -145,6 +171,11 @@ func (s *Store) ChangeItems(ctx context.Context, b Bulk, now time.Time) (n int, 
 				return err
 			}
 			undo.touched = append(undo.touched, rows)
+		}
+		if b.Do == DoUnlabel {
+			if undo.placed, err = placesOf(ctx, tx, found, b.Label); err != nil {
+				return err
+			}
 		}
 		return change(ctx, tx, b, found, now)
 	})
@@ -205,10 +236,7 @@ func change(ctx context.Context, tx *sql.Tx, b Bulk, ids []int64, now time.Time)
 			}
 		}
 	case DoUnlabel:
-		if _, err := tx.ExecContext(ctx, "DELETE FROM item_labels WHERE label = ? AND item_id IN (SELECT value FROM json_each(?))", b.Label, list); err != nil {
-			return err
-		}
-		return refuseEmptied(ctx, tx, now)
+		return takeOut(ctx, tx, ids, b.Label, now)
 	}
 	return nil
 }
@@ -220,6 +248,12 @@ func (s *Store) Restore(ctx context.Context, u *Undo) error {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM memory WHERE id IN (SELECT value FROM json_each(?)) AND note = ''
 			AND NOT EXISTS (SELECT 1 FROM marks k WHERE k.memory_id = memory.id)`, idList(u.kept)); err != nil {
 			return err
+		}
+		for _, p := range u.placed {
+			// Not one the person placed elsewhere meanwhile.
+			if _, err := tx.ExecContext(ctx, "UPDATE memory SET category = ?, placed_by = ? WHERE id = ? AND category = ''", p.category, p.by, p.kept); err != nil {
+				return err
+			}
 		}
 		for _, t := range u.touched {
 			where, args := u.about(t.table)
@@ -244,7 +278,7 @@ func (s *Store) Restore(ctx context.Context, u *Undo) error {
 func (u *Undo) about(table string) (where string, args []any) {
 	where, args = " WHERE item_id IN (SELECT value FROM json_each(?))", []any{idList(u.ids)}
 	if table == "item_labels" {
-		where, args = where+" AND label = ?", append(args, u.label)
+		where, args = where+" AND "+within("label"), append(args, withinArgs(u.label)...)
 	}
 	return where, args
 }

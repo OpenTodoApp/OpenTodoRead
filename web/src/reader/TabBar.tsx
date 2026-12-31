@@ -17,7 +17,7 @@ export const tabBarRoom = 'max-lg:pb-[calc(6.5rem+var(--player-room,0px)+env(saf
 /** The phone's places (proposal A, "Come OpenTodo", as OpenTodo's TabBar): a floating bar at the bottom with Today,
  * the podcasts, the library and Explore as icons (their names are read out, not shown: pixari found the words too many for the
  * room), the current one marked in the accent on a raised pill, and beside it a round button
- * that searches the library. The rest is in the drawer. The content fades under
+ * that searches the library, or the collection shown. The rest is in the drawer. The content fades under
  * the bar so no text shows through it. Only below 1024 px; on a computer the sidebar holds the same places. */
 export function TabBar({
   words,

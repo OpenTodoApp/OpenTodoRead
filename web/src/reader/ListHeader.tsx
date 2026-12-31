@@ -33,6 +33,7 @@ export function ListHeader({
   onKeep,
   onShare,
   pin,
+  more = [],
   look,
   help,
   phone = {},
@@ -72,6 +73,8 @@ export function ListHeader({
   onShare?: { on: boolean; run: () => void }
   /** Whether what is shown is in the sidebar, and changing it; absent for what cannot be. */
   pin?: { on: boolean; run: () => void }
+  /** What else can be done with what is shown. */
+  more?: ListAct[]
   /** How the list shows its articles, and changing it. */
   look?: { at: Look; run: (look: Look) => void }
   /** The page of the guide about what is shown. */
@@ -103,6 +106,7 @@ export function ListHeader({
           },
         ]
       : []),
+    ...more,
     ...(onMarkAll ? [{ icon: 'list-checks' as const, label: words.markAllRead, run: onMarkAll }] : []),
     ...(onQueue ? [{ icon: 'list-end' as const, label: words.allToQueue, run: onQueue }] : []),
     ...(order

@@ -36,7 +36,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | Their sources, folders and labels | `list_sources`, `list_labels` |
 | Who and what their articles are about | `list_entities` (empty when they did not turn tagging on) |
 | "What do I know about X?" | `what_do_i_know` (`answer: true` adds a cited answer, with the AI); for an article, `known_of_article` |
-| Something they kept | `search_memory` (by words and meaning, any language: search in the words they use), `read_kept`, `list_categories`, `related_kept` |
+| Something they kept | `search_memory` (by words and meaning, any language: search in the words they use), `read_kept`, `list_categories` (the collections that hold something kept), `related_kept` |
 | Something they highlighted, to go back to | `highlights_of_today` (`category` for one subject). One with a `question` or `hide` is to be asked before it is shown |
 | Words to highlight in something kept, or how a highlight comes back | `highlight`; `change_highlight` (its note, a question to be asked, words to hide, `again`: soon, later or never), only when they ask |
 | An article they saw the other day, or what they did lately | `list_articles` with `show: "recent"` (what they touched, the last first; `state` says where each is), `toread`, `read` or `new` |

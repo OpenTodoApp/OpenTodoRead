@@ -67,7 +67,7 @@ export const keptMenuOf = (item: Item, memory: NonNullable<Decide['memory']>) =>
   keptId: item.kept!,
   demo: memory.demo,
   onForgotten: () => memory.onForgotten(item),
-  onPlaced: (category: string) => memory.onPlaced(item, category),
+  onPlaced: (collections: string[]) => memory.onPlaced(item, collections),
   onProblem: memory.onProblem,
   onMark: () => memory.onOpen(item),
 })

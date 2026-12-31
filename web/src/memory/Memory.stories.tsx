@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import type { Category, Dossier, Kept, Mark } from '../api'
+import type { Dossier, Kept, Mark } from '../api'
 import { en, it as words } from '../i18n/words'
 import { items, NOW } from '../proposals/api-fixtures'
 import { KeptPanel } from '../reader/KeptMenu'
@@ -10,7 +10,7 @@ import { KeptView } from './KeptView'
 import { SharePage } from './SharePage'
 import { QuotePicture } from './QuotePicture'
 import { KeptLine } from '../library/LibraryRow'
-import { CategoryTree } from './MemoryList'
+import { Places } from './MemoryList'
 import { Sitting } from './Sitting'
 
 // The memory as "Biblioteca", the design the maintainer chose (Proposals/memory, A), piece by piece.
@@ -20,14 +20,14 @@ export default meta
 const nothing = () => {}
 const ago = (h: number) => new Date(NOW - h * 3_600_000).toISOString()
 
-const categories: Category[] = [
-  { path: 'Europa', n: 26 },
-  { path: 'Scienza', n: 31 },
-  { path: 'Scienza/Animali', n: 9 },
-  { path: 'Scienza/Spazio', n: 22 },
-  { path: 'Tecnologia', n: 48 },
-  { path: 'Tecnologia/Database', n: 21 },
-  { path: 'Tecnologia/Go', n: 17 },
+const collections = [
+  'Europa',
+  'Scienza',
+  'Scienza/Animali',
+  'Scienza/Spazio',
+  'Tecnologia',
+  'Tecnologia/Database',
+  'Tecnologia/Go',
 ]
 
 const kept: Kept[] = [
@@ -38,6 +38,7 @@ const kept: Kept[] = [
     source: 'Field Notes',
     published: ago(30),
     category: 'Tecnologia/Database',
+    collections: ['Tecnologia/Database'],
     keptAt: ago(2),
     marks: [
       {
@@ -60,6 +61,7 @@ const kept: Kept[] = [
     source: 'Quanta Magazine',
     published: ago(50),
     category: 'Scienza/Animali',
+    collections: ['Scienza/Animali'],
     placedBy: 'ai',
     keptAt: ago(26),
     marks: [
@@ -81,6 +83,7 @@ const kept: Kept[] = [
     source: 'The Go Blog',
     published: ago(140),
     category: '',
+    collections: [],
     keptAt: ago(120),
     marks: [],
     markCount: 0,
@@ -92,14 +95,7 @@ export const List: StoryObj = {
   render: () => (
     <div className="flex min-h-dvh bg-canvas">
       <nav className="hidden w-56 shrink-0 border-r border-default px-3 pt-6 lg:block">
-        <CategoryTree
-          words={words}
-          categories={categories}
-          unplaced={14}
-          total={119}
-          category="Tecnologia"
-          onCategory={nothing}
-        />
+        <Places words={words} collections={collections} unplaced at="" onAll={nothing} onCollection={nothing} />
       </nav>
       <ul className="flex max-w-[44rem] flex-1 flex-col px-6 pt-4">
         {kept.map((k, i) => (
@@ -129,8 +125,8 @@ export const FromTheArticle: StoryObj = {
         <KeptPanel
           words={words}
           kept={{ ...kept[0], note: 'Il pezzo che spiega meglio perché un solo file basta.' }}
-          categories={categories}
-          onPlace={nothing}
+          collections={collections}
+          onCollect={async () => true}
           onNote={nothing}
           onMark={nothing}
           onShare={nothing}
@@ -163,9 +159,9 @@ export const Page: StoryObj = {
           ],
         }}
         lang="it"
-        categories={categories}
+        collections={collections}
         onBack={nothing}
-        onPlace={nothing}
+        onCollect={async () => true}
         onNote={nothing}
         onForget={nothing}
         onMark={nothing}
@@ -216,6 +212,7 @@ export const KeptVideo: StoryObj = {
           url: 'https://www.youtube.com/watch?v=abcdefghijk',
           author: 'Coast Channel',
           category: 'Readwise/sea',
+          collections: ['Readwise/sea'],
           published: undefined,
           marks: [],
           video: 'https://www.youtube-nocookie.com/embed/abcdefghijk',
@@ -224,9 +221,9 @@ export const KeptVideo: StoryObj = {
             '<p data-at="0" data-clock="0:00">Stand on a beach for a day and you will see the water come in, and go out, twice. Nobody pushes it. The moon is far away, and still it moves every sea there is.</p><p data-at="42" data-clock="0:42">The sea on the side of the moon is pulled a little more than the ground under it. On the other side the ground is pulled more than the sea. So there are two swells, and we turn under both.</p><p data-at="96" data-clock="1:36">When the sun is in line with the moon the two pull together, and the tide is higher.</p>',
         }}
         lang="en"
-        categories={categories}
+        collections={collections}
         onBack={nothing}
-        onPlace={nothing}
+        onCollect={async () => true}
         onNote={nothing}
         onForget={nothing}
         onMark={nothing}
@@ -251,9 +248,9 @@ export const LinkOnly: StoryObj = {
           linkOnly: true,
         }}
         lang="it"
-        categories={categories}
+        collections={collections}
         onBack={nothing}
-        onPlace={nothing}
+        onCollect={async () => true}
         onNote={nothing}
         onForget={nothing}
         onRead={async () => {}}
@@ -277,13 +274,14 @@ export const Waiting: StoryObj = {
           source: 'costa.example',
           published: undefined,
           category: 'Pocket/mare',
+          collections: ['Pocket/mare'],
           linkOnly: true,
           waiting: true,
         }}
         lang="it"
-        categories={categories}
+        collections={collections}
         onBack={nothing}
-        onPlace={nothing}
+        onCollect={async () => true}
         onNote={nothing}
         onForget={nothing}
         onRead={async () => {}}
@@ -463,7 +461,7 @@ export const ABook: StoryObj = {
         <KeptView
           words={words}
           lang="it"
-          categories={categories}
+          collections={collections}
           kept={{
             ...kept[0],
             id: 30,
@@ -473,6 +471,7 @@ export const ABook: StoryObj = {
             author: 'Giuseppe Tomasi di Lampedusa',
             source: 'Kindle',
             category: 'Kindle',
+            collections: ['Kindle'],
             published: undefined,
             note: '',
             onlyHighlights: true,
@@ -487,7 +486,7 @@ export const ABook: StoryObj = {
             })),
           }}
           onBack={nothing}
-          onPlace={nothing}
+          onCollect={async () => true}
           onNote={nothing}
           onForget={nothing}
           onMark={nothing}
@@ -509,6 +508,7 @@ const sqlite: Kept[] = [
     title: 'SQLite in produzione, tre anni dopo',
     source: 'Ben Johnson',
     category: 'Tecnologia/Database',
+    collections: ['Tecnologia/Database'],
     keptAt: month(1),
     markCount: 1,
   },
@@ -518,6 +518,7 @@ const sqlite: Kept[] = [
     title: 'Backup continui per SQLite',
     source: 'Fly Blog',
     category: 'Tecnologia/Database',
+    collections: ['Tecnologia/Database'],
     keptAt: month(6),
     markCount: 1,
   },

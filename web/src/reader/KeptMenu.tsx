@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
-import { api, Refusal, type Category, type Kept } from '../api'
+import { api, Refusal, type Kept } from '../api'
 import type { Words } from '../i18n/words'
 import { SharePage } from '../memory/SharePage'
-import { Button, Icon, Problem } from '../ui'
-import { Popover } from './DecideMenus'
+import { Icon, Problem } from '../ui'
+import { levels } from './collections'
+import { CollectMenu, Popover } from './DecideMenus'
 import { Dialog } from './Dialog'
 import { bringMark } from './places'
 
@@ -31,7 +32,8 @@ export function KeptMenu({
   atEnd?: boolean
   /** It was taken out of the memory. */
   onForgotten: () => void
-  onPlaced?: (category: string) => void
+  /** The collections it is in now. */
+  onPlaced?: (collections: string[]) => void
   /** Goes to a highlight, where its text is not on the page. */
   onMark?: () => void
   /** What was changed was not saved, and the menu is gone: the page says it. */
@@ -39,7 +41,7 @@ export function KeptMenu({
   onClose: () => void
 }) {
   const [kept, setKept] = useState<Kept>()
-  const [categories, setCategories] = useState<Category[]>([])
+  const [collections, setCollections] = useState<string[]>([])
   const [sharing, setSharing] = useState(false)
   const [problem, setProblem] = useState('')
   const gone = useRef(false)
@@ -55,8 +57,8 @@ export function KeptMenu({
       (r) => on && setKept(r.kept),
       () => on && setProblem(words.offline),
     )
-    api.categories().then(
-      (r) => on && setCategories(r.categories),
+    api.labels().then(
+      (r) => on && setCollections(r.labels.map((l) => l.label)),
       () => {}, // one can be written without them
     )
     return () => {
@@ -76,13 +78,18 @@ export function KeptMenu({
       return false
     }
   }
-  async function change(c: { category?: string; note?: string }) {
-    await work(async () => {
-      await api.changeKept(keptId, c)
+  const note = (note: string) =>
+    work(async () => {
+      await api.changeKept(keptId, { note })
       setKept((await api.kept(keptId)).kept)
-      if (c.category !== undefined) onPlaced?.(c.category)
     })
-  }
+  const collect = (c: string, on: boolean) =>
+    work(async () => {
+      await file(kept!, c, on)
+      const now = (await api.kept(keptId)).kept
+      setKept(now)
+      onPlaced?.(now.collections)
+    })
 
   if (sharing && kept)
     return (
@@ -106,9 +113,9 @@ export function KeptMenu({
         <KeptPanel
           words={words}
           kept={kept}
-          categories={categories}
-          onPlace={(category) => void change({ category })}
-          onNote={(note) => void change({ note })}
+          collections={collections}
+          onCollect={collect}
+          onNote={(text) => void note(text)}
           onMark={(id) => {
             // Nothing behind an open sheet can be scrolled to.
             flushSync(onClose)
@@ -136,12 +143,16 @@ export function KeptMenu({
   )
 }
 
-/** Its note, its category, its highlights, and what can be done with it. */
+/** Puts something kept in a collection, or takes it out: an article can be in many, a page or a book in one. */
+export const file = (k: Kept, collection: string, on: boolean) =>
+  k.itemId ? api.label(k.itemId, collection, on) : api.changeKept(k.id, { category: on ? collection : '' })
+
+/** Its note, its collections, its highlights, and what can be done with it. */
 export function KeptPanel({
   words,
   kept: k,
-  categories,
-  onPlace,
+  collections,
+  onCollect,
   onNote,
   onMark,
   onShare,
@@ -149,8 +160,10 @@ export function KeptPanel({
 }: {
   words: Words
   kept: Kept
-  categories: Category[]
-  onPlace: (category: string) => void
+  /** Every collection there is. */
+  collections: string[]
+  /** Puts it in one or takes it out, and says whether that was saved. */
+  onCollect: (collection: string, on: boolean) => Promise<boolean>
   onNote: (note: string) => void
   /** Goes to a highlight in the text. */
   onMark: (id: number) => void
@@ -158,7 +171,6 @@ export function KeptPanel({
   onForget: () => void
 }) {
   const [placing, setPlacing] = useState(false)
-  const [path, setPath] = useState(k.category)
   const [note, setNote] = useState(k.note ?? '')
   const [sure, setSure] = useState(false)
   // A click outside, or Escape, takes the menu away before the field says it was left.
@@ -174,11 +186,6 @@ export function KeptPanel({
     [],
   )
 
-  function place(e: FormEvent) {
-    e.preventDefault()
-    setPlacing(false)
-    if (path !== k.category) onPlace(path)
-  }
   return (
     <div role="group" aria-label={words.kept} className="flex flex-col">
       <textarea
@@ -191,31 +198,19 @@ export function KeptPanel({
         rows={note ? 3 : 1}
         className="m-1 resize-none rounded-control bg-sunken px-2.5 py-2 text-body text-default outline-none placeholder:text-muted focus:ring-2 focus:ring-focus/30 max-lg:mx-2 max-lg:py-3"
       />
-      {placing ? (
-        <form className="flex items-center gap-2 p-1 max-lg:px-2" onSubmit={place}>
-          <input
-            autoFocus
-            value={path}
-            onChange={(e) => setPath(e.target.value)}
-            aria-label={words.category}
-            placeholder={words.categoryHint}
-            list="kept-categories"
-            maxLength={120}
-            className="ui-input min-w-0 flex-1 max-lg:min-h-11"
+      <Row icon="layers" label={words.narrow.collection} expanded={placing} onClick={() => setPlacing(!placing)}>
+        {k.collections.length > 0 ? k.collections.map(levels).join(', ') : words.inNone}
+      </Row>
+      {placing && (
+        <div className="mb-1 border-b border-soft pb-1">
+          <CollectMenu
+            words={words}
+            collections={collections}
+            chosen={k.collections}
+            onChoose={onCollect}
+            onClose={() => setPlacing(false)}
           />
-          <datalist id="kept-categories">
-            {categories.map((c) => (
-              <option key={c.path} value={c.path} />
-            ))}
-          </datalist>
-          <Button variant="primary" size="sm" type="submit" className="max-lg:min-h-11">
-            {words.save}
-          </Button>
-        </form>
-      ) : (
-        <Row icon="folder" label={words.category} onClick={() => setPlacing(true)}>
-          {k.category ? k.category.split('/').join(' › ') : words.unplaced}
-        </Row>
+        </div>
       )}
       <Row icon="share-2" onClick={onShare}>
         {k.page ? words.outShared : words.outOf}
@@ -259,14 +254,17 @@ function Row({
   icon,
   label,
   danger,
+  expanded,
   onClick,
   onBlur,
   children,
 }: {
-  icon: 'folder' | 'share-2' | 'trash-2'
+  icon: 'layers' | 'share-2' | 'trash-2'
   /** What the words are, when they do not say it. */
   label?: string
   danger?: boolean
+  /** For one that opens something under it. */
+  expanded?: boolean
   onClick: () => void
   onBlur?: () => void
   children: ReactNode
@@ -275,6 +273,7 @@ function Row({
     <button
       type="button"
       data-tip={label}
+      aria-expanded={expanded}
       onClick={onClick}
       onBlur={onBlur}
       className={`flex min-h-9 w-full cursor-pointer items-center gap-3 rounded-control px-2.5 text-left text-body hover:bg-hover max-lg:min-h-12 max-lg:px-2 ${danger ? 'text-danger' : 'text-default'}`}
@@ -282,6 +281,13 @@ function Row({
       <Icon name={icon} size="sm" className={`shrink-0 ${danger ? '' : 'text-muted'}`} />
       {label && <span className="sr-only">{label}: </span>}
       <span className="min-w-0 flex-1 truncate">{children}</span>
+      {expanded !== undefined && (
+        <Icon
+          name="chevron-right"
+          size="xs"
+          className={`shrink-0 text-muted ${expanded ? '-rotate-90' : 'rotate-90'}`}
+        />
+      )}
     </button>
   )
 }
