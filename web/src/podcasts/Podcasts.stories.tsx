@@ -196,6 +196,7 @@ export const OnePodcast: StoryObj = {
           lang="it"
           now={NOW}
           pin={{ on: false, run: nothing }}
+          onMenu={nothing}
           onBack={nothing}
           onTurn={nothing}
           onMarkAll={nothing}

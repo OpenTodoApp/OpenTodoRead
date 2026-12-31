@@ -4,7 +4,7 @@ Un osservatore è una ricerca che continua a cercare. Dagli delle parole, come u
 
 ## Crearne uno
 
-Cerca qualcosa e scegli **Osserva**, l’occhio accanto al campo, o scegli **Nuovo osservatore** in [Esplora](explore.md). Si scrive come una [ricerca](search.md): nell’articolo devono esserci tutte le parole, le `"parole esatte"` vanno tra virgolette, `-parola` esclude e `fonte:` cerca in una fonte sola. Per esempio, `apple -ricetta fonte:verge`. Aprire l’osservatore mostra che cosa ha trovato e toglie il punto.
+Cerca qualcosa e scegli **Osserva** sotto il campo, o scegli **Nuovo osservatore** in [Esplora](explore.md). Si scrive come una [ricerca](search.md): nell’articolo devono esserci tutte le parole, le `"parole esatte"` vanno tra virgolette, `-parola` esclude e `fonte:` cerca in una fonte sola. Per esempio, `apple -ricetta fonte:verge`. Aprire l’osservatore mostra che cosa ha trovato e toglie il punto.
 
 ## Su tutto il web
 

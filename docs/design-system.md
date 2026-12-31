@@ -119,6 +119,8 @@ what they are given, each with a story in `Reader/Quiete` on the fixed data of `
 
 The filters of a search (`SearchFilters.tsx`, 2026-12-24) are a panel under the field, one line for each thing asked. Pressing one writes
 it in the field: the text is the only state, so that the panel teaches how a filter is written and nothing is hidden in it.
+What can be done with the words of a search (gather what is known of them, watch them, mute them) stands in one line under the field, each by name
+(`SearchField`, change `same-hand`, 2026-12-31); only asking the AI is beside it.
 
 What leaves the memory (`SharePage.tsx`, 2026-12-24) is behind one button of a kept thing, which has the accent while its page is shared.
 The page itself is written by the server, in the type of an article and the colours of the default theme, light or dark as the reader's
@@ -136,7 +138,7 @@ An article has one card in every list (`ItemRow`, chosen on 2026-12-22 with `Pro
 the minutes and the reason as a badge of a word or two, then the title on at most two lines, and the article's picture (`Thumb`, change
 `comfort`): `narrowThumb` beside the title, `wideThumb` before the `EntryBar`, so that the bars stay in one column; without a picture no room is kept.
 A list by date has a heading over each day, then over each month (`periodName`, `li.list-day`). What the whole list can do is in `ListMenu`,
-one button with named rows: a new act of a list goes there, never as another icon beside the title. The row never shows the article's text and
+one button with named rows: a new act of a list goes there, never as another icon beside the title. The page of a podcast and a category of what is kept have the same menu. The row never shows the article's text and
 never grows, but for news that several sources carry: **+2 sources** beside its source opens the others under the title
 (`Versions.tsx`, 2026-12-29), indented on a hairline, the source quiet and the title in the text's colour. The whole reason is a tooltip on the badge.
 

@@ -98,6 +98,9 @@ export function ListHeader({
   const columnsKey = useKeyOf('columns')
   const none = !phoneTitle && !phoneSearch && !phonePills
   const acts: ListAct[] = [
+    ...(onSelect
+      ? [{ icon: 'square-check' as const, label: words.many.select, on: onSelect.on, narrow: true, run: onSelect.run }]
+      : []),
     ...(onEdit ? [{ icon: 'settings' as const, label: onEdit.label, run: onEdit.run }] : []),
     ...(pin ? [{ icon: 'pin' as const, label: pin.on ? words.unpinIt : words.pinIt, run: pin.run }] : []),
     ...(onNotify ? [{ icon: 'bell' as const, label: words.notifyArticles, on: onNotify.on, run: onNotify.run }] : []),
@@ -156,7 +159,7 @@ export function ListHeader({
               <Icon name="plus" />
             </Button>
           )}
-          {onSelect && <SelectButton words={words} {...onSelect} className="max-lg:size-11" />}
+          {onSelect && <SelectButton words={words} {...onSelect} className="max-lg:hidden" />}
           <ListMenu words={words} title={title} acts={acts} />
           <MenuButton words={words} onMenu={onMenu} />
         </span>

@@ -138,7 +138,7 @@ export function Piece({
       <div {...hold} className="relative min-h-0 min-w-0 has-aria-expanded:z-overlay">
         <Swipe
           words={words}
-          className={inList ? 'h-full rounded-card bg-surface' : decide ? 'rounded-card bg-surface' : ''}
+          className={inList ? 'h-full rounded-card' : decide ? 'rounded-card' : ''}
           onLater={swipes && (() => swipes.onLater(item, 'someday'))}
           onSkip={swipes && (() => swipes.onSkip(item))}
         >

@@ -37,7 +37,7 @@ import { useTextLook } from './textLook'
 import { TextLookMenu } from './TextLookMenu'
 import { useChapters } from './contents'
 import { ContentsMenu } from './ContentsMenu'
-import { putOff } from './place'
+import { putOff, shortDay } from './place'
 import { whereIs } from '../library/when'
 import { actsOn, EntryBar } from './EntryBar'
 import type { Decide } from './ItemRow'
@@ -298,7 +298,7 @@ export function ArticleView({
   const minutes = minutesOf(item)
   // What is left of an episode is in its player.
   const length = minutesOf({ ...item, position: undefined })
-  const date = new Date(item.published).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' })
+  const date = shortDay(new Date(item.published), lang)
   /** The room under the text for what lies at the foot of a phone. */
   const foot = `pb-16 ${similar.length > 0 ? '' : 'max-lg:pb-[calc(8rem+var(--player-room,0px)+env(safe-area-inset-bottom))]'}`
   const body = (
@@ -465,7 +465,7 @@ export function ArticleView({
           />
         )}
         <span>
-          {item.source} — <time dateTime={item.published}>{date}</time>
+          {item.source} · <time dateTime={item.published}>{date}</time>
           {item.author ? ` · ${item.author}` : ''}
           {minutes ? ` · ${words.minutes(minutes)}` : ''}
           {item.read ? ` · ${whereIs(item, words, lang)}` : ''}

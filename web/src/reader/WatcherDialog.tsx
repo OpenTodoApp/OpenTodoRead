@@ -120,7 +120,7 @@ export function WatcherDialog({
           />
           <Field
             label={words.watcherName}
-            hint={words.watcherNameHint}
+            placeholder={look.trim()}
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={80}

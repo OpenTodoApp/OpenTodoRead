@@ -16,11 +16,11 @@ Il primo episodio ha il player intero: trascina la linea, vai indietro o avanti,
 
 ## La pagina di un podcast
 
-Ha quello che il podcast dice di sé e tutti i suoi episodi. **Ascolta** fa partire il primo che non hai ascoltato. Per una storia raccontata in ordine, le frecce in alto partono dal più vecchio. **Fissa** lo mette nella barra laterale.
+Ha quello che il podcast dice di sé e tutti i suoi episodi. **Ascolta** fa partire il primo che non hai ascoltato. Il resto è dietro i tre puntini in alto: **Prima i più vecchi**, per una storia raccontata in ordine, **Fissa nella barra laterale**, **Avvisami dei nuovi episodi**, **Segna tutti ascoltati**.
 
 ## In coda
 
-Per il tragitto, una passeggiata o l’allenamento, prepara prima che cosa ascoltare. **Ascolta dopo questo** e **Aggiungi alla coda** sono tra le azioni di ogni episodio e articolo: i puntini, o il dito tenuto sopra. La freccia in alto in un podcast, una raccolta o una ricerca mette in coda tutto quello che lì non hai ascoltato.
+Per il tragitto, una passeggiata o l’allenamento, prepara prima che cosa ascoltare. **Ascolta dopo questo** e **Aggiungi alla coda** sono tra le azioni di ogni episodio e articolo: i puntini, o il dito tenuto sopra. **Aggiungi questi alla coda**, dietro i tre puntini in alto in un podcast, una raccolta o una ricerca, mette in coda tutto quello che lì non hai ascoltato.
 
 La pagina si apre dal player e dalla cima dei podcast. Trascina una riga dalla maniglia per spostarla, o usa le frecce della tastiera. **Episodi che stanno in** aggiunge quello che riempie 15, 30 o 60 minuti alla tua velocità, prima quelli lasciati a metà. Quando uno finisce comincia il prossimo; **Fermati dopo questo** lo rende l’ultimo. Quello che ascolti fino in fondo esce dalla coda, quello che togli resta da ascoltare. Gli articoli li dice la voce del dispositivo, o [quella migliore](deciding.md) che hai preparato.
 

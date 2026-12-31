@@ -26,7 +26,7 @@ const groups: { id: CareGroup; icon: IconName; tone: string }[] = [
 ]
 const pagesWhen: Pages[] = ['opened', 'always', 'never']
 const weights = [-2, -1, 0, 1, 2]
-/** Up to this many sources are seen whole: no search and no folders to filter by. */
+/** Up to this many are seen whole: sources need no search and no folders to filter by, articles no chart. */
 const few = 5
 
 type Props = {
@@ -139,32 +139,6 @@ export function Care({
   return (
     <div className={current ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-6' : ''}>
       <section aria-label={words.yourSources} className="flex min-w-0 flex-col gap-4">
-        <p className="max-w-[60ch] text-body text-muted max-lg:hidden">
-          {words.sourcesSummary(care.all, care.folders, care.week.articles, care.week.opened, care.week.few)}
-        </p>
-        {tiles.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {tiles.map((g) => {
-              const on = group === g.id
-              return (
-                <button
-                  key={g.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setGroup(on ? null : g.id)}
-                  data-tip={words.careHint[g.id]}
-                  className={`flex min-h-9 cursor-pointer items-center gap-2 rounded-full border py-1 ps-1 pe-3.5 text-body pointer-coarse:min-h-11 pointer-coarse:ps-2 ${on ? 'border-accent bg-accent-soft text-on-accent-soft' : 'border-default text-default hover:bg-hover'}`}
-                >
-                  <span className={`grid size-7 shrink-0 place-items-center rounded-full ${g.tone}`}>
-                    <Icon name={g.icon} size="xs" />
-                  </span>
-                  {words.careName[g.id]}
-                  <span className="text-muted tabular-nums">{care.groups[g.id]}</span>
-                </button>
-              )
-            })}
-          </div>
-        )}
         {sources.length > few && (
           <>
             <div className="flex items-center gap-1">
@@ -194,6 +168,29 @@ export function Care({
               ))}
             </nav>
           </>
+        )}
+        {tiles.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {tiles.map((g) => {
+              const on = group === g.id
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setGroup(on ? null : g.id)}
+                  data-tip={words.careHint[g.id]}
+                  className={`flex min-h-9 cursor-pointer items-center gap-2 rounded-full border py-1 ps-1 pe-3.5 text-body pointer-coarse:min-h-11 pointer-coarse:ps-2 ${on ? 'border-accent bg-accent-soft text-on-accent-soft' : 'border-default text-default hover:bg-hover'}`}
+                >
+                  <span className={`grid size-7 shrink-0 place-items-center rounded-full ${g.tone}`}>
+                    <Icon name={g.icon} size="xs" />
+                  </span>
+                  {words.careName[g.id]}
+                  <span className="text-muted tabular-nums">{care.groups[g.id]}</span>
+                </button>
+              )
+            })}
+          </div>
         )}
         {chosen.length > 0 && (
           <Bulk
@@ -277,6 +274,9 @@ export function Care({
             ))}
           </ul>
         </div>
+        <p className="max-w-[60ch] text-body text-muted max-lg:hidden">
+          {words.sourcesSummary(care.all, care.folders, care.week.articles, care.week.opened, care.week.few)}
+        </p>
       </section>
       {current && (
         <Card
@@ -592,16 +592,13 @@ function Card({
           {story} {advice}
         </p>
       )}
-      <div className="flex flex-col gap-2">
-        {(s.weeks ?? []).some(Boolean) ? (
+      {/* A few articles are said in the sentence above: a chart of them would be an empty one. */}
+      {written >= few && (
+        <div className="flex flex-col gap-2">
           <WeeksChart source={s} label={words.lastWeekN(week)} />
-        ) : (
-          <p className="rounded-card border border-dashed border-default p-4 text-center text-meta text-muted">
-            {s.watch ? words.watching.nothing : words.nothingInWeeks}
-          </p>
-        )}
-        <p className="text-hint text-muted">{words.weeksLegend}</p>
-      </div>
+          <p className="text-hint text-muted">{words.weeksLegend}</p>
+        </div>
+      )}
       <div className="flex flex-col divide-y [&>*]:border-default rounded-card border border-default">
         <label className={row}>
           <span className={label}>{words.roomInFive}</span>

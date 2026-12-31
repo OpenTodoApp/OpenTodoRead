@@ -138,7 +138,7 @@ export function ItemRow({
         >
           <Swipe
             words={words}
-            className={`rounded-card max-lg:rounded-none ${decide ? 'bg-surface' : ''}`}
+            className="rounded-card max-lg:rounded-none"
             onLater={swipes && (() => swipes.onLater(item, 'someday'))}
             onSkip={swipes && (() => swipes.onSkip(item))}
           >

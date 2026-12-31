@@ -91,7 +91,7 @@ export function SettingsView({
     <div key={shown.id} className="settings-in space-y-8">
       {/* The rules draw their own title: it has a button, and gives its place to the builder's. */}
       {shown.id !== 'rules' && (
-        <div>
+        <div className="max-lg:px-1">
           <div className="flex min-h-8 items-center gap-1">
             <h1 className="page-title">{shown.label}</h1>
             {shown.help && <HelpLink words={words} page={shown.help} topic={shown.label} />}
@@ -124,8 +124,8 @@ export function SettingsView({
         {page ? (
           <main className="pt-4">{page}</main>
         ) : (
-          <main className="mx-auto max-w-[45rem]">
-            <h1 className="page-title mt-1 mb-6 px-1">{words.settings}</h1>
+          <main className="pt-4">
+            <h1 className="mb-6 px-1 page-title">{words.settings}</h1>
             <SettingsList words={words} demo={demo} version={version} />
           </main>
         )}

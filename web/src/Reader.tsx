@@ -1297,7 +1297,8 @@ export function Reader({
 
   // Next after the open article: the next of those in view (the five first) not yet read nor put off, then any.
   function nextAfter(it: Item): Item | undefined {
-    if (under === '/podcasts' || remembered) return undefined
+    // After something to hear, nothing to read.
+    if (under === '/podcasts' || remembered || isEpisode(it)) return undefined
     if (under === '/library') {
       const at = library.items.findIndex((i) => i.id === it.id)
       return tab === 'toread' && !library.q ? library.items.slice(at + 1).find((i) => !i.read) : undefined
@@ -1610,6 +1611,7 @@ export function Reader({
                     onTurn={() => void turnPodcast(podcastShown.id)}
                     onNotify={demo ? undefined : () => void notifySource(podcastShown, !podcastShown.notify)}
                     onMarkAll={podcastShown.unread > 0 ? () => setMarking(true) : undefined}
+                    onMenu={() => setMenu(true)}
                     {...episodes}
                   />
                 )

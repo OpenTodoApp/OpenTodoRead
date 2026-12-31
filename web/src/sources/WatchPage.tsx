@@ -191,8 +191,8 @@ function Parts({
             className="mt-0.5 size-4 shrink-0 accent-[var(--ot-accent)]"
           />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-meta text-muted">{partName(words, part.watch)}</span>
-            <span className="line-clamp-2 text-body break-words text-strong">{part.text.replaceAll('\n', ' · ')}</span>
+            <span className="text-body font-medium text-strong">{partName(words, part.watch)}</span>
+            <span className="line-clamp-2 text-body break-words text-default">{part.text.replaceAll('\n', ' · ')}</span>
           </span>
         </label>
       ))}

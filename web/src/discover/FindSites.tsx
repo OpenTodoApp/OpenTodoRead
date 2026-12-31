@@ -32,41 +32,42 @@ export function FindField({
   return (
     <form
       role="search"
-      className="mt-6 flex items-center gap-3 border-b border-strong pb-2 focus-within:border-focus lg:mt-8"
+      className="mt-5 flex items-center gap-2"
       onSubmit={(e) => {
         e.preventDefault()
         if (subject) onSearch(subject)
       }}
     >
-      <Icon name="search" className="shrink-0 text-muted" />
-      <input
-        type="search"
-        aria-label={words.find.field}
-        placeholder={words.find.example}
-        value={written}
-        onChange={(e) => setWritten(e.target.value)}
-        maxLength={200}
-        enterKeyHint="search"
-        className="min-h-11 min-w-0 flex-1 truncate bg-transparent text-h2 font-normal text-strong outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden max-lg:text-h3 max-lg:font-normal"
-      />
-      {about && (
-        <Button
-          variant="ghost"
-          className="ui-btn--icon shrink-0 max-lg:size-11"
-          aria-label={words.close}
-          onClick={onClose}
-        >
-          <Icon name="x" />
+      <label className="search-box min-w-0 flex-1">
+        <Icon name="search" size="sm" />
+        <input
+          type="search"
+          aria-label={words.find.field}
+          placeholder={words.find.example}
+          value={written}
+          onChange={(e) => setWritten(e.target.value)}
+          maxLength={200}
+          enterKeyHint="search"
+          className="truncate [&::-webkit-search-cancel-button]:hidden"
+        />
+        {about && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ui-btn--icon -my-2 -me-2 shrink-0 max-lg:-me-3 max-lg:size-11"
+            aria-label={words.close}
+            onClick={onClose}
+          >
+            <Icon name="x" />
+          </Button>
+        )}
+      </label>
+      {/* Only once there is something to look for: the field is then like every other one. */}
+      {subject && (
+        <Button variant="primary" size="lg" type="submit" className="lg:min-h-10" disabled={busy && subject === about}>
+          {words.find.search}
         </Button>
       )}
-      <Button
-        variant="primary"
-        type="submit"
-        className="max-lg:min-h-11"
-        disabled={!subject || (busy && subject === about)}
-      >
-        {words.find.search}
-      </Button>
     </form>
   )
 }

@@ -444,7 +444,8 @@ over the episodes alone. A pinned podcast SHALL open its page, and a folder of p
 
 Each podcast SHALL have a page at an address of its own, with its cover, what it says of itself and all its episodes,
 heard or not, from either end. One press SHALL go on with the one left halfway, or play the first to hear. It SHALL be
-pinned, and all its episodes marked heard, from there.
+pinned, and all its episodes marked heard, from there, in one menu. An episode that was heard SHALL be played again from its row, and
+no article SHALL be proposed after an episode.
 
 #### Scenario: From the oldest
 
@@ -455,6 +456,11 @@ pinned, and all its episodes marked heard, from there.
 
 - **WHEN** a person reloads the page of a podcast, or goes back from an episode
 - **THEN** the same podcast is shown
+
+#### Scenario: Heard again
+
+- **WHEN** a person presses play on an episode marked heard
+- **THEN** it plays
 
 ### Requirement: Covers
 

@@ -7,7 +7,6 @@ import { CardSheet } from '../reader/CardSheet'
 import { isEpisode, minutesOf } from '../reader/episodes'
 import type { Decide } from '../reader/ItemRow'
 import { EntryBar } from '../reader/EntryBar'
-import { stateOf } from '../reader/state'
 import { Swipe } from '../reader/Swipe'
 import { useHold } from '../reader/useHold'
 import { Icon } from '../ui'
@@ -131,12 +130,7 @@ export function EpisodeRow({
   const over = item.read && !on
   const length = lengthOf(item, words)
   const queued = useQueue().items.some((i) => i.id === item.id)
-  const play =
-    over && stateOf(item) === 'read' ? (
-      <Icon name="check" label={words.heard} className="mx-3.5 text-accent" />
-    ) : (
-      press && <PlayRound title={item.title} words={words} on={on} onClick={press} />
-    )
+  const play = press && <PlayRound title={item.title} words={words} on={on} onClick={press} />
   const grab = (e: PointerEvent<HTMLElement>) => {
     if (!(e.target as Element).closest('[data-act], dialog')) choice.onGrab?.(item, e)
   }

@@ -53,7 +53,7 @@ Quando salti molti articoli di una fonte con la stessa parola nel titolo e non n
 
 ## Silenziare un argomento per un po’
 
-A volte un argomento è ovunque: un’elezione, un torneo, un lancio. Cercalo e scegli l’altoparlante barrato accanto al campo, o scegli **Silenzia un argomento** in **Impostazioni › Regole**. Di’ per quanto: **1 giorno**, **7 giorni**, **1 mese** o **Sempre**. Prima di silenziare vedi quali articoli da leggere uscirebbero.
+A volte un argomento è ovunque: un’elezione, un torneo, un lancio. Cercalo e scegli **Silenzia** sotto il campo, o scegli **Silenzia un argomento** in **Impostazioni › Regole**. Di’ per quanto: **1 giorno**, **7 giorni**, **1 mese** o **Sempre**. Prima di silenziare vedi quali articoli da leggere uscirebbero.
 
 - Si scrive come una [ricerca](search.md): ci devono essere tutte le parole, ovunque nell’articolo. `titolo:elezioni` conta solo i titoli, e `"AI"` tra virgolette non prende «aiuola».
 - Gli articoli silenziati escono dalle tue liste e dai tuoi [cinque](five.md), e così quelli nuovi. Niente viene eliminato o segnato letto: una ricerca li trova, e un [osservatore](watchers.md) li conta ancora.
