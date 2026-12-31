@@ -215,4 +215,5 @@ const signalIcon: Record<Signal['kind'], IconName> = {
   rule: 'layers',
   recent: 'clock',
   source: 'thumbs-up',
+  only: 'rss',
 }

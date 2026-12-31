@@ -10,6 +10,7 @@ export const signalIcon: Record<NonNullable<Item['reason']>, IconName> = {
   recent: 'clock',
   older: 'clock',
   source: 'thumbs-up',
+  only: 'rss',
 }
 
 /** Why an article is here: a word or two for its card, the whole sentence for who asks, and how much it weighed when

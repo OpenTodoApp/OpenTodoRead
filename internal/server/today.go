@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -24,6 +25,7 @@ func (s *Server) todayRoutes() {
 	s.handle("GET /api/v1/today", signedIn, s.today)
 	s.handle("POST /api/v1/today/again", signedIn, s.patiently(s.todayAgain))
 	s.handle("PUT /api/v1/today", signedIn, s.setToday)
+	s.handle("POST /api/v1/today/skip-rest", signedIn, s.skipRestOf)
 	s.handle("GET /api/v1/today/prompt", signedIn, s.todayPrompt)
 	s.handle("PUT /api/v1/today/prompt", signedIn, s.setTodayPrompt)
 	s.handle("POST /api/v1/today/prompt/try", signedIn, s.patiently(s.tryTodayPrompt))
@@ -70,14 +72,22 @@ type todayView struct {
 	// Waiting is what the person put off or left before its end, the last touched first, when the day brought fewer than
 	// five: as many as are missing.
 	Waiting []itemView `json:"waiting,omitempty"`
-	// Fresh is how many articles came in the last day, read or not, and from how many sources.
+	// Fresh is how many articles came in the last day, or while the person was away, read or not, and from how many sources.
 	Fresh struct {
 		Articles int `json:"articles"`
 		Sources  int `json:"sources"`
 	} `json:"fresh"`
+	// Away is the time the person was away that these are chosen from; absent on any other day.
+	Away *awayView `json:"away,omitempty"`
 }
 
 func (s *Server) today(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	// An agent, a script, or the app fetching ahead to have the five offline, is not the person coming back.
+	if !v.token && r.Header.Get("Purpose") != "prefetch" {
+		if err := s.isHere(r.Context()); err != nil {
+			return err
+		}
+	}
 	t, err := s.todayOf(r.Context(), v, lang(r.URL.Query().Get("lang")), false)
 	if err != nil {
 		return err
@@ -87,6 +97,15 @@ func (s *Server) today(w http.ResponseWriter, r *http.Request, v *visitor) error
 }
 
 func (s *Server) todayAgain(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	if days := r.URL.Query().Get("days"); days != "" {
+		n, err := strconv.Atoi(days)
+		if err != nil {
+			return errAwayDays
+		}
+		if err := s.lookBack(r.Context(), n); err != nil {
+			return err
+		}
+	}
 	t, err := s.todayOf(r.Context(), v, lang(r.URL.Query().Get("lang")), true)
 	if err != nil {
 		return err
@@ -101,8 +120,12 @@ func (s *Server) todayOf(ctx context.Context, v *visitor, l string, again bool) 
 	if err != nil {
 		return todayView{}, err
 	}
+	gone, err := s.away(ctx)
+	if err != nil {
+		return todayView{}, err
+	}
 	note := ""
-	if again || len(picks) == 0 || s.Now().Sub(picks[0].PickedAt) > pickFresh {
+	if again || len(picks) == 0 || s.Now().Sub(picks[0].PickedAt) > pickFresh || gone != nil && picks[0].PickedAt.Before(gone.to) {
 		if picks, note, err = s.choose(ctx, v, l, again); err != nil {
 			return todayView{}, err
 		}
@@ -249,7 +272,20 @@ func (s *Server) viewToday(ctx context.Context, v *visitor, picks []store.Pick, 
 	for _, c := range all {
 		byID[c.item.ID] = c
 	}
-	if out.Fresh.Articles, out.Fresh.Sources, err = s.Store.Arrived(ctx, s.Now().Add(-24*time.Hour)); err != nil {
+	gone, err := s.away(ctx)
+	if err != nil {
+		return out, err
+	}
+	since := s.Now().Add(-24 * time.Hour)
+	if gone != nil {
+		since = gone.from
+		rest, err := s.restOf(ctx, gone)
+		if err != nil {
+			return out, err
+		}
+		out.Away = gone.view(len(rest))
+	}
+	if out.Fresh.Articles, out.Fresh.Sources, err = s.Store.Arrived(ctx, since); err != nil {
 		return out, err
 	}
 	once, err := s.newsOnce(ctx)
@@ -360,7 +396,7 @@ func signalsJSON(parts []signal) string {
 	return string(b)
 }
 
-// signal is one reason an article is a candidate: its kind (covered, echo, taste, rule, recent, source), what it says
+// signal is one reason an article is a candidate: its kind (covered, echo, taste, rule, recent, source, only), what it says
 // in the person's language, and how much it weighed in the score (negative when it pushed the article down).
 type signal struct {
 	Kind   string  `json:"kind"`
@@ -369,73 +405,130 @@ type signal struct {
 }
 
 type pickWording struct {
-	covered, rule, taste, recent, older, echo, fresh, justOut, more, less, slow string
+	covered, rule, taste, recent, older, echo, fresh, justOut, more, less, slow, days, only string
 }
 
 var pickWords = map[string]pickWording{
 	"en": {"%d of your sources cover it", "Your rule: %s", "You open %[1]d in 10 of %[2]s", "Among the newest", "From before: little is new",
 		"Follows up “%s”, which you kept", "Out %d hours ago", "Just out", "You asked for more of %s", "You asked for less of %s",
-		"The AI is still choosing: these are by your signals, and its own will take their place."},
+		"The AI is still choosing: these are by your signals, and its own will take their place.",
+		"Out %d days ago", "The only one from %s in these days"},
 	"it": {"Ne parlano %d delle tue fonti", "Regola: %s", "Di %[2]s apri %[1]d articoli su 10", "Tra i più recenti", "Di prima: di nuovo c’è poco",
 		"Riprende «%s», che hai conservato", "Uscito %d ore fa", "Appena uscito", "Hai chiesto più articoli di %s", "Hai chiesto meno articoli di %s",
-		"L’AI sta ancora scegliendo: questi sono secondo i tuoi segnali, e i suoi prenderanno il loro posto."},
+		"L’AI sta ancora scegliendo: questi sono secondo i tuoi segnali, e i suoi prenderanno il loro posto.",
+		"Uscito %d giorni fa", "L’unico di %s in questi giorni"},
 	"uk": {"Про це пишуть ваші джерела: %d", "Ваше правило: %s", "Із «%[2]s» ви відкриваєте %[1]d з 10 статей", "Серед найновіших", "Раніше: нового мало",
 		"Продовжує збережене «%s»", "Вийшла %d год тому", "Щойно вийшла", "Ви просили більше з «%s»", "Ви просили менше з «%s»",
-		"ШІ ще обирає: це статті за вашими сигналами, його вибір замінить їх."},
+		"ШІ ще обирає: це статті за вашими сигналами, його вибір замінить їх.",
+		"Вийшла %d дн. тому", "Єдина з «%s» за ці дні"},
 	"ru": {"Об этом пишут ваши источники: %d", "Ваше правило: %s", "Из «%[2]s» вы открываете %[1]d из 10 статей", "Среди самых новых", "Более раннее: нового мало",
 		"Продолжает сохранённое «%s»", "Вышла %d ч назад", "Только что вышла", "Вы просили больше из «%s»", "Вы просили меньше из «%s»",
-		"ИИ ещё выбирает: это статьи по вашим признакам, его выбор их заменит."},
+		"ИИ ещё выбирает: это статьи по вашим признакам, его выбор их заменит.",
+		"Вышла %d дн. назад", "Единственная из «%s» за эти дни"},
 }
 
-// candidates are the person's unread articles of the last days, best first by the signals: how many sources cover
-// the news, whether it follows up something they kept, how often the person opens its source, a rule that collected
-// it, how new it is; each signal weighed as the person set it (Settings › Your five), and their corrections on top.
+// candidates are the person's unread articles of the last days, or of the time they were away, best first by the signals:
+// how many sources cover the news, whether it follows up something they kept, how often the person opens its source, a
+// rule that collected it, how new it is, and, after days away, whether it is all its source brought; each signal weighed
+// as the person set it (Settings › Your five), and their corrections on top.
 func (s *Server) candidates(ctx context.Context, l string) ([]candidate, error) {
+	r, err := s.rater(ctx, l)
+	if err != nil {
+		return nil, err
+	}
+	q := store.Query{Unread: true, Unopened: true, Now: r.now, Limit: candidatePool}
+	if r.away != nil {
+		if q.IDs, err = s.bestOfAway(ctx, r); err != nil {
+			return nil, err
+		}
+		// Too few to choose from: older ones fill the five, as on any day.
+		if len(q.IDs) < pickCount {
+			q.IDs = nil
+		}
+	}
+	list, err := s.listOnce(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	return r.rate(list), nil
+}
+
+// candidatePool is how many articles are looked at whole to choose from.
+const candidatePool = 200
+
+// rater rates articles by the reader's signals.
+type rater struct {
+	now     time.Time
+	words   pickWording
+	taste   map[string]float64
+	mult    map[string]float64
+	weights map[string]store.Weight
+	refused map[int64]bool
+	said    map[string]float64
+	// window is how far back the candidates go, and mostCovered how many sources at most count for one piece of news.
+	window      time.Duration
+	mostCovered int
+	// away is the time the person was away, when they are just back, and only what each source brought alone in it.
+	away *absence
+	only map[int64]bool
+}
+
+func (s *Server) rater(ctx context.Context, l string) (*rater, error) {
 	now := s.Now()
-	list, err := s.listOnce(ctx, store.Query{Unread: true, Unopened: true, Now: now, Limit: 200})
-	if err != nil {
+	r := &rater{now: now, words: pickWords[l], refused: map[int64]bool{}, said: map[string]float64{}, window: pickWindow, mostCovered: 4}
+	var err error
+	if r.away, err = s.away(ctx); err != nil {
 		return nil, err
 	}
-	taste, err := s.Store.Taste(ctx, now.Add(-30*24*time.Hour))
-	if err != nil {
+	if r.away != nil {
+		r.window, r.mostCovered = max(pickWindow, now.Sub(r.away.from)), 10
+		if r.only, err = s.Store.OnlyArrivals(ctx, r.away.from); err != nil {
+			return nil, err
+		}
+	}
+	if r.taste, err = s.Store.Taste(ctx, now.Add(-30*24*time.Hour)); err != nil {
 		return nil, err
 	}
-	mult, err := s.Store.PickSignals(ctx)
-	if err != nil {
+	if r.mult, err = s.Store.PickSignals(ctx); err != nil {
 		return nil, err
 	}
 	// The person's corrections: a refused article is not chosen again; a source's weight, and what they said of its
 	// articles lately, move it up or down.
-	weights, err := s.Store.PickWeights(ctx)
-	if err != nil {
+	if r.weights, err = s.Store.PickWeights(ctx); err != nil {
 		return nil, err
 	}
 	fb, err := s.Store.Feedbacks(ctx, now.Add(-feedbackWindow))
 	if err != nil {
 		return nil, err
 	}
-	refused, said := map[int64]bool{}, map[string]float64{}
 	for _, f := range fb {
 		if f.More {
-			said[f.SourceID] += 0.5
+			r.said[f.SourceID] += 0.5
 		} else {
-			refused[f.ItemID] = true
-			said[f.SourceID] -= 0.5
+			r.refused[f.ItemID] = true
+			r.said[f.SourceID] -= 0.5
 		}
 	}
-	w := pickWords[l]
+	return r, nil
+}
+
+// rate rates the articles of list, which has the newest first, and gives them best first.
+func (r *rater) rate(list []store.Item) []candidate {
+	w := r.words
 	var all []candidate
 	for _, it := range list {
-		if onNewsOf(&it, refused) {
+		if onNewsOf(&it, r.refused) {
 			continue
 		}
-		age := now.Sub(it.Published)
-		if age > pickWindow && len(all) >= pickCount {
+		age := r.now.Sub(it.Published)
+		if age > r.window && len(all) >= pickCount {
 			continue
 		}
 		c := candidate{item: it}
 		add := func(kind, text string, weight float64) {
-			weight *= mult[kind]
+			if m, set := r.mult[kind]; set {
+				weight *= m
+			}
 			if weight == 0 {
 				return
 			}
@@ -443,25 +536,32 @@ func (s *Server) candidates(ctx context.Context, l string) ([]candidate, error) 
 			c.parts = append(c.parts, signal{kind, text, math.Round(weight*10) / 10})
 		}
 		if it.Covered > 0 {
-			add("covered", fmt.Sprintf(w.covered, it.Covered), 3*float64(min(it.Covered, 4)))
+			add("covered", fmt.Sprintf(w.covered, it.Covered), 3*float64(min(it.Covered, r.mostCovered)))
 		}
 		// An article that follows up something the person kept is what memory is for.
 		if it.Echo != 0 {
 			add("echo", fmt.Sprintf(w.echo, it.EchoTitle), 5)
 		}
-		if t := taste[it.SourceID]; t > 0 {
+		if t := r.taste[it.SourceID]; t > 0 {
 			add("taste", fmt.Sprintf(w.taste, int(math.Round(t*10)), it.SourceName), 6*t)
 		}
 		if it.ByRule != "" {
 			add("rule", fmt.Sprintf(w.rule, it.ByRule), 4)
 		}
-		recent := max(0, 1-age.Hours()/pickWindow.Hours())
-		if h := int(age.Hours()); h < 1 {
-			add("recent", w.justOut, 2*recent)
-		} else {
-			add("recent", fmt.Sprintf(w.fresh, h), 2*recent)
+		// A source that seldom writes is lost first among days of news.
+		if r.only[it.ID] {
+			add("only", fmt.Sprintf(w.only, it.SourceName), 3)
 		}
-		if n := 3*float64(weights[it.SourceID].N) + max(-2, min(2, said[it.SourceID])); n != 0 {
+		recent := max(0, 1-age.Hours()/r.window.Hours())
+		switch h := int(age.Hours()); {
+		case h < 1:
+			add("recent", w.justOut, 2*recent)
+		case h < 48:
+			add("recent", fmt.Sprintf(w.fresh, h), 2*recent)
+		default:
+			add("recent", fmt.Sprintf(w.days, h/24), 2*recent)
+		}
+		if n := 3*float64(r.weights[it.SourceID].N) + max(-2, min(2, r.said[it.SourceID])); n != 0 {
 			text := w.more
 			if n < 0 {
 				text = w.less
@@ -470,24 +570,24 @@ func (s *Server) candidates(ctx context.Context, l string) ([]candidate, error) 
 			c.parts = append(c.parts, signal{"source", fmt.Sprintf(text, it.SourceName), n})
 		}
 		sort.SliceStable(c.parts, func(i, j int) bool { return c.parts[i].Weight > c.parts[j].Weight })
-		c.why, c.reason = whyOf(c, taste[it.SourceID], age, w)
+		c.why, c.reason = whyOf(c, r.taste[it.SourceID], age, r.window, w)
 		all = append(all, c)
 	}
 	sort.SliceStable(all, func(i, j int) bool { return all[i].score > all[j].score })
-	return all, nil
+	return all
 }
 
 // whyOf is the strongest reason worth saying: news covered by two sources or more, a follow-up of something kept, a
-// source the person reads often, a rule; otherwise that it is new, or that it is from before the days looked at.
-func whyOf(c candidate, taste float64, age time.Duration, w pickWording) (why, reason string) {
+// source the person reads often, a rule, all its source brought while they were away; otherwise that it is new, or that it is from before the days looked at.
+func whyOf(c candidate, taste float64, age, window time.Duration, w pickWording) (why, reason string) {
 	for _, p := range c.parts {
 		switch {
-		case p.Kind == "covered" && c.item.Covered >= 2, p.Kind == "echo", p.Kind == "rule",
+		case p.Kind == "covered" && c.item.Covered >= 2, p.Kind == "echo", p.Kind == "rule", p.Kind == "only",
 			p.Kind == "taste" && taste >= 0.3:
 			return p.Text, p.Kind
 		}
 	}
-	if age > pickWindow {
+	if age > window {
 		return w.older, "older"
 	}
 	return w.recent, "recent"
@@ -517,11 +617,16 @@ func byRules(all []candidate) []store.Pick {
 
 // choose makes the person's choice of today and keeps it: by the AI when they wrote a prompt and the AI is set up,
 // otherwise (or when the AI fails) by the signals. note says why the AI did not choose when it was asked to.
-// Unless patient, a slow AI is not waited for: the signals choose, and its choice takes their place once made.
+// Asked again after days away, it goes on to the next best of them. Unless patient, a slow AI is not waited for: the signals choose, and its choice takes their place once made.
 func (s *Server) choose(ctx context.Context, v *visitor, l string, patient bool) ([]store.Pick, string, error) {
 	all, err := s.candidates(ctx, l)
 	if err != nil {
 		return nil, "", err
+	}
+	if patient {
+		if all, err = s.nextOfAway(ctx, all); err != nil {
+			return nil, "", err
+		}
 	}
 	prompt, err := s.Store.PickPrompt(ctx)
 	if err != nil {

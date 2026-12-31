@@ -850,6 +850,44 @@ describe('Reader', () => {
     expect(calls.some((c) => c.url.startsWith('/api/v1/memory/given-back'))).toBe(false)
   })
 
+  it('goes on with the next best after days away, skips the rest and takes it back', async () => {
+    const calls = server(12, true)
+    const answer = globalThis.fetch
+    let rest = 11
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+      const say = (v: unknown) => new Response(JSON.stringify(v), { status: 200 })
+      const r = await answer(url, init)
+      if (url === '/api/v1/today/skip-rest') {
+        rest = 0
+        return say({ changed: 11, undo: 'CODE' })
+      }
+      if (url === '/api/v1/items/bulk/undo') {
+        rest = 11
+        return new Response(null, { status: 204 })
+      }
+      if (url.startsWith('/api/v1/today?') || url.startsWith('/api/v1/today/again'))
+        return say({ ...(await r.json()), away: { since: '', until: '', days: 9, rest } })
+      return r
+    })
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await screen.findByRole('heading', { name: en.welcomeBack('Ada') })
+    const skip = () => screen.queryByRole('button', { name: en.skipRest })
+    fireEvent.click(skip()!)
+    await screen.findByText(en.many.skip(11))
+    await waitFor(() => expect(skip()).toBeNull())
+    // Nothing of those days is left to choose from: five more goes on as on any other day.
+    fireEvent.click(screen.getByRole('button', { name: en.nextFive }))
+    await waitFor(() =>
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: en.nextFive }).disabled).toBe(false),
+    )
+    expect(calls.some((c) => c.url.startsWith('/api/v1/today/again'))).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: en.undo }))
+    await waitFor(() => expect(skip()).toBeTruthy())
+    expect(calls.findLast((c) => c.url === '/api/v1/items/bulk/undo')?.body).toBe('{"undo":"CODE"}')
+    fireEvent.click(screen.getByRole('button', { name: en.nextFive }))
+    await waitFor(() => expect(calls.some((c) => c.url.startsWith('/api/v1/today/again'))).toBe(true))
+  })
+
   it('goes to Today with the logo, from the settings, an article and the drawer', async () => {
     server()
     history.replaceState(null, '', '/settings/account')

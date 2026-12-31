@@ -34,6 +34,14 @@ The article you left halfway in the last two weeks is one line at the top. The c
 
 **Why these?** at the foot of the page gives the reason for each, and out of how many articles they were chosen. From there you can change what counts, or have them chosen again.
 
+## After days away
+
+Away for more than three days, you find five chosen from all of them. News that many of your sources wrote about counts more, and so does the only article of a source that seldom writes. **Five more** gives the next best of the same days.
+
+**Skip the rest**, at the foot of the page, skips what else arrived while you were away. The five stay, and so does what you put off, began, kept or put in a collection yourself, and your podcasts. **Undo** takes it back; skipped articles can still be searched.
+
+The next day Today is as usual. To have it as usual always, turn off **After days away, five from all of them** in **Settings › Appearance**.
+
 ## Correcting them
 
 **More like this** and **Less like this** are behind the three dots of an article, with why it is here; on a phone you can also hold the article. Less gives its place to the next. After a few corrections Read may propose a rule, or more or less of a source, and does it only if you say yes.
@@ -44,4 +52,4 @@ The article you left halfway in the last two weeks is one line at the top. The c
 
 ## From elsewhere
 
-`otr today`, the API and an agent over MCP show the five, choose again and correct them. `otr halfway` lists what you left halfway, and `otr highlights` a few of your highlights.
+`otr today`, the API and an agent over MCP show the five, choose again and correct them. After days away `otr today -skip-rest` skips the rest, and `otr today -days 10` chooses from the last ten days. `otr halfway` lists what you left halfway, and `otr highlights` a few of your highlights.

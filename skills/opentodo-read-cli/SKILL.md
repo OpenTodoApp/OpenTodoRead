@@ -86,6 +86,8 @@ otr today -draft                   # the prompt rewritten with the corrections (
 otr today -prompt "…" -json        # change how they are chosen; -prompt "" uses the signals only
 otr today -weigh covered=1.5,recent=0 -json   # signals from 0 (off) to 2: covered, echo, taste, rule, recent
 otr today -again -json             # choose anew
+otr today -days 10 -json           # choose anew from the last 10 days, such as after a holiday; -again then gives the next five of them
+otr today -skip-rest -json         # skip the rest of those days, only when they ask; the answer's undo is for otr change undo
 ```
 
 Choose with `-pick` only when the user asks you to; change the prompt, weights and proposals only when they ask.
@@ -198,6 +200,7 @@ otr theme -file mine.opentodo-theme.json -json   # add a theme exported from Ope
 otr theme -five-first off -json    # the app opens on every unread article, by date, not on the five of today
 otr theme -read-at-end off -json   # only the person marks an article read, not its end
 otr theme -news-once off -json     # every article has its row, also when several sources carry the same news
+otr theme -welcome-back off -json  # after days away, Today is as on any other day
 otr theme -folders on -json         # the folders and sources in the app's sidebar, with unread counts; off takes them away
 ```
 

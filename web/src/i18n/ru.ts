@@ -692,6 +692,7 @@ export const ru: Words = {
   readAtEnd: 'Отмечать прочитанной в конце статьи',
   fiveFirst: 'Открывать на пятёрке дня',
   fiveFirstLine: 'Если выключено, Read открывается на всех непрочитанных статьях, по дате.',
+  welcomeBackSetting: 'После нескольких дней отсутствия — пятёрка из всех этих дней',
   newsOnce: 'Показывать каждую новость один раз',
   suggestions: 'Предлагать правила по тому, что я пропускаю',
   byDay: 'Днём',
@@ -903,6 +904,9 @@ export const ru: Words = {
   chosenByAI: 'Выбрал ИИ по вашему запросу',
   chosenByAgent: 'Выбрал агент',
   pickSettings: 'Как они выбираются',
+  welcomeBack: (name) => `С возвращением${name && `, ${name}`}`,
+  ofDaysAway: (days) => `Главное за ${days} ${p(days, 'день', 'дня', 'дней')}.`,
+  skipRest: 'Пропустить остальное',
   greeting: (hour, name) =>
     `${hour < 5 || hour >= 18 ? 'Добрый вечер' : hour < 12 ? 'Доброе утро' : 'Добрый день'}${name && `, ${name}`}`,
   pickUp: 'Продолжить',
@@ -1023,7 +1027,8 @@ export const ru: Words = {
   yourPicks: (n) => (n === 5 ? 'Ваша пятёрка на сегодня' : n === 1 ? 'Ваша статья на сегодня' : `На сегодня: ${n}`),
   minutesLeft: (n) => `осталось ${n} мин`,
   changeWhatCounts: 'Изменить, что учитывается',
-  arrived: (n, from) => `Из ${ofArticles(n)} от ${ofSources(from)} за день.`,
+  arrived: (n, from, days) =>
+    `Из ${ofArticles(n)} от ${ofSources(from)} за ${days ? `${days} ${p(days, 'день', 'дня', 'дней')}` : 'день'}.`,
   nothingArrived: 'За последний день нового не было, поэтому выбрано из более ранних.',
   whyAndActions: (title) => `Почему здесь и что сделать: ${title}`,
   short: {
@@ -1031,6 +1036,7 @@ export const ru: Words = {
     echo: 'Из памяти',
     taste: 'Читаете чаще',
     rule: 'Ваше правило',
+    only: 'Пишет редко',
     recent: 'Новое',
     older: 'Раньше',
     source: 'Вы просили больше',

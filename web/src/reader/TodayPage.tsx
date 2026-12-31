@@ -16,6 +16,7 @@ const act = 'rounded-full px-4 max-lg:min-h-11'
  * here. Nothing is counted and nothing is to be emptied; why these five is one touch away. The first article not opened yet is the
  * large one; what was read goes under the end, until the next five;
  * once all of it is read the end is the title of the page, with what comes next under it.
+ * After days away it welcomes the person back, with five from all of them, and offers to skip the rest at its end.
  * A day that brought few goes on with what waits under To read. */
 export function TodayPage({
   words,
@@ -25,6 +26,7 @@ export function TodayPage({
   picks,
   waiting = [],
   halfway,
+  away,
   more,
   decide,
   onOpen,
@@ -34,7 +36,9 @@ export function TodayPage({
   onResume,
   onLetGo,
   onMore,
+  busy,
   onExplore,
+  onSkipRest,
   onWhy,
   onAdd,
   onMenu,
@@ -50,6 +54,8 @@ export function TodayPage({
   waiting?: Item[]
   /** What was left before its end. */
   halfway?: Item
+  /** The person is back after so many days, and these are from all of them. */
+  away?: number
   /** Whether there are others to read after these. */
   more: boolean
   decide: (item: Item) => Decide
@@ -63,7 +69,11 @@ export function TodayPage({
   /** Takes what was left halfway off the page: it starts over the next time. */
   onLetGo: (item: Item) => void
   onMore: () => void
+  /** Five more are being chosen. */
+  busy?: boolean
   onExplore: () => void
+  /** Skips what else came in while they were away; absent when there is nothing. */
+  onSkipRest?: () => void
   /** Absent when these are not the choice of the day. */
   onWhy?: () => void
   /** With few sources and nothing left, following another is what comes next. */
@@ -72,6 +82,7 @@ export function TodayPage({
   /** What Read has to ask, before the end. */
   children?: ReactNode
 }) {
+  const name = me.name.trim().split(/\s+/)[0] ?? ''
   // The moment the page was opened on.
   const [opened] = useState(() => Date.now())
   const at = new Date(now ?? opened)
@@ -103,13 +114,18 @@ export function TodayPage({
   const next = (
     <div className="flex flex-wrap gap-2">
       {more && (
-        <Button variant={over ? 'primary' : 'secondary'} className={act} onClick={onMore}>
+        <Button variant={over ? 'primary' : 'secondary'} className={act} disabled={busy} onClick={onMore}>
           {words.nextFive}
         </Button>
       )}
       <Button className={act} onClick={onExplore}>
         {words.exploreRest}
       </Button>
+      {onSkipRest && (
+        <Button className={act} onClick={onSkipRest}>
+          {words.skipRest}
+        </Button>
+      )}
       {!more && over && onAdd && (
         <Button className={act} onClick={onAdd}>
           {words.addSource}
@@ -137,8 +153,9 @@ export function TodayPage({
           <h1
             className={`mt-1 ${over ? 'page-title' : 'font-serif text-[1.5rem] leading-[1.2] tracking-[-0.01em] text-strong lg:text-[1.75rem]'}`}
           >
-            {over ? words.thatsAll : words.greeting(at.getHours(), me.name.trim().split(/\s+/)[0] ?? '')}
+            {over ? words.thatsAll : away ? words.welcomeBack(name) : words.greeting(at.getHours(), name)}
           </h1>
+          {!!away && !over && <p className="mt-1 text-body text-muted">{words.ofDaysAway(away)}</p>}
         </div>
         {halfway && <Resume words={words} item={halfway} onGo={onResume} onLetGo={onLetGo} />}
       </header>

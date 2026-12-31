@@ -687,6 +687,7 @@ export const uk: Words = {
   readAtEnd: 'Позначати прочитаною наприкінці статті',
   fiveFirst: 'Відкривати на п’ятірці дня',
   fiveFirstLine: 'Якщо вимкнено, Read відкривається на всіх непрочитаних статтях за датою.',
+  welcomeBackSetting: 'Після кількох днів відсутності — п’ятірка з усіх цих днів',
   newsOnce: 'Показувати кожну новину один раз',
   keyboard: 'Клавіатура',
   keyboardLine: 'Що робить кожна клавіша.',
@@ -929,6 +930,9 @@ export const uk: Words = {
   chosenByAI: 'Обрано ШІ за вашим промптом',
   chosenByAgent: 'Обрано агентом',
   pickSettings: 'Як обираються',
+  welcomeBack: (name) => `З поверненням${name && `, ${name}`}`,
+  ofDaysAway: (days) => `Головне за останні ${days} ${p(days, 'день', 'дні', 'днів')}.`,
+  skipRest: 'Пропустити решту',
   greeting: (hour, name) =>
     `${hour < 5 || hour >= 18 ? 'Доброго вечора' : hour < 12 ? 'Доброго ранку' : 'Доброго дня'}${name && `, ${name}`}`,
   pickUp: 'Продовжити',
@@ -1050,8 +1054,8 @@ export const uk: Words = {
     n === 5 ? 'Ваша п’ятірка на сьогодні' : n === 1 ? 'Ваша стаття на сьогодні' : `Ваш вибір на сьогодні (${n})`,
   minutesLeft: (n: number) => `Залишилося ${n} ${p(n, 'хвилина', 'хвилини', 'хвилин')}`,
   changeWhatCounts: 'Змінити критерії',
-  arrived: (articles, sources) =>
-    `З ${articles} ${p(articles, 'статті', 'статей', 'статей')} із ${sources} ${p(sources, 'джерела', 'джерел', 'джерел')} за добу.`,
+  arrived: (articles, sources, days) =>
+    `З ${articles} ${p(articles, 'статті', 'статей', 'статей')} із ${sources} ${p(sources, 'джерела', 'джерел', 'джерел')} за ${days ? `${days} ${p(days, 'день', 'дні', 'днів')}` : 'добу'}.`,
   nothingArrived: 'За добу нічого нового, тому беру давніші статті.',
   whyAndActions: (title: string) => `Чому й що робити: ${title}`,
   short: {
@@ -1059,6 +1063,7 @@ export const uk: Words = {
     echo: 'З пам’яті',
     taste: 'Найчитаніше',
     rule: 'Ваше правило',
+    only: 'Пише рідко',
     recent: 'Нове',
     older: 'Раніше',
     source: 'Ви просили більше',

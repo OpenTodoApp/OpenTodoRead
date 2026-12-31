@@ -87,7 +87,7 @@ async function pass(going: () => boolean) {
     if (!going()) throw new Stopped()
   }
   await sendReads()
-  await api.today() // the day's five, chosen now if nobody looked yet
+  await api.todayAhead() // the day's five, chosen now if nobody looked yet
   const want = await api.offline()
   check()
   const index = await readIndex()

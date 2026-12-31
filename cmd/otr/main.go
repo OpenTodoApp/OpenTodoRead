@@ -158,6 +158,9 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr rules -rm ID         remove a rule
   otr rules -suggestions   rules suggested by what you skip; -dismiss KEY to say no to one
   otr today [-again]       your five of today, with why each was chosen; -again chooses anew
+  otr today -days N        chosen anew from what arrived in the last N days, such as after a holiday; after more than
+                           three days away Today does so by itself. -again then gives the next five of those days
+  otr today -skip-rest     skips the rest of those days, but what you put off, began or kept; it says how to undo
   otr today -prompt TEXT   how you want them chosen (the AI reads it); -prompt "" chooses by your signals only
   otr today -pick ID:WHY…  choose them yourself (or as an agent), best first
   otr today -more ID / -less ID   correct a choice: more like this, or less (it gives its place to the next)
@@ -225,6 +228,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr theme -read-at-end on|off   an article is marked read when its end is reached; off, only you mark it
   otr theme -five-first on|off   the app opens on the five of today; off, on every unread article by date
   otr theme -news-once on|off   news that several sources carry has one row in a list; off, every article has its own
+  otr theme -welcome-back on|off   after days away, the five of today are chosen from all of them
   otr theme -key NAME=KEY,KEY   a keyboard shortcut of the app, such as next=j,↓ or markRead=m,Shift+m; NAME= turns it off,
                            and -key reset goes back to the app's own
   otr mcp                  the settings for an MCP client, such as Claude
@@ -583,6 +587,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	keptID := fs.Int64("kept", 0, "")
 	done := fs.Bool("done", false, "")
 	news := fs.String("news", "", "")
+	lastDays := fs.Int("days", 0, "")
+	skipRest := fs.Bool("skip-rest", false, "")
 	again := fs.Bool("again", false, "")
 	inLanguage := fs.String("in", "", "")
 	category := fs.String("category", "", "")
@@ -694,6 +700,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	fiveFirst := fs.String("five-first", "", "")
 	readAtEnd := fs.String("read-at-end", "", "")
 	newsOnce := fs.String("news-once", "", "")
+	welcomeBack := fs.String("welcome-back", "", "")
 	var keys []string
 	fs.Func("key", "", func(v string) error { keys = append(keys, v); return nil })
 	arrange := fs.Bool("arrange", false, "")
@@ -852,7 +859,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		fmt.Fprintf(out, "%s <%s>, on %s\n", st.Me.Name, st.Me.Email, c.URL)
 		return nil
 	case "theme":
-		return theme(ctx, c, words, *themeFile, *rm, map[string]string{"sidebarFolders": *folders, "fiveAtATime": *five, "suggestions": *suggest, "readAtEnd": *readAtEnd, "fiveFirst": *fiveFirst, "newsOnce": *newsOnce}, keys, *asJSON, out)
+		return theme(ctx, c, words, *themeFile, *rm, map[string]string{"sidebarFolders": *folders, "fiveAtATime": *five, "suggestions": *suggest, "readAtEnd": *readAtEnd, "fiveFirst": *fiveFirst, "newsOnce": *newsOnce, "welcomeBack": *welcomeBack}, keys, *asJSON, out)
 	case "sources":
 		path, body := "/api/v1/sources", any(nil)
 		if *arrange {
@@ -2615,9 +2622,15 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			}
 			return printToday(out, c.call(ctx, "PUT", "/api/v1/today", map[string]any{"picks": body}, nil), nil)
 		}
+		if *skipRest {
+			return skipTheRest(ctx, c, *asJSON, out)
+		}
 		method, path := "GET", "/api/v1/today?lang="+l
-		if *again {
+		if *again || *lastDays != 0 {
 			method, path = "POST", "/api/v1/today/again?lang="+l
+		}
+		if *lastDays != 0 {
+			path += "&days=" + strconv.Itoa(*lastDays)
 		}
 		if *asJSON {
 			return raw(method, path, nil)
@@ -3344,6 +3357,10 @@ type today struct {
 		Why string `json:"why"`
 	} `json:"upcoming"`
 	Waiting []article `json:"waiting"`
+	Away    *struct {
+		Days int `json:"days"`
+		Rest int `json:"rest"`
+	} `json:"away"`
 }
 
 func printToday(out io.Writer, err error, t *today) error {
@@ -3383,6 +3400,9 @@ func printToday(out io.Writer, err error, t *today) error {
 	}
 	by := map[string]string{"rules": "your signals", "ai": "the AI, by your prompt", "agent": "an agent, or you"}[t.By]
 	fmt.Fprintf(out, "\nChosen by %s. otr read ID to read one.\n", by)
+	if t.Away != nil {
+		fmt.Fprintf(out, "They are from the last %d days. The rest: %d articles, which otr today -skip-rest skips.\n", t.Away.Days, t.Away.Rest)
+	}
 	if len(t.Upcoming) > 0 {
 		fmt.Fprintln(out, "\nNext, if you refuse one (-less ID):")
 		for _, n := range t.Upcoming {
