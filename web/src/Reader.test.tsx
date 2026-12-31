@@ -877,7 +877,9 @@ describe('Reader', () => {
     await waitFor(() => expect(skip()).toBeNull())
     // Nothing of those days is left to choose from: five more goes on as on any other day.
     fireEvent.click(screen.getByRole('button', { name: en.nextFive }))
-    await waitFor(() => expect(screen.getByRole<HTMLButtonElement>('button', { name: en.nextFive }).disabled).toBe(false))
+    await waitFor(() =>
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: en.nextFive }).disabled).toBe(false),
+    )
     expect(calls.some((c) => c.url.startsWith('/api/v1/today/again'))).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: en.undo }))
     await waitFor(() => expect(skip()).toBeTruthy())
