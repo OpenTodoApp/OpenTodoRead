@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/feed"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/observe"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/social"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
@@ -139,7 +140,11 @@ func (f *Fetcher) archive(ctx context.Context, a *store.Archive) error {
 	if a.Way == byMap && src.Watch == "" {
 		read = f.mapped
 	}
-	asked, err := read(ctx, src, a)
+	var asked time.Duration
+	err = observe.Safely(func() (err error) {
+		asked, err = read(ctx, src, a)
+		return err
+	})
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}

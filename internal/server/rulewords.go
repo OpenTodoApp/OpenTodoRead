@@ -43,12 +43,17 @@ func (s *Server) rulesPass(ctx context.Context) (int, error) {
 		return 0, err
 	}
 	done := 0
+	var failed error
 	for i := range asking {
 		a := &asking[i]
 		for batch := range slices.Chunk(a.Items, aboutBatch) {
 			took, err := s.about(ctx, m, &a.Rule, batch)
 			if err != nil {
-				return done, err // the provider is down or the key is wrong: the articles wait for the next pass
+				if failed != nil || ctx.Err() != nil {
+					return done, err // the provider is down or the key is wrong: the articles wait for the next pass
+				}
+				failed = err // or it trips on something in these articles, which does not hold the others
+				continue
 			}
 			read := make([]int64, len(batch))
 			for i, it := range batch {
@@ -60,7 +65,7 @@ func (s *Server) rulesPass(ctx context.Context) (int, error) {
 			done += len(batch)
 		}
 	}
-	return done, nil
+	return done, failed
 }
 
 const aboutSystem = `You decide which articles of a feed reader a person's rule takes. The person describes, in their own words, what ` +

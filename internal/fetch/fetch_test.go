@@ -267,3 +267,21 @@ func TestRunDoesNotWaitForTheSlowestFeed(t *testing.T) {
 		t.Fatal("Run did not stop")
 	}
 }
+
+// A source Read trips on fails as one that does not answer: the others go on, the store can still be written, and it is
+// asked for again later, not at once.
+func TestAFaultInOneSource(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`<feed xmlns="http://www.w3.org/2005/Atom"><title>A</title><entry><id>1</id><title>Hi</title></entry></feed>`))
+	}))
+	defer srv.Close()
+	f, st, src, now := fixture(t, srv.URL)
+	f.Added = func() { panic("a fault") }
+	if err := f.One(t.Context(), *src); err == nil {
+		t.Fatal("no error")
+	}
+	src, err := st.Source(t.Context(), src.ID)
+	if err != nil || src.Failures != 1 || !src.NextFetch.After(now) || src.LastError == "" {
+		t.Fatalf("%+v %v", src, err)
+	}
+}

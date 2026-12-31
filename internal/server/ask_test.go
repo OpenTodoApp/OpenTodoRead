@@ -54,6 +54,7 @@ func TestAskMemory(t *testing.T) {
 	}
 
 	// A sentence finds by any longer word; the new articles about it that are not kept come along.
+	b.must(200, "GET", fmt.Sprint("/api/v1/items/", ids["Startup 5 raises funding round"]), nil) // opened, not kept
 	d = b.must(200, "POST", "/api/v1/memory/ask", map[string]any{"subject": "cosa so di funding?"})
 	if n := len(d["kept"].([]any)); n != 2 {
 		t.Fatalf("funding kept %d: %v", n, d["kept"])

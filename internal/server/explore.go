@@ -148,16 +148,24 @@ func (s *Server) unusual(ctx context.Context, subs []store.Subscription, shown m
 	if err != nil {
 		return nil, err
 	}
-	seldom := slices.DeleteFunc(slices.Clone(subs), func(sub store.Subscription) bool { return sub.Podcast || taste[sub.ID] > seldomOpened })
+	look := store.Query{Unread: true, Unopened: true, Now: now, Since: now.Add(-unusualDays * 24 * time.Hour), Limit: 5}
+	with, err := s.Store.SourcesOf(ctx, look) // asked at once: one by one, a few hundred sources take half a second
+	if err != nil {
+		return nil, err
+	}
+	seldom := slices.DeleteFunc(slices.Clone(subs), func(sub store.Subscription) bool {
+		return sub.Podcast || taste[sub.ID] > seldomOpened || !with[sub.ID]
+	})
 	draw := drawOf(now)
 	slices.SortFunc(seldom, func(a, b store.Subscription) int { return cmp.Compare(draw(a.ID), draw(b.ID)) })
 	for _, sub := range seldom {
-		list, err := s.listOnce(ctx, store.Query{SourceID: sub.ID, Unread: true, Unopened: true, Now: now, Limit: 5})
+		look.SourceID = sub.ID
+		list, err := s.listOnce(ctx, look)
 		if err != nil {
 			return nil, err
 		}
 		for i := range list {
-			if it := &list[i]; !onNewsOf(it, shown) && !it.HasAudio() && now.Sub(it.Published) < unusualDays*24*time.Hour {
+			if it := &list[i]; !onNewsOf(it, shown) && !it.HasAudio() {
 				return it, nil
 			}
 		}
@@ -210,7 +218,7 @@ var errPin = &failure{http.StatusBadRequest, "pin", "A pin has a kind (source, f
 // places are all that can be pinned, by kind and ref, in the order of the first pins.
 func (s *Server) places(ctx context.Context) ([]pin, error) {
 	var all []pin
-	watchers, err := s.Store.Watchers(ctx, s.Now())
+	watchers, err := s.Store.WatcherNames(ctx)
 	if err != nil {
 		return nil, err
 	}

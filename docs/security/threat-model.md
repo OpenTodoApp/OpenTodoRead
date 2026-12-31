@@ -341,6 +341,11 @@ A feed, a site, or whoever controls its DNS.
   Closed on the demo. Verified by `TestALoginIsForItsOwnSite`, `TestALoginNeverFollowsARedirectElsewhere`,
   `TestALoginIsNeverPrinted` (`internal/outbound/login_test.go`), `TestASourceWithANameAndPassword`,
   `TestTheNameAndPasswordStayInTheSecrets`, `TestSourceLoginsSignedOutAndOnTheDemo` (`internal/server/logins_test.go`).
+- **Defended, too:** stopping the server for everyone with one feed or page that Read's own code trips on. Each source, page and job
+  runs in `observe.Safely`, which makes a panic an error that names the place in Read and never the content; a transaction it
+  interrupts is rolled back. Verified by `TestSafely` (`internal/observe/safely_test.go`), `TestAFaultInOneSource`
+  (`internal/fetch/fetch_test.go`), `TestAFaultInATransaction` (`internal/store/store_test.go`). Not defended: running out of memory,
+  which the limits on sizes are for.
 - **With a proxy** (`OTR_PROXY`, off unless the owner sets it): the dialer sees only the proxy, so `internal/outbound/proxy.go`
   resolves the name of every request and redirect first, and refuses it when any address is private, or when it has none.
   Only the sources the owner chose, a new one or a page being kept that does not answer directly, and images that do not load directly go

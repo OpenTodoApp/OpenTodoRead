@@ -573,6 +573,10 @@ func (s *Server) servicePass(ctx context.Context, name string) (more bool, err e
 		}
 	}
 	until := time.Now().Add(servicesTurn)
+	// held is a thing the service failed on. Nothing goes past it until another does: then it is that thing, not the service,
+	// and it waits no longer.
+	var held *services.Thing
+	var heldBy error
 	for cursor := c.Cursor; ; {
 		if ctx.Err() != nil {
 			return false, ctx.Err()
@@ -582,14 +586,36 @@ func (s *Server) servicePass(ctx context.Context, name string) (more bool, err e
 		}
 		e, at, err := s.Store.ChangedKept(ctx, cursor, ch.What == "marked")
 		if errors.Is(err, store.ErrNotFound) {
+			if held != nil {
+				return false, s.serviceStopped(ctx, name, heldBy)
+			}
 			return false, s.Store.ServiceChecked(ctx, name, s.Now(), "")
 		} else if err != nil {
 			return false, err
 		}
-		if stop, err := s.sendThing(ctx, to, name, s.serviceThing(ctx, e, ch)); err != nil {
+		t := s.serviceThing(ctx, e, ch)
+		asked, stop, err := s.sendThing(ctx, to, name, t, false)
+		if err != nil {
 			return false, err
-		} else if stop != nil {
+		}
+		var failed *services.Failed
+		if held == nil && errors.As(stop, &failed) {
+			held, heldBy, cursor = &t, stop, at
+			continue
+		}
+		if stop == nil && asked && held != nil {
+			_, stop, err = s.sendThing(ctx, to, name, *held, true)
+			if err != nil {
+				return false, err
+			}
+			held = nil
+		}
+		if stop != nil {
 			return false, s.serviceStopped(ctx, name, stop)
+		}
+		if held != nil { // what was there already says nothing of the service
+			cursor = at
+			continue
 		}
 		if err := s.Store.ServiceSeen(ctx, name, at); err != nil {
 			return false, err
@@ -610,8 +636,9 @@ func (s *Server) serviceStopped(ctx context.Context, name string, err error) err
 }
 
 // sendThing sends one thing and notes where it went. stop is what is wrong with the whole service, so that the thing
-// waits; what is wrong with the thing alone is noted on it.
-func (s *Server) sendThing(ctx context.Context, to services.Service, name string, t services.Thing) (stop, err error) {
+// waits; what is wrong with the thing alone is noted on it, and with last also an error of the service's own. asked says
+// whether the service was asked at all.
+func (s *Server) sendThing(ctx context.Context, to services.Service, name string, t services.Thing, last bool) (asked bool, stop, err error) {
 	sum := t.Sum()
 	known, err := s.Store.ServiceThing(ctx, name, t.ID)
 	var was *services.Sent
@@ -619,17 +646,18 @@ func (s *Server) sendThing(ctx context.Context, to services.Service, name string
 	case errors.Is(err, store.ErrNotFound):
 		// Noted before it is sent: if the answer is lost, the next pass looks for it there instead of sending it twice.
 		if err := s.Store.SetServiceThing(ctx, name, t.ID, store.ServiceThing{}, s.Now()); err != nil {
-			return nil, err
+			return false, nil, err
 		}
 	case err != nil:
-		return nil, err
+		return false, nil, err
 	case known.Removed, known.Sum == sum:
-		return nil, nil
+		return false, nil, nil
 	default:
 		was = &services.Sent{Ref: known.Ref, Stamp: known.Stamp, Marks: known.Marks}
 	}
 	sent, err := to.Put(ctx, t, was)
 	var no *services.Refused
+	var failed *services.Failed
 	next := store.ServiceThing{Ref: sent.Ref, Stamp: sent.Stamp, Marks: sent.Marks, Sum: sum}
 	switch {
 	case err == nil:
@@ -641,10 +669,13 @@ func (s *Server) sendThing(ctx context.Context, to services.Service, name string
 		if next.Refused == "" {
 			next.Refused = "refused"
 		}
+	case last && errors.As(err, &failed):
+		next = known
+		next.Sum, next.Refused = sum, failed.Error()
 	default:
-		return err, nil
+		return true, err, nil
 	}
-	return nil, s.Store.SetServiceThing(ctx, name, t.ID, next, s.Now())
+	return true, nil, s.Store.SetServiceThing(ctx, name, t.ID, next, s.Now())
 }
 
 // serviceThing is a kept thing as it goes, with its text when the person chose so.

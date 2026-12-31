@@ -134,7 +134,8 @@ func (s *Store) ItemOf(ctx context.Context, sourceID, guid string) (id int64, er
 // KeepItems is how many items of one source are kept, besides those chosen (see chosen).
 const KeepItems = 500
 
-// AddItems stores the items of a fetch that are new, and updates those whose text changed. It returns how many were new.
+// AddItems stores the items of a fetch that are new, and updates those whose text changed. It returns how many were new. Of
+// two published at the same moment, as all without a date are, the last one given is the newer.
 func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, now time.Time) (added int, err error) {
 	err = s.inTx(ctx, func(tx *sql.Tx) error {
 		var last int64
@@ -152,6 +153,10 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 			err := tx.QueryRowContext(ctx, "SELECT id FROM items WHERE source_id = ? AND guid = ?", sourceID, it.GUID).Scan(&id)
 			switch {
 			case errors.Is(err, sql.ErrNoRows):
+				var left bool
+				if left, err = wasLeft(ctx, tx, sourceID, it.GUID); err != nil || left {
+					break
+				}
 				if id, err = insertItem(ctx, tx, sourceID, it, published, now); err == nil {
 					fresh = append(fresh, storedItem{id: id, NewItem: it})
 				}
@@ -214,14 +219,48 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 		// The oldest go, except what the person chose to keep. Saved pages were chosen one by one. Until the first page of
 		// an archive was read, what the feed still has beyond KeepItems goes as before: it would come back as new.
 		// #nosec G202 -- chosen is fixed SQL with a fixed column name; the values are parameters
-		_, err := tx.ExecContext(ctx, `DELETE FROM items WHERE source_id = ?1 AND source_id NOT IN (SELECT id FROM sources WHERE url = '`+SavedSourceURL+`') AND id NOT IN (
+		res, err := tx.ExecContext(ctx, `DELETE FROM items WHERE source_id = ?1 AND source_id NOT IN (SELECT id FROM sources WHERE url = '`+SavedSourceURL+`') AND id NOT IN (
 			SELECT id FROM items WHERE source_id = ?1 ORDER BY published DESC, id DESC
 			LIMIT iif(EXISTS (SELECT 1 FROM archives a WHERE a.source_id = ?1 AND a.pages > 0), ?3, ?2))
 			AND id NOT IN (SELECT item_id FROM queue)
 			AND NOT `+chosen("items.id"), sourceID, KeepItems, ArchiveItems)
-		return err
+		if err != nil {
+			return err
+		}
+		if gone, err := res.RowsAffected(); err != nil || gone == 0 {
+			return err
+		}
+		if err := leave(ctx, tx, sourceID, items); err != nil {
+			return err
+		}
+		ids := make([]int64, len(fresh))
+		for i := range fresh {
+			ids[i] = fresh[i].id
+		}
+		return tx.QueryRowContext(ctx, "SELECT count(*) FROM items WHERE id IN (SELECT value FROM json_each(?))", idList(ids)).Scan(&added)
 	})
 	return added, err
+}
+
+// An item that goes to make room, while its feed still has it, is noted among the addresses seen of its source
+// (page_links), or the next fetch would bring it back as new: a feed of 1,300 articles without dates gave hundreds
+// of articles already read as unread at every fetch.
+
+// leave notes those of items that are not stored.
+func leave(ctx context.Context, tx *sql.Tx, sourceID string, items []NewItem) error {
+	guids := make([]string, len(items))
+	for i := range items {
+		guids[i] = items[i].GUID
+	}
+	_, err := tx.ExecContext(ctx, `INSERT INTO page_links (source_id, url) SELECT ?1, value FROM json_each(?2)
+		WHERE NOT EXISTS (SELECT 1 FROM items WHERE source_id = ?1 AND guid = value) ON CONFLICT DO NOTHING`, sourceID, asJSON(guids))
+	return err
+}
+
+// wasLeft says whether leave noted the item a source calls guid.
+func wasLeft(ctx context.Context, tx *sql.Tx, sourceID, guid string) (left bool, err error) {
+	err = tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM page_links WHERE source_id = ? AND url = ?)", sourceID, guid).Scan(&left)
+	return left, err
 }
 
 // setTranscript keeps the address of an episode's transcript up to date. The first one may come days after the episode:
@@ -290,6 +329,8 @@ type Query struct {
 	Entity    int64     // only items about this entity
 	Search    string    // what to find in the title, author or text, as words.Parse reads it
 	Fetched   time.Time // only items fetched since then
+	// Since leaves out what was published before it.
+	Since time.Time
 	// The next five are for the other RSS apps (apps.go). Until lists only items fetched up to then; Followed leaves out
 	// what was kept from a source not followed any more; Read is what is not among the unread; Kept and NotKept what
 	// is in the memory and what is not.
@@ -486,15 +527,20 @@ func (q Query) where() (string, []any) {
 	if q.NotKept {
 		where = append(where, "NOT "+isKept)
 	}
+	if !q.Since.IsZero() {
+		where = append(where, "i.published >= ?")
+		args = append(args, q.Since.Unix())
+	}
 	if !q.Until.IsZero() {
 		where = append(where, "i.fetched_at <= ?")
 		args = append(args, q.Until.Unix())
 	}
 	if q.Later {
-		where = append(where, isLater)
+		// isLater, said so that SQLite begins with the few that were put off: it walked every article to find them.
+		where = append(where, "i.id IN (SELECT o.item_id FROM item_states o WHERE o.later_at > 0 AND o.read_at = 0)")
 	}
 	if q.Heard {
-		where = append(where, "coalesce(st.heard, 0) > 0 AND coalesce(st.read_at, 0) = 0")
+		where = append(where, "i.id IN (SELECT o.item_id FROM item_states o WHERE o.heard > 0 AND o.read_at = 0)")
 	}
 	if q.Episodes {
 		where = append(where, isAudio+" AND coalesce(st.heard, 0) = 0")
@@ -518,7 +564,7 @@ func (q Query) where() (string, []any) {
 	if q.Untouched || (!asked.Names() && q.Entity == 0) {
 		where = append(where, "NOT "+hidden)
 	}
-	found, foundArgs := itemSearch.where(asked, q.Now)
+	found, foundArgs := itemSearch.where(asked, q.Now, q.After)
 	where, args = append(where, found...), append(args, foundArgs...)
 	if !q.Fetched.IsZero() {
 		where = append(where, "i.fetched_at >= ? AND i.archive = 0")
@@ -564,9 +610,10 @@ func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
 func (s *Store) items(ctx context.Context, q Query) ([]Item, error) {
 	from, args := q.where()
 	key, keyArgs, way := q.key()
-	if q.Search != "" && q.SourceID == "" && key == "i.published" {
+	if q.Search != "" && q.SourceID == "" && q.After == 0 && key == "i.published" {
 		// A search walks the articles in the list's order and keeps those that match, which stops at the page. Left to
-		// itself SQLite looks up every match and sorts them: 0.2 s for a common word in a year of 200 sources.
+		// itself SQLite looks up every match and sorts them: 0.2 s for a common word in a year of 200 sources. What came
+		// after an article is few, and is looked up by its id.
 		from = strings.Replace(from, "FROM items i ", "FROM items i INDEXED BY items_published ", 1)
 	}
 	args = append(slices.Concat(keyArgs, args), q.Limit)
@@ -600,6 +647,20 @@ func (s *Store) CountItems(ctx context.Context, q Query) (int, error) {
 	var n int
 	err := s.rd.QueryRowContext(ctx, "SELECT count(*) "+from, args...).Scan(&n)
 	return n, err
+}
+
+// SourcesOf are the sources of what q lists.
+func (s *Store) SourcesOf(ctx context.Context, q Query) (map[string]bool, error) {
+	from, args := q.where()
+	all := map[string]bool{}
+	// #nosec G202 -- the filter of Query.where, whose values are parameters
+	err := s.each(ctx, func(scan func(...any) error) error {
+		var id string
+		err := scan(&id)
+		all[id] = true
+		return err
+	}, "SELECT DISTINCT i.source_id "+from, args...)
+	return all, err
 }
 
 // Arrived counts the articles published since then in the sources followed, read or not, and those sources; episodes

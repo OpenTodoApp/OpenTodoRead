@@ -70,19 +70,24 @@ func (s *Store) ListIDs(ctx context.Context, q Query, most int) ([]int64, error)
 	if err != nil {
 		return nil, err
 	}
-	folded := map[int64]bool{}
-	if q.Once {
-		if err := s.WithVersions(ctx, list); err != nil {
-			return nil, err
-		}
-		if folded, err = s.folded(ctx, q, list); err != nil {
-			return nil, err
-		}
-	}
 	ids := make([]int64, 0, min(len(list), most))
-	for i := range list {
-		if !folded[list[i].ID] && len(ids) < most {
-			ids = append(ids, list[i].ID)
+	for some := range slices.Chunk(list, max(1, most)) { // so many are often enough, of a list that may be all there is
+		folded := map[int64]bool{}
+		if q.Once {
+			if err := s.WithVersions(ctx, some); err != nil {
+				return nil, err
+			}
+			if folded, err = s.folded(ctx, q, some); err != nil {
+				return nil, err
+			}
+		}
+		for i := range some {
+			if !folded[some[i].ID] && len(ids) < most {
+				ids = append(ids, some[i].ID)
+			}
+		}
+		if len(ids) == most {
+			break
 		}
 	}
 	return ids, nil

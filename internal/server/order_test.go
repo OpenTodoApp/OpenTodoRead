@@ -17,12 +17,11 @@ func growingFeed(t *testing.T) (*httptest.Server, *atomic.Int32) {
 	n.Store(6)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		var items strings.Builder
-		for i := range int(n.Load()) {
+		for i := int(n.Load()) - 1; i >= 0; i-- { // the newest first, as feeds have it
 			fmt.Fprintf(&items, `<item><title>Startup %d raises funding round</title><guid>f%d</guid><description>Money for café número %d</description></item>`, i, i, i)
 		}
 		fmt.Fprintf(w, `<rss version="2.0"><channel><title>News</title>
-<item><title>Why SQLite is enough</title><guid>s1</guid><author>Ada</author><description>A single file and transactions you can trust.</description></item>
-%s</channel></rss>`, items.String())
+%s<item><title>Why SQLite is enough</title><guid>s1</guid><author>Ada</author><description>A single file and transactions you can trust.</description></item></channel></rss>`, items.String())
 	}))
 	t.Cleanup(srv.Close)
 	return srv, &n

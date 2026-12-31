@@ -5,6 +5,13 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Articles you already read no longer come back as new** from sources with more than 500 articles in their feed, or whose dates Read
+  could not read. Each check brought back what the one before had left out
+  ([#323](https://github.com/OpenTodoApp/OpenTodoRead/issues/323)). Dates such as `07.10.2026` are read now.
+- **One broken feed or page cannot stop your server any more.** If Read trips on one, that source says so, and the others go on.
+- **One article that Notion, your folder or your own address refuses no longer holds back the ones after it.**
+- **Faster with many sources.** On a server with 200 sources and 70,000 articles, watchers are counted about ten times faster, **Later**
+  opens in 7 thousandths of a second instead of 330, and the unread counts and Explore take less than half the time.
 - **Back after days away.** When you were away for more than three days, Today chooses its five from all of them, not only from the last
   three days: the news most of your sources wrote about, and what came from sources that seldom write. At the end of the page **Skip the rest**
   clears what else came in meanwhile, except what you put off, began or kept, and can be undone. Turn it off in Settings › Appearance.

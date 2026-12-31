@@ -152,8 +152,9 @@ func memoryFilter(f *words.Filter, now time.Time) (string, []any) {
 	return "0", nil
 }
 
-// where is the conditions that every term of q makes at now, with their arguments.
-func (in searched) where(q words.Query, now time.Time) (where []string, args []any) {
+// where is the conditions that every term of q makes at now, with their arguments. after, when it is not 0, says that
+// only ids above it are asked for: the words are then looked up among those alone.
+func (in searched) where(q words.Query, now time.Time, after int64) (where []string, args []any) {
 	var wanted, unwanted []string
 	for _, t := range q {
 		if t.Filter != nil {
@@ -193,12 +194,19 @@ func (in searched) where(q words.Query, now time.Time) (where []string, args []a
 			wanted = append(wanted, m)
 		}
 	}
-	match := "(SELECT rowid FROM " + in.index + " WHERE " + in.index + " MATCH ?)"
+	match := func(how, text string) {
+		cond := in.id + how + "(SELECT rowid FROM " + in.index + " WHERE " + in.index + " MATCH ?"
+		args = append(args, text)
+		if after != 0 {
+			cond, args = cond+" AND rowid > ?", append(args, after)
+		}
+		where = append(where, cond+")")
+	}
 	if len(wanted) > 0 {
-		where, args = append(where, in.id+" IN "+match), append(args, strings.Join(wanted, " AND "))
+		match(" IN ", strings.Join(wanted, " AND "))
 	}
 	if len(unwanted) > 0 {
-		where, args = append(where, in.id+" NOT IN "+match), append(args, strings.Join(unwanted, " OR "))
+		match(" NOT IN ", strings.Join(unwanted, " OR "))
 	}
 	return where, args
 }

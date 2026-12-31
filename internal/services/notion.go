@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -430,5 +429,5 @@ func (n *Notion) do(ctx context.Context, method, path string, in, out any) error
 	case http.StatusBadRequest, http.StatusRequestEntityTooLarge:
 		return &Refused{clip(strings.Join(strings.Fields(said.Message), " "), 200)}
 	}
-	return fmt.Errorf("Notion answered %d %s", a.Status, clip(said.Code, 60))
+	return &Failed{a.Status}
 }

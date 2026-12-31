@@ -35,7 +35,7 @@ const hidden = `(EXISTS (SELECT 1 FROM muted h WHERE h.item_id = i.id)
 
 // toMute is the condition, with its arguments, that item i of itemJoins is unread and on the subject.
 func toMute(typed string, now time.Time) (string, []any) {
-	conds, args := itemSearch.where(words.Parse(typed), now)
+	conds, args := itemSearch.where(words.Parse(typed), now, 0)
 	return "coalesce(st.read_at, 0) = 0 AND " + strings.Join(conds, " AND "), args
 }
 

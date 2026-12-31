@@ -81,6 +81,6 @@ func (h *Hook) send(ctx context.Context, kind, id string, data any) error {
 	case s == http.StatusBadRequest, s == http.StatusRequestEntityTooLarge, s == http.StatusUnprocessableEntity:
 		return &Refused{fmt.Sprintf("answered %d", s)}
 	default:
-		return fmt.Errorf("answered %d", s)
+		return &Failed{s}
 	}
 }

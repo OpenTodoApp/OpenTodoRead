@@ -154,6 +154,9 @@ func TestAtomTextBaseAndZones(t *testing.T) {
 		"Mon, 21 Dec 2026 10:00:00 PDT": "2026-12-21T17:00:00Z",
 		"Mon, 21 Dec 2026 10:00:00 GMT": "2026-12-21T10:00:00Z",
 		"Mon, 21 Dec 2026 10:00:00 CET": "2026-12-21T09:00:00Z",
+		// A feed built from a page's own words (issue 323).
+		`<span class="date-display-single">07.10.2026</span>`: "2026-10-07T00:00:00Z",
+		"7.10.2026 - 18:30": "2026-10-07T18:30:00Z",
 	} {
 		if got := ParseTime(in).Format(time.RFC3339); got != want {
 			t.Errorf("%s: %s, want %s", in, got, want)

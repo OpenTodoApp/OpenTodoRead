@@ -336,3 +336,50 @@ func TestServicesOnTheDemo(t *testing.T) {
 		b.must(403, c[0], "/api/v1/services/"+c[1], map[string]any{})
 	}
 }
+
+// One thing the service trips on is named and passed over; a service that is down holds everything (OpenSpec: services, "What
+// is kept arrives by itself").
+func TestServicesOneThingDoesNotHoldTheOthers(t *testing.T) {
+	var got []string
+	down := false
+	hook := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		if down || strings.Contains(string(body), "Cursed") {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		var in struct{ Data struct{ Title string } }
+		_ = json.Unmarshal(body, &in)
+		got = append(got, in.Data.Title)
+	}))
+	t.Cleanup(hook.Close)
+	s := newServer(t, "http://localhost:8080", false)
+	b := signedUp(t, s)
+	b.must(200, "PUT", "/api/v1/services/hook", map[string]any{"address": hook.URL})
+	got = nil
+	keepOne(t, s, b, "Cursed", "It breaks the flow of the person")
+	pass(t, s, "hook")
+	if v := serviceNow(b, "hook"); v["waiting"].(float64) != 1 || v["why"] != "unreachable" {
+		t.Fatalf("alone, it may be the service: %v", v)
+	}
+	down = true
+	keepOne(t, s, b, "First", "Good words")
+	pass(t, s, "hook")
+	if v := serviceNow(b, "hook"); v["waiting"].(float64) != 2 || len(v["refused"].([]any)) != 0 {
+		t.Fatalf("down: %v", v)
+	}
+	down = false
+	keepOne(t, s, b, "Second", "More good words")
+	pass(t, s, "hook")
+	v := serviceNow(b, "hook")
+	if fmt.Sprint(got) != "[First Second]" || v["waiting"].(float64) != 0 || v["why"] != nil {
+		t.Fatalf("got %v, then %v", got, v)
+	}
+	if refused := v["refused"].([]any); len(refused) != 1 || refused[0].(map[string]any)["title"] != "Cursed" || refused[0].(map[string]any)["why"] != "answered 500" {
+		t.Fatalf("refused: %v", refused)
+	}
+	pass(t, s, "hook")
+	if len(got) != 2 {
+		t.Fatalf("sent twice: %v", got)
+	}
+}

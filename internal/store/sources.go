@@ -365,16 +365,15 @@ func (s *Store) subscriptions(ctx context.Context, now time.Time, listed string)
 	}
 	var chosen, since int64
 	// #nosec G202 -- fixed conditions of this package; values are parameters
-	rows, err := s.rd.QueryContext(ctx, "SELECT "+sourceColumns+`, sub.title, sub.folder, sub.every, sub.pages, sub.created_at,
-		(SELECT count(*) FROM items i LEFT JOIN item_states st ON st.item_id = i.id
-		 WHERE i.source_id = s.id AND `+listed+`),
-		(SELECT count(*) FROM items i LEFT JOIN item_states st ON st.item_id = i.id
-		 WHERE i.source_id = s.id AND `+isAudio+` AND `+listed+`),
+	rows, err := s.rd.QueryContext(ctx, `WITH counts AS MATERIALIZED (SELECT i.source_id, count(*) AS listed, sum(`+isAudio+`) AS episodes
+		FROM items i LEFT JOIN item_states st ON st.item_id = i.id WHERE `+listed+` GROUP BY i.source_id)
+		SELECT `+sourceColumns+`, sub.title, sub.folder, sub.every, sub.pages, sub.created_at,
+		coalesce(c.listed, 0), coalesce(c.episodes, 0),
 		coalesce((SELECT avg(audio) >= 0.5 FROM (SELECT `+isAudio+` AS audio FROM items i
 		 WHERE i.source_id = s.id ORDER BY i.published DESC LIMIT 10)), 0), s.picture, s.about, sub.shows, sub.notify,
 		coalesce((SELECT substr(w.text, 1, 300) FROM watched_pages w WHERE w.source_id = s.id), '')
 		FROM subscriptions sub JOIN sources s ON s.id = sub.source_id LEFT JOIN folder_ways w ON w.folder = sub.folder
-		ORDER BY `+arranged, now.Unix(), now.Unix())
+		LEFT JOIN counts c ON c.source_id = s.id ORDER BY `+arranged, now.Unix())
 	if err != nil {
 		return nil, err
 	}

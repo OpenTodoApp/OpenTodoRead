@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
 
 // pageOf is a site with one article at /a, published some days ago (none: it does not say), and how often it was read.
@@ -222,5 +223,32 @@ func TestWatchingTheWebIsBounded(t *testing.T) {
 	v := &browser{t: t, s: demo}
 	if w, _ := v.call("POST", "/api/v1/watchers", map[string]any{"words": "heron", "web": true}); w.Code < 400 {
 		t.Errorf("the demo watches the web: %d", w.Code)
+	}
+}
+
+// An article older than all the source of the web has room for is passed over, and does not stop the search.
+func TestWatchingTheWebWithoutRoom(t *testing.T) {
+	now := time.Now()
+	s := newServer(t, "http://localhost:8080", false)
+	s.Now = func() time.Time { return now }
+	signedUp(t, s)
+	src, err := s.Store.WebSource(t.Context(), "From the web", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var full []store.NewItem
+	for i := range store.KeepItems {
+		full = append(full, store.NewItem{GUID: fmt.Sprintf("https://%d.example/a", i), URL: fmt.Sprintf("https://%d.example/a", i), Title: "New", Published: now.Add(-time.Hour)})
+	}
+	if _, err := s.Store.AddItems(t.Context(), src.ID, full, now); err != nil {
+		t.Fatal(err)
+	}
+	old := store.Page{URL: "https://old.example/a", Title: "Old", Text: "Old", Published: now.AddDate(0, 0, -10)}
+	if id, err := s.addFromWeb(t.Context(), old, "", now); id != 0 || err != nil {
+		t.Fatalf("no room: %d %v", id, err)
+	}
+	fresh := store.Page{URL: "https://fresh.example/a", Title: "Fresh", Text: "Fresh", Published: now}
+	if id, err := s.addFromWeb(t.Context(), fresh, "", now); id == 0 || err != nil {
+		t.Fatalf("room for a new one: %d %v", id, err)
 	}
 }

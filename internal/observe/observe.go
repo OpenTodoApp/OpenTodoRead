@@ -128,14 +128,14 @@ func (o *Observer) job(name string) *Job {
 // Run does one run of a background job and records how it went. A run ended by ctx did not fail.
 func (o *Observer) Run(ctx context.Context, name string, do func(context.Context) error) error {
 	if o == nil {
-		return do(ctx)
+		return Safely(func() error { return do(ctx) })
 	}
 	start := o.now()
 	o.mu.Lock()
 	o.job(name).Running = true
 	o.mu.Unlock()
 	spanned, span := o.Tracer.Start(ctx, "job "+name, Internal)
-	err := do(spanned)
+	err := Safely(func() error { return do(spanned) })
 	took := o.now().Sub(start)
 	stopped := err != nil && ctx.Err() != nil
 	if !stopped {
