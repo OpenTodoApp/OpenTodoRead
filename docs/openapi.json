@@ -697,6 +697,9 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "welcomeBack": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -711,7 +714,8 @@
                     "readAtEnd",
                     "sidebarFolders",
                     "suggestions",
-                    "themes"
+                    "themes",
+                    "welcomeBack"
                   ],
                   "type": "object"
                 }
@@ -730,7 +734,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "The mode, the theme used for light and the one for dark, the person's own accent (`#rrggbb`, empty for the theme's), whether the sidebar lists the folders and sources with their unread counts (`sidebarFolders`), whether the lists to read stop every five articles (`fiveAtATime`) and the app proposes rules (`suggestions`), whether an article is read when its end is reached (`readAtEnd`), whether the app opens on the five of today or on every unread article by date (`fiveFirst`), whether a list shows news that several sources carry once (`newsOnce`), the keyboard shortcuts the person changed (`keys`), and every theme: those that come with OpenTodo (`builtin:…`) and the person's own (`user:…`, with their document).",
+        "summary": "The mode, the theme used for light and the one for dark, the person's own accent (`#rrggbb`, empty for the theme's), whether the sidebar lists the folders and sources with their unread counts (`sidebarFolders`), whether the lists to read stop every five articles (`fiveAtATime`) and the app proposes rules (`suggestions`), whether an article is read when its end is reached (`readAtEnd`), whether the app opens on the five of today or on every unread article by date (`fiveFirst`), whether a list shows news that several sources carry once (`newsOnce`), whether after days away the five are chosen from all of them (`welcomeBack`), the keyboard shortcuts the person changed (`keys`), and every theme: those that come with OpenTodo (`builtin:…`) and the person's own (`user:…`, with their document).",
         "tags": [
           "Appearance"
         ]
@@ -780,6 +784,9 @@
                     "type": "boolean"
                   },
                   "suggestions": {
+                    "type": "boolean"
+                  },
+                  "welcomeBack": {
                     "type": "boolean"
                   }
                 },
@@ -865,6 +872,9 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "welcomeBack": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -879,7 +889,8 @@
                     "readAtEnd",
                     "sidebarFolders",
                     "suggestions",
-                    "themes"
+                    "themes",
+                    "welcomeBack"
                   ],
                   "type": "object"
                 }
@@ -1097,6 +1108,9 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "welcomeBack": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -1112,7 +1126,8 @@
                     "readAtEnd",
                     "sidebarFolders",
                     "suggestions",
-                    "themes"
+                    "themes",
+                    "welcomeBack"
                   ],
                   "type": "object"
                 }
@@ -1291,6 +1306,9 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "welcomeBack": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -1305,7 +1323,8 @@
                     "readAtEnd",
                     "sidebarFolders",
                     "suggestions",
-                    "themes"
+                    "themes",
+                    "welcomeBack"
                   ],
                   "type": "object"
                 }
@@ -20528,6 +20547,31 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "away": {
+                      "properties": {
+                        "days": {
+                          "type": "integer"
+                        },
+                        "rest": {
+                          "type": "integer"
+                        },
+                        "since": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "days",
+                        "rest",
+                        "since",
+                        "until"
+                      ],
+                      "type": "object"
+                    },
                     "by": {
                       "type": "string"
                     },
@@ -20550,6 +20594,9 @@
                       "properties": {
                         "author": {
                           "type": "string"
+                        },
+                        "covered": {
+                          "type": "integer"
                         },
                         "id": {
                           "type": "integer"
@@ -20618,6 +20665,41 @@
                         "url": {
                           "type": "string"
                         },
+                        "versions": {
+                          "items": {
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "published": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "read": {
+                                "type": "boolean"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "sourceId": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "published",
+                              "read",
+                              "source",
+                              "sourceId",
+                              "title"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "why": {
                           "type": "string"
                         }
@@ -20625,7 +20707,6 @@
                       "required": [
                         "id",
                         "labels",
-                        "minutes",
                         "published",
                         "read",
                         "reason",
@@ -20823,6 +20904,9 @@
                           "author": {
                             "type": "string"
                           },
+                          "covered": {
+                            "type": "integer"
+                          },
                           "id": {
                             "type": "integer"
                           },
@@ -20890,6 +20974,41 @@
                           "url": {
                             "type": "string"
                           },
+                          "versions": {
+                            "items": {
+                              "properties": {
+                                "id": {
+                                  "type": "integer"
+                                },
+                                "published": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "read": {
+                                  "type": "boolean"
+                                },
+                                "source": {
+                                  "type": "string"
+                                },
+                                "sourceId": {
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "published",
+                                "read",
+                                "source",
+                                "sourceId",
+                                "title"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
                           "why": {
                             "type": "string"
                           }
@@ -20897,7 +21016,6 @@
                         "required": [
                           "id",
                           "labels",
-                          "minutes",
                           "published",
                           "read",
                           "reason",
@@ -21000,7 +21118,7 @@
             "description": "Unauthorized: `signed_out`, `token`"
           }
         },
-        "summary": "The person's five of today, each with why it was chosen and its signals, and the next best beyond them; chosen at the first call of the day. On a day with fewer than five, waiting is what they have under To read.",
+        "summary": "The person's five of today, each with why it was chosen and its signals, and the next best beyond them; chosen at the first call of the day. On a day with fewer than five, waiting is what they have under To read. After more than three days away the five are chosen from all that time, and `away` says since when and how many articles `skip-rest` would skip.",
         "tags": [
           "Your five"
         ]
@@ -21394,6 +21512,13 @@
         "parameters": [
           {
             "in": "query",
+            "name": "days",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
             "name": "lang",
             "schema": {
               "type": "string"
@@ -21406,6 +21531,31 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "away": {
+                      "properties": {
+                        "days": {
+                          "type": "integer"
+                        },
+                        "rest": {
+                          "type": "integer"
+                        },
+                        "since": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "days",
+                        "rest",
+                        "since",
+                        "until"
+                      ],
+                      "type": "object"
+                    },
                     "by": {
                       "type": "string"
                     },
@@ -21426,6 +21576,9 @@
                     },
                     "next": {
                       "properties": {
+                        "covered": {
+                          "type": "integer"
+                        },
                         "id": {
                           "type": "integer"
                         },
@@ -21456,7 +21609,7 @@
                                 "type": "string"
                               },
                               "weight": {
-                                "type": "integer"
+                                "type": "number"
                               }
                             },
                             "required": [
@@ -21490,6 +21643,41 @@
                         "url": {
                           "type": "string"
                         },
+                        "versions": {
+                          "items": {
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "published": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "read": {
+                                "type": "boolean"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "sourceId": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "published",
+                              "read",
+                              "source",
+                              "sourceId",
+                              "title"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "why": {
                           "type": "string"
                         }
@@ -21497,7 +21685,6 @@
                       "required": [
                         "id",
                         "labels",
-                        "minutes",
                         "published",
                         "read",
                         "reason",
@@ -21525,6 +21712,9 @@
                           "author": {
                             "type": "string"
                           },
+                          "covered": {
+                            "type": "integer"
+                          },
                           "id": {
                             "type": "integer"
                           },
@@ -21555,7 +21745,7 @@
                                   "type": "string"
                                 },
                                 "weight": {
-                                  "type": "integer"
+                                  "type": "number"
                                 }
                               },
                               "required": [
@@ -21589,6 +21779,41 @@
                           "url": {
                             "type": "string"
                           },
+                          "versions": {
+                            "items": {
+                              "properties": {
+                                "id": {
+                                  "type": "integer"
+                                },
+                                "published": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "read": {
+                                  "type": "boolean"
+                                },
+                                "source": {
+                                  "type": "string"
+                                },
+                                "sourceId": {
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "published",
+                                "read",
+                                "source",
+                                "sourceId",
+                                "title"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
                           "why": {
                             "type": "string"
                           }
@@ -21596,7 +21821,6 @@
                         "required": [
                           "id",
                           "labels",
-                          "minutes",
                           "published",
                           "read",
                           "signals",
@@ -21618,6 +21842,9 @@
                           "author": {
                             "type": "string"
                           },
+                          "covered": {
+                            "type": "integer"
+                          },
                           "id": {
                             "type": "integer"
                           },
@@ -21648,7 +21875,7 @@
                                   "type": "string"
                                 },
                                 "weight": {
-                                  "type": "integer"
+                                  "type": "number"
                                 }
                               },
                               "required": [
@@ -21682,6 +21909,41 @@
                           "url": {
                             "type": "string"
                           },
+                          "versions": {
+                            "items": {
+                              "properties": {
+                                "id": {
+                                  "type": "integer"
+                                },
+                                "published": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "read": {
+                                  "type": "boolean"
+                                },
+                                "source": {
+                                  "type": "string"
+                                },
+                                "sourceId": {
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "published",
+                                "read",
+                                "source",
+                                "sourceId",
+                                "title"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
                           "why": {
                             "type": "string"
                           }
@@ -21689,7 +21951,6 @@
                         "required": [
                           "id",
                           "labels",
-                          "minutes",
                           "published",
                           "read",
                           "reason",
@@ -21720,6 +21981,16 @@
             },
             "description": "OK"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `days`"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -21731,7 +22002,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "Chooses the five anew.",
+        "summary": "Chooses the five anew. With `days`, from 1 to 365, from what arrived in the last days; after days away, the next best of them.",
         "tags": [
           "Your five"
         ]
@@ -22916,6 +23187,60 @@
           }
         },
         "summary": "Weighs the signals from 0 (off) to 2 (twice).",
+        "tags": [
+          "Your five"
+        ]
+      }
+    },
+    "/api/v1/today/skip-rest": {
+      "post": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "postTodaySkipRest",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "changed": {
+                      "type": "integer"
+                    },
+                    "undo": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "changed",
+                    "undo"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict: `not_away`"
+          }
+        },
+        "summary": "Skips what arrived in the days away and nobody touched, but the five and what is on their news; its undo is for `/api/v1/items/bulk/undo`. 409 when there are no days away.",
         "tags": [
           "Your five"
         ]

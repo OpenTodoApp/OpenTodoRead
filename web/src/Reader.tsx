@@ -254,6 +254,8 @@ export function Reader({
   const [menu, setMenu] = useState(false)
   // Why these are the ones of today, once asked.
   const [asksWhy, setAsksWhy] = useState(false)
+  // The AI may take its time to choose five more.
+  const [moreComing, setMoreComing] = useState(false)
   // Adding a source: a site, the newsletters of the mailbox, or an address to look at at once (a shared page).
   const [saving, setSaving] = useState<Brought | null>(null)
   const [adding, setAdding] = useState<false | 'site' | 'mail' | { address: string }>(false)
@@ -273,6 +275,8 @@ export function Reader({
   const [commanding, setCommanding] = useState(false)
   const [aiReady, setAIReady] = useState(false)
   const listRef = useRef<HTMLUListElement>(null)
+  // The page of Today, which scrolls by itself on a computer.
+  const todayRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const pageRef = useRef<HTMLDivElement>(null)
 
@@ -983,13 +987,21 @@ export function Reader({
 
   async function nextFive() {
     try {
+      // After days away the next best of them, not the newest.
+      if (away) {
+        setMoreComing(true)
+        await list.chooseAgain()
+      }
       // None left after all: the counts are read again, and the page says that this was everything.
-      if (!(await list.nextFive())) return await followed.reload()
+      else if (!(await list.nextFive())) return await followed.reload()
     } catch {
       setProblem(words.offline)
       return
+    } finally {
+      setMoreComing(false)
     }
     listRef.current?.scrollTo?.({ top: 0 })
+    todayRef.current?.scrollTo?.({ top: 0 })
     window.scrollTo({ top: 0 })
   }
 
@@ -1178,6 +1190,26 @@ export function Reader({
     })
     return true
   }
+  /** Skips what else came in while the person was away, which can be taken back for a while. */
+  async function skipRest() {
+    // Today is a list too, whatever is over it.
+    const again = () => void Promise.all([list.reload(), followed.reload()])
+    try {
+      const { changed, undo } = await api.skipRest()
+      again()
+      feel('success')
+      list.setUndo({
+        text: words.many.skip(changed),
+        stay: 12_000,
+        run: () => {
+          list.setUndo(null)
+          if (undo) api.undoBulk(undo).then(again, (e) => setProblem(failed(e)))
+        },
+      })
+    } catch (e) {
+      setProblem(failed(e))
+    }
+  }
   /** What a card can decide where many can be chosen. */
   const choosing = (item: Item): Decide => ({
     ...deciding(item),
@@ -1281,6 +1313,8 @@ export function Reader({
   // The five of today, while the five in view are today's: shown as their own small edition.
   const fiveView = onToday && !!today && today.picks.length > 0 && batch.join() === today.picks.map((x) => x.id).join()
   // On a day that brought fewer than five, what waits under To read goes on after them.
+  // Back after days away: the five are of all of them.
+  const away = fiveView ? today.away : undefined
   const waiting = (onToday && (fiveView || items.length === 0) && today?.waiting) || nothing
   // Nothing to list, and nothing that says why: the empty list does.
   const empty =
@@ -1825,7 +1859,7 @@ export function Reader({
                     <Pause words={words} rest={count} enough onGo={() => stop(false)} onStop={() => stop(true)} />
                   )}
                   {todayPage ? (
-                    <div className="flex-1 overflow-y-auto">
+                    <div ref={todayRef} className="flex-1 overflow-y-auto">
                       <TodayPage
                         words={words}
                         lang={lang}
@@ -1833,6 +1867,7 @@ export function Reader({
                         picks={shown.filter((i) => !putOff(i) && !(i as Chosen).skipped)}
                         waiting={waiting}
                         halfway={halfway.find((i) => i.id !== inPlayer?.item.id && !waiting.includes(i))}
+                        away={away?.days}
                         more={rest > 0}
                         decide={deciding}
                         onOpen={(it) => void show(it)}
@@ -1842,6 +1877,8 @@ export function Reader({
                         onResume={resume}
                         onLetGo={letGo}
                         onMore={() => void nextFive()}
+                        busy={moreComing}
+                        onSkipRest={away?.rest ? () => void skipRest() : undefined}
                         onExplore={() => openPage('/explore')}
                         onWhy={fiveView ? () => setAsksWhy(true) : undefined}
                         onAdd={sources.length < 5 ? () => setAdding('site') : undefined}

@@ -34,6 +34,14 @@ L’articolo che hai lasciato a metà nelle ultime due settimane è una riga in 
 
 **Perché queste?**, in fondo, dice il motivo di ognuna e fra quanti articoli sono state scelte. Da lì puoi cambiare che cosa conta, o farle scegliere di nuovo.
 
+## Dopo giorni di assenza
+
+Se manchi per più di tre giorni, trovi cinque articoli scelti da tutti quei giorni. Contano di più le notizie di cui hanno scritto molte delle tue fonti, e l’unico articolo di una fonte che scrive di rado. **Altri 5** dà i migliori che restano degli stessi giorni.
+
+**Salta il resto**, in fondo alla pagina, salta tutto il resto arrivato mentre non c’eri. Rimangono i cinque e quello che hai messo da parte, cominciato, conservato o messo tu in una raccolta, e i tuoi podcast. **Annulla** li riporta; gli articoli saltati si possono sempre cercare.
+
+Il giorno dopo Oggi è come al solito. Per averla sempre così, spegni **Dopo giorni di assenza, cinque scelti da tutti** in **Impostazioni › Aspetto**.
+
 ## Correggerli
 
 **Di più così** e **Meno così** sono dietro i tre puntini di un articolo, insieme al perché è lì; sul telefono puoi anche tenere premuto l’articolo. «Meno così» lascia il posto al prossimo. Dopo qualche correzione Read può proporti una regola, o più o meno spazio a una fonte, e lo fa solo se dici di sì.
@@ -44,4 +52,4 @@ L’articolo che hai lasciato a metà nelle ultime due settimane è una riga in 
 
 ## Da altre parti
 
-`otr today`, l’API e un agente via MCP mostrano i cinque, li scelgono di nuovo e li correggono. `otr halfway` elenca quello che hai lasciato a metà, e `otr highlights` qualche tua sottolineatura.
+`otr today`, l’API e un agente via MCP mostrano i cinque, li scelgono di nuovo e li correggono. Dopo giorni di assenza `otr today -skip-rest` salta il resto, e `otr today -days 10` sceglie dagli ultimi dieci giorni. `otr halfway` elenca quello che hai lasciato a metà, e `otr highlights` qualche tua sottolineatura.

@@ -208,6 +208,7 @@ var ways = map[string]way{
 	"GET /api/v1/today":                  {mcp: "get_today", cli: "today"},
 	"PUT /api/v1/today":                  {mcp: "pick_today", cli: "today"},
 	"POST /api/v1/today/again":           {mcp: "today_candidates", cli: "today"},
+	"POST /api/v1/today/skip-rest":       {mcp: "skip_rest", cli: "today -skip-rest"},
 	"GET /api/v1/today/prompt":           {mcp: "get_pick_prompt", cli: "today"},
 	"PUT /api/v1/today/prompt":           {mcp: "set_pick_prompt", cli: "today"},
 	"POST /api/v1/today/prompt/try":      {mcp: "try_pick_prompt", cli: "today -try"},

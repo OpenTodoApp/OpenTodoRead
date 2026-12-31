@@ -367,6 +367,9 @@ func TestCLI(t *testing.T) {
 		t.Fatalf("today -again: %q %v", out, err)
 	}
 	patched = nil
+	if _, err := do("today", "-days", "10"); err != nil {
+		t.Fatalf("today -days: %v", err)
+	}
 	if out, err := do("today", "-prompt", "databases"); err != nil || !strings.Contains(out, "-again") || patched[0] != `PUT /api/v1/today/prompt {"prompt":"databases"}` {
 		t.Fatalf("today -prompt: %q %v %v", out, err, patched)
 	}

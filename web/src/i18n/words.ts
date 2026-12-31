@@ -703,6 +703,7 @@ export const en = {
   readAtEnd: 'Mark read at the end of an article',
   fiveFirst: 'Open on the five of today',
   fiveFirstLine: 'Off, Read opens on every unread article, by date.',
+  welcomeBackSetting: 'After days away, five from all of them',
   newsOnce: 'Show each piece of news once',
   suggestions: 'Suggest rules from what I skip',
   byDay: 'By day',
@@ -929,6 +930,10 @@ export const en = {
   chosenByAgent: 'Chosen by an agent',
   pickSettings: 'How they are chosen',
   // Today as a page that begins and ends (calm-reading)
+  /** Back after days away. */
+  welcomeBack: (name: string) => `Welcome back${name && `, ${name}`}`,
+  ofDaysAway: (days: number) => `What mattered in the last ${days} days.`,
+  skipRest: 'Skip the rest',
   greeting: (hour: number, name: string) =>
     `${hour < 5 || hour >= 18 ? 'Good evening' : hour < 12 ? 'Good morning' : 'Good afternoon'}${name && `, ${name}`}`,
   pickUp: 'Go on',
@@ -1049,8 +1054,8 @@ export const en = {
   yourPicks: (n: number) => (n === 5 ? 'Your five of today' : n === 1 ? 'Your article of today' : `Your ${n} of today`),
   minutesLeft: (n: number) => `${n} min left`,
   changeWhatCounts: 'Change what counts',
-  arrived: (articles: number, sources: number) =>
-    `Out of ${articles} ${articles === 1 ? 'article' : 'articles'} from ${sources} ${sources === 1 ? 'source' : 'sources'} in a day.`,
+  arrived: (articles: number, sources: number, days?: number) =>
+    `Out of ${articles} ${articles === 1 ? 'article' : 'articles'} from ${sources} ${sources === 1 ? 'source' : 'sources'} in ${days ? `${days} days` : 'a day'}.`,
   nothingArrived: 'Nothing new came in during the last day, so I looked further back.',
   whyAndActions: (title: string) => `Why and what to do: ${title}`,
   /** Why an article is here, in a word or two, on its card; the whole reason shows on hover or in its sheet. */
@@ -1059,6 +1064,7 @@ export const en = {
     echo: 'From memory',
     taste: 'Most read',
     rule: 'Your rule',
+    only: 'Seldom writes',
     recent: 'New',
     older: 'From before',
     source: 'You asked for more',
@@ -2616,6 +2622,7 @@ export const it: Words = {
   readAtEnd: 'Segna letto alla fine di un articolo',
   fiveFirst: 'Apri sui cinque di oggi',
   fiveFirstLine: 'Se è spento, Read si apre su tutti gli articoli non letti, per data.',
+  welcomeBackSetting: 'Dopo giorni di assenza, cinque scelti da tutti',
   newsOnce: 'Mostra ogni notizia una volta sola',
   suggestions: 'Proponi regole da ciò che salto',
   byDay: 'Di giorno',
@@ -2838,6 +2845,9 @@ export const it: Words = {
   chosenByAgent: 'Scelti da un agente',
   pickSettings: 'Come si scelgono',
   // Oggi: una pagina che inizia e finisce (calm-reading)
+  welcomeBack: (name: string) => `Rieccoti${name && `, ${name}`}`,
+  ofDaysAway: (days: number) => `Quello che contava negli ultimi ${days} giorni.`,
+  skipRest: 'Salta il resto',
   greeting: (hour: number, name: string) =>
     `${hour < 5 || hour >= 18 ? 'Buonasera' : hour < 13 ? 'Buongiorno' : 'Buon pomeriggio'}${name && `, ${name}`}`,
   pickUp: 'Riprendi',
@@ -2957,8 +2967,8 @@ export const it: Words = {
   yourPicks: (n: number) => (n === 1 ? 'Il tuo articolo di oggi' : `I tuoi ${n} di oggi`),
   minutesLeft: (n: number) => `ancora ${n} min`,
   changeWhatCounts: 'Cambia cosa conta',
-  arrived: (articles: number, sources: number) =>
-    `Fra ${articles} ${articles === 1 ? 'articolo' : 'articoli'} di ${sources} ${sources === 1 ? 'fonte' : 'fonti'} in un giorno.`,
+  arrived: (articles: number, sources: number, days?: number) =>
+    `Fra ${articles} ${articles === 1 ? 'articolo' : 'articoli'} di ${sources} ${sources === 1 ? 'fonte' : 'fonti'} in ${days ? `${days} giorni` : 'un giorno'}.`,
   nothingArrived: 'Nelle ultime 24 ore non è arrivato niente di nuovo, ho guardato più indietro.',
   whyAndActions: (title: string) => `Perché e cosa farne: ${title}`,
   short: {
@@ -2966,6 +2976,7 @@ export const it: Words = {
     echo: 'Dalla memoria',
     taste: 'Tra le più lette',
     rule: 'Tua regola',
+    only: 'Scrive di rado',
     recent: 'Recente',
     older: 'Di prima',
     source: 'Ne vuoi di più',

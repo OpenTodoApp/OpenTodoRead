@@ -92,11 +92,7 @@ func changeMany(ctx context.Context, c *client, words []string, f manyFlags, asJ
 		list = r.IDs
 	}
 	list = slices.DeleteFunc(list, func(id int64) bool { return slices.Contains(except, id) })
-	var r struct {
-		Changed int              `json:"changed"`
-		Kept    map[string]int64 `json:"kept,omitempty"`
-		Undo    string           `json:"undo,omitempty"`
-	}
+	var r changed
 	if f.preview {
 		if asJSON {
 			return json.NewEncoder(out).Encode(map[string]any{"ids": list})
@@ -110,6 +106,17 @@ func changeMany(ctx context.Context, c *client, words []string, f manyFlags, asJ
 			return err
 		}
 	}
+	return printChanged(out, r, asJSON)
+}
+
+// changed is what a change to many articles answers.
+type changed struct {
+	Changed int              `json:"changed"`
+	Kept    map[string]int64 `json:"kept,omitempty"`
+	Undo    string           `json:"undo,omitempty"`
+}
+
+func printChanged(out io.Writer, r changed, asJSON bool) error {
 	if asJSON {
 		return json.NewEncoder(out).Encode(r)
 	}
@@ -118,4 +125,13 @@ func changeMany(ctx context.Context, c *client, words []string, f manyFlags, asJ
 		fmt.Fprintf(out, "Take it back with: otr change undo %s\n", r.Undo)
 	}
 	return nil
+}
+
+// skipTheRest skips what is left of the days the person was away.
+func skipTheRest(ctx context.Context, c *client, asJSON bool, out io.Writer) error {
+	var r changed
+	if err := c.call(ctx, "POST", "/api/v1/today/skip-rest", nil, &r); err != nil {
+		return err
+	}
+	return printChanged(out, r, asJSON)
 }
