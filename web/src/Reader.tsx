@@ -987,8 +987,8 @@ export function Reader({
 
   async function nextFive() {
     try {
-      // After days away the next best of them, not the newest.
-      if (away) {
+      // After days away the next best of them, not the newest, while any are left.
+      if (away?.rest) {
         setMoreComing(true)
         await list.chooseAgain()
       }
