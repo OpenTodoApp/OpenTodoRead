@@ -2,7 +2,7 @@
 
 Spesso ricordi che cosa diceva un articolo, non le parole che usava. Read confronta i significati: «auto elettriche» trova un articolo sui veicoli a batteria, anche se è in un’altra lingua. Lo fa nella tua [memoria](memory.md), nelle domande alla AI e per gli articoli simili.
 
-La ricerca sopra una lista di articoli è più semplice: trova le parole che scrivi, nel titolo o nel testo.
+La ricerca degli articoli è più semplice: trova le parole che scrivi, nel titolo o nel testo. Ce n’è una sola, nella [libreria](library.md).
 
 ## Trovare proprio quello
 

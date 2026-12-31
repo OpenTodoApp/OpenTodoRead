@@ -27,6 +27,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | A blog or a series from its first article | `list_articles` with `source` and `order: "oldest"`; `set_list_order` when they want the app to list it so from now on, or to show only unread, all or read (`show`) |
 | The people they follow on Bluesky or Mastodon, as sources | `list_follows` with their account; show them, then `follow_follows` with those they name in `only`. `all` only after telling them how many they are |
 | Their folders and sources in another order, or a source moved to a folder | `arrange_sources`, with the ids from `list_sources`; no folders puts all by name again |
+| An article of some months ago | `list_months` for the months a list has articles of, then `list_articles` with `month: "2026-03"`, which begins there and goes back |
 | Podcast episodes they left half heard, and where | `list_articles` with `show: "listening"` (`position` and `duration` in seconds) |
 | New podcast episodes, which are in no list of articles | `list_articles` with `show: "episodes"`; all of them with `query: "kind:podcast"`, or a podcast's with its `source` |
 | What an article said before it was edited (it has `edited`) | `article_changes` |

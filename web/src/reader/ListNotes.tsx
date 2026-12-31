@@ -136,18 +136,16 @@ export function EmptyList({
 }) {
   const [title, body] = noSources
     ? [words.noSources, words.noSourcesBody]
-    : source?.watch && !place.q && !source.articles30
+    : source?.watch && !source.articles30
       ? [words.watching.nothing, words.watching.saysNow(source.says ?? '')]
       : place.watcher
         ? place.watcher.entityId || readFilters(words, place.watcher.words).words
           ? [words.watcherNothing, words.watcherNothingBody]
           : [words.viewNothing, words.viewNothingBody]
-        : place.q
-          ? [words.noResults, place.show === 'all' ? words.noResultsBody : words.noResultsElsewhere]
-          : place.show === 'unread'
-            ? [words.nothingUnread, words.nothingUnreadBody]
-            : [words.viewNothing, words.viewNothingBody]
-  const icon = noSources ? 'rss' : source?.watch ? 'bell' : place.watcher ? 'eye' : place.q ? 'search' : 'check'
+        : place.show === 'unread'
+          ? [words.nothingUnread, words.nothingUnreadBody]
+          : [words.viewNothing, words.viewNothingBody]
+  const icon = noSources ? 'rss' : source?.watch ? 'bell' : place.watcher ? 'eye' : 'check'
   // On a phone the empty list is centred under an icon in a circle, as OpenTodo's empty views (phone-look).
   return (
     <div className="flex flex-col items-start gap-2 px-6 py-10 max-lg:items-center max-lg:py-16 max-lg:text-center">

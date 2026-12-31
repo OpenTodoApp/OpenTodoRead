@@ -27,7 +27,7 @@ If you want every article on a row of its own, turn off **Show each piece of new
 
 ## Cards or rows
 
-Every list starts as rows. **Cards view**, behind the three dots at the top of a list, turns it into picture cards, as in Today and Explore, and back to rows. The choice is kept on this device and works on a phone too. The cards take one column where the list is narrow: on a phone, or beside an open article. A card does what a row does: press it to open the article, the buttons under its title decide, its three dots (or a held finger) show the reasons too, and a finger swipes it right for later and left to skip.
+Every list starts as rows, from the newest. **Date** goes to a month, on a phone from the three dots. On a computer **One line each** shows many at once. **Cards view**, behind the three dots at the top of a list, turns it into picture cards, as in Today and Explore, and back to rows. The choice is kept on this device and works on a phone too. The cards take one column where the list is narrow: on a phone, or beside an open article. A card does what a row does: press it to open the article, the buttons under its title decide, its three dots (or a held finger) show the reasons too, and a finger swipes it right for later and left to skip.
 
 ## Oldest first
 

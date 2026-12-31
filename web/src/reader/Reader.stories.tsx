@@ -26,6 +26,7 @@ import { FirstSource } from './FirstSource'
 import { ItemRow, type Decide } from './ItemRow'
 import { Piece } from './Piece'
 import { Keys } from './Keys'
+import { CompactRow } from './CompactRow'
 import { ListHeader } from './ListHeader'
 import { EmptyList, WebNote } from './ListNotes'
 import { MarkAllDialog } from './MarkAllDialog'
@@ -35,11 +36,12 @@ import { Pills } from './Pills'
 import { Sidebar as AppSidebar, SidebarEdge } from './Sidebar'
 import { AskPassage } from '../memory/AskPassage'
 import { SavePage } from './SavePage'
+import { SearchField } from './SearchField'
 import { SelectionBar } from './SelectionBar'
 import { ShareSheet } from './ShareSheet'
 import { TabBar } from './TabBar'
 import { TodayPage } from './TodayPage'
-import { cardsGrid } from './useCards'
+import { cardsGrid } from './useLook'
 import { WhyThese } from './WhyThese'
 import {
   api,
@@ -75,11 +77,8 @@ export const List: StoryObj = {
         words={words}
         title={words.tabToday}
         count={30}
-        typed=""
-        canAsk
-        asking={false}
-        onTyped={nothing}
-        onAsk={nothing}
+        lang="it"
+        onSearch={nothing}
         onMenu={nothing}
         onMarkAll={nothing}
       >
@@ -103,6 +102,49 @@ export const List: StoryObj = {
   ),
 }
 
+// A list on one line each, to look through many, from the month chosen; the second is open beside it.
+export const Compact: StoryObj = {
+  render: () => (
+    <section className="w-full max-w-[56rem]">
+      <ListHeader
+        help="deciding"
+        words={words}
+        title={words.everything}
+        count={0}
+        lang="it"
+        onSearch={nothing}
+        dates={{ of: { show: 'all' }, at: '2026-03', onPick: nothing }}
+        onMenu={nothing}
+        look={{ at: 'compact', run: nothing }}
+      >
+        {null}
+      </ListHeader>
+      <ul className="pb-4 lg:px-1">
+        {items.map((it, i) => (
+          <CompactRow
+            key={it.id}
+            item={it}
+            words={words}
+            lang="it"
+            active={i === 1}
+            now={NOW}
+            onOpen={nothing}
+            decide={{
+              selected: false,
+              collections: [],
+              onLater: nothing,
+              onSkip: nothing,
+              onRead: nothing,
+              onKeep: nothing,
+              onCollect: async () => true,
+            }}
+          />
+        ))}
+      </ul>
+    </section>
+  ),
+}
+
 // A list as cards, with the toggle at the top of the list ; the second is open beside it.
 export const Cards: StoryObj = {
   render: () => (
@@ -112,14 +154,11 @@ export const Cards: StoryObj = {
         words={words}
         title={words.tabToday}
         count={30}
-        typed=""
-        canAsk
-        asking={false}
-        onTyped={nothing}
-        onAsk={nothing}
+        lang="it"
+        onSearch={nothing}
         onMenu={nothing}
         onMarkAll={nothing}
-        cards={{ on: true, run: nothing }}
+        look={{ at: 'cards', run: nothing }}
       >
         <Pills place={{ show: 'unread' }} talked={talked} words={words} onPlace={nothing} />
       </ListHeader>
@@ -187,24 +226,19 @@ export const Filters: StoryObj = {
     const [typed, setTyped] = useState(`${words.filterGroups[0].options[1][0]} ${words.filterGroups[1].options[1][0]}`)
     return (
       <section className="w-full max-w-[640px] max-lg:bg-canvas">
-        <ListHeader
-          help="search"
-          words={words}
-          title={words.everything}
-          count={0}
-          typed={typed}
-          canAsk
-          asking={false}
-          onTyped={setTyped}
-          onAsk={nothing}
-          onMenu={nothing}
-          onWatch={nothing}
-          onMute={nothing}
-          onDone={nothing}
-          filtersOpen
-        >
-          {null}
-        </ListHeader>
+        <div className="flex flex-col gap-3 p-4">
+          <SearchField
+            words={words}
+            typed={typed}
+            canAsk
+            asking={false}
+            onTyped={setTyped}
+            onAsk={nothing}
+            onWatch={nothing}
+            onMute={nothing}
+            filtersOpen
+          />
+        </div>
       </section>
     )
   },
@@ -221,14 +255,10 @@ export const PhoneEverything: StoryObj = {
           words={words}
           title={words.everything}
           count={0}
-          typed=""
-          canAsk
-          asking={false}
-          onTyped={nothing}
-          onAsk={nothing}
+          lang="it"
+          onSearch={nothing}
           onMenu={nothing}
           order={{ oldest: true, onTurn: nothing }}
-          phone={{ search: false }}
         >
           <Pills place={{ show: 'all' }} talked={talked} words={words} onPlace={nothing} />
         </ListHeader>
@@ -261,11 +291,8 @@ export const Watcher: StoryObj = {
         words={words}
         title={watchers[0].name}
         count={0}
-        typed=""
-        canAsk={false}
-        asking={false}
-        onTyped={nothing}
-        onAsk={nothing}
+        lang="it"
+        onSearch={nothing}
         onMenu={nothing}
         order={{ oldest: false, onTurn: nothing }}
         onEdit={{ label: words.editWatcher, run: nothing }}
@@ -277,30 +304,6 @@ export const Watcher: StoryObj = {
           <ItemRow key={it.id} item={it} words={words} lang="it" active={false} now={NOW} onOpen={nothing} />
         ))}
       </ul>
-    </section>
-  ),
-}
-
-// A search becomes a watcher: "Osserva" keeps the words.
-export const Watch: StoryObj = {
-  render: () => (
-    <section className="w-full max-w-[400px]">
-      <ListHeader
-        help="deciding"
-        words={words}
-        title={words.everything}
-        count={0}
-        typed="sqlite-vec"
-        canAsk
-        asking={false}
-        onTyped={nothing}
-        onAsk={nothing}
-        onMenu={nothing}
-        onWatch={nothing}
-        onMute={nothing}
-      >
-        {null}
-      </ListHeader>
     </section>
   ),
 }
@@ -344,7 +347,7 @@ export const WatcherOnTheWeb: StoryObj = {
       <WebNote words={words} watcher={{ ...watchers[0], web: true, webProblem: 'engine_key' }} onEngine={nothing} />
       <EmptyList
         words={words}
-        place={{ show: 'all', q: 'go release' }}
+        place={{ show: 'all', watcher: watchers[0] }}
         noSources={false}
         onAdd={nothing}
         onImport={nothing}
@@ -440,18 +443,7 @@ export const FirstLook: StoryObj = {
 export const SourceAllRead: StoryObj = {
   render: () => (
     <div className="mx-auto max-w-xl bg-canvas">
-      <ListHeader
-        help="deciding"
-        words={words}
-        title="Quanta"
-        count={0}
-        typed=""
-        canAsk={false}
-        asking={false}
-        onTyped={nothing}
-        onAsk={nothing}
-        onMenu={nothing}
-      >
+      <ListHeader help="deciding" words={words} title="Quanta" count={0} lang="it" onSearch={nothing} onMenu={nothing}>
         <Pills place={{ show: 'unread', source: 's1' }} talked={[]} words={words} onPlace={nothing} />
       </ListHeader>
       <EmptyList
@@ -734,11 +726,8 @@ export const CollectedList: StoryObj = {
           words={words}
           title="Europa"
           count={0}
-          typed=""
-          canAsk
-          asking={false}
-          onTyped={nothing}
-          onAsk={nothing}
+          lang="it"
+          onSearch={nothing}
           onMenu={nothing}
           onKeep={nothing}
         >

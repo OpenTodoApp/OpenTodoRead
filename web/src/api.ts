@@ -961,7 +961,7 @@ export type GalaxyStar = {
 }
 
 /** What names a list of articles. */
-type Listed = {
+export type Listed = {
   show: Show
   source?: string
   folder?: string
@@ -969,8 +969,14 @@ type Listed = {
   entity?: Entity
   watcher?: Watcher
   q?: string
+  /** The month it begins with, as 2026-03, in the person's own time. */
+  month?: string
   order?: Order
 }
+/** A month a list has something of. */
+export type Month = { month: string; articles: number }
+
+const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
 function listed(p: Listed): URLSearchParams {
   const q = new URLSearchParams({ show: p.show })
@@ -983,6 +989,10 @@ function listed(p: Listed): URLSearchParams {
   // Without an order, the one remembered for the source or the folder.
   const order = p.order ?? (p.source || p.folder ? 'chosen' : undefined)
   if (order) q.set('order', order)
+  if (p.month) {
+    q.set('month', p.month)
+    q.set('timezone', timezone())
+  }
   return q
 }
 
@@ -1075,6 +1085,13 @@ export const api = {
     const q = listed(p)
     if (p.before) q.set('before', p.before)
     return call<{ items: Item[]; next?: string; order: Order; upTo: number }>('GET', `/api/v1/items?${q}`)
+  },
+  /** The months a list has articles of, the last first: by when they were touched, in the lists that go by it. */
+  months: (p: Listed) => {
+    const q = listed({ ...p, month: undefined, order: undefined })
+    q.delete('order')
+    q.set('timezone', timezone())
+    return call<{ months: Month[] }>('GET', `/api/v1/items/months?${q}`)
   },
   /** The ids of all there is in a list, also what is not on the screen: 5000 at most. */
   itemIds: (p: Listed) => call<{ ids: number[] }>('GET', `/api/v1/items/ids?${listed(p)}`),
@@ -1270,10 +1287,7 @@ export const api = {
   searchGalaxy: (q: string) => call<{ stars: number[] }>('GET', `/api/v1/galaxy/search?q=${encodeURIComponent(q)}`),
   markItems: (ids: number[], read: boolean) => call<{ marked: number }>('POST', '/api/v1/items/read', { ids, read }),
   stats: (period: StatsPeriod) =>
-    call<Stats>(
-      'GET',
-      `/api/v1/stats?period=${period}&timezone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`,
-    ),
+    call<Stats>('GET', `/api/v1/stats?period=${period}&timezone=${encodeURIComponent(timezone())}`),
   setPrices: (prices: Record<string, Price>) =>
     call<{ prices: Record<string, Price> }>('PUT', '/api/v1/stats/prices', { prices }),
   forget: (id: number) => call<void>('DELETE', `/api/v1/memory/${id}`),

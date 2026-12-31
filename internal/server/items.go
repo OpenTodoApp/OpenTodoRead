@@ -21,6 +21,7 @@ import (
 func (s *Server) itemRoutes() {
 	s.handle("GET /api/v1/items", signedIn, s.items)
 	s.handle("PUT /api/v1/items/order", signedIn, s.setListOrder)
+	s.handle("GET /api/v1/items/months", signedIn, s.months)
 	s.bulkRoutes()
 	s.handle("GET /api/v1/items/{id}", signedIn, s.item)
 	s.handle("PATCH /api/v1/items/{id}", signedIn, s.setItem)
@@ -297,6 +298,9 @@ func (s *Server) items(w http.ResponseWriter, r *http.Request, v *visitor) error
 	if err != nil {
 		return err
 	}
+	if err := fromMonth(r, &q); err != nil {
+		return err
+	}
 	upTo, err := s.Store.NewestItem(r.Context()) // before the list, so that nothing newer than it counts as seen
 	if err != nil {
 		return err
@@ -322,6 +326,47 @@ func (s *Server) items(w http.ResponseWriter, r *http.Request, v *visitor) error
 		body["next"] = strconv.FormatInt(last.Key, 10) + "." + strconv.FormatInt(last.ID, 10)
 	}
 	s.answer(w, http.StatusOK, body)
+	return nil
+}
+
+var errMonth = &failure{http.StatusBadRequest, "month", "A month is written 2026-03, for a list by date: a collection in its own order has none."}
+
+// fromMonth has the list begin with the month asked for, if any; the pages after the first have their cursor.
+func fromMonth(r *http.Request, q *store.Query) error {
+	month := r.URL.Query().Get("month")
+	if month == "" || q.Before != nil {
+		return nil
+	}
+	return startAt(q, month, r.URL.Query().Get("timezone"))
+}
+
+// startAt has q begin with a month of the person's calendar.
+func startAt(q *store.Query, month, timezone string) error {
+	zone, err := zoneOf(timezone)
+	if err != nil {
+		return err
+	}
+	if q.ByPlace || q.StartAt(month, zone) != nil {
+		return errMonth
+	}
+	return nil
+}
+
+// months answers with the months a list has articles of, which takes the filters of GET /api/v1/items.
+func (s *Server) months(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	q, err := s.listed(r, v)
+	if err != nil {
+		return err
+	}
+	zone, err := zoneOf(r.URL.Query().Get("timezone"))
+	if err != nil {
+		return err
+	}
+	months, err := s.Store.Months(r.Context(), q, zone)
+	if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, map[string]any{"months": months})
 	return nil
 }
 

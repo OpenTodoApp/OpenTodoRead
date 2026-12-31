@@ -16,6 +16,7 @@ import {
   type Category,
   type Chosen,
   type Item,
+  type Listed,
   type Person,
   type State,
   type Source,
@@ -24,7 +25,6 @@ import {
   type Watcher,
 } from './api'
 import type { Words } from './i18n/words'
-import { AnswerPanel } from './reader/AnswerPanel'
 import { ArticleView } from './reader/ArticleView'
 import { startDrag } from './reader/drag'
 import { Drawer } from './reader/Drawer'
@@ -85,9 +85,10 @@ import { pinOf, samePin, togglePin } from './reader/pins'
 import { useAppearance } from './theme/appearance'
 import { isEpisode } from './reader/episodes'
 import { useArticle } from './reader/useArticle'
-import { cardsGrid, useCards } from './reader/useCards'
+import { cardsGrid, useLook } from './reader/useLook'
+import { CompactRow } from './reader/CompactRow'
+import type { Narrow } from './reader/Narrow'
 import { useColumns, width } from './reader/useColumns'
-import { useAsk } from './reader/useAsk'
 import { useFollowed } from './reader/useFollowed'
 import { periodName } from './library/when'
 import { useList } from './reader/useList'
@@ -155,7 +156,7 @@ export function Reader({
   const player = usePlayer()
   const { plays, now: inPlayer } = useShown(player)
   const [columns, setColumns] = useColumns()
-  const [cards, setCards] = useCards()
+  const [look, turnLook] = useLook('list')
   const followed = useFollowed(onOut)
   const {
     sources,
@@ -200,19 +201,18 @@ export function Reader({
   })
   const { items, setItems, shown, paced, batch, today, peek, setPeek, setProblem } = list
   useTodayForApp(today, items)
-  const asker = useAsk(words, lang, setProblem)
   const [enough, stop] = useEnough()
   // A page shared to Read from the phone's share menu, until the person chooses what to do with it.
   const [shared, setShared] = useState<Shared | null>(() => sharedFrom(location.pathname, location.search))
   useEffect(() => {
     if (location.pathname === '/share') history.replaceState(null, '', '/')
   }, [])
-  const [typed, setTyped] = useState('')
   // A page in place of the list and the article: the library at /library, the sources at /sources, the statistics at
   // /statistics, the galaxy at /galaxy; or what is under the first page of the memory, at /memory.
   const {
     page: under,
     tab,
+    narrow,
     memory: remembered,
     podcast: podcastAt,
     go: setPage,
@@ -223,7 +223,6 @@ export function Reader({
   } = usePage((p) => {
     if (JSON.stringify(p) === JSON.stringify(place)) return
     setPlaceOnly(p)
-    setTyped(p.q ?? '')
   })
   usePlaceKept(place, !under && !remembered && !settings, open?.id)
   // An article opened from the library, Explore, the podcasts or the memory lies over the page, and Back gives it back as it was.
@@ -245,7 +244,7 @@ export function Reader({
     [sources],
   )
   const podcastShown = shows.find((s) => s.id === podcastAt)
-  const library = useLibrary(under === '/library' ? tab : undefined, words)
+  const library = useLibrary(under === '/library' ? tab : undefined, narrow, words)
   const libraryRef = useRef<HTMLInputElement>(null)
   // Keeping a web page by its address, from what is kept.
   const [keeping, setKeeping] = useState(false)
@@ -277,7 +276,7 @@ export function Reader({
   const listRef = useRef<HTMLUListElement>(null)
   // The page of Today, which scrolls by itself on a computer.
   const todayRef = useRef<HTMLDivElement>(null)
-  const searchRef = useRef<HTMLInputElement>(null)
+  const addressRef = useRef<HTMLInputElement>(null)
   const pageRef = useRef<HTMLDivElement>(null)
 
   // An article to open from the address: when the reader opens, or when a notification is touched while it is open. The
@@ -419,13 +418,13 @@ export function Reader({
     setMemory(to, instead)
   }
 
-  /** Opens a part of the library; what was searched in it is over. */
-  function openLibrary(to: Tab = 'recent') {
+  /** Opens a part of the library, narrowed or not; what was searched in it is over. */
+  function openLibrary(to: Tab = 'recent', by: Narrow = {}) {
     setMenu(false)
     setOpen(null)
     library.setTyped('')
     if (under === '/library' && tab === to) void library.reload()
-    setLibrary(to)
+    setLibrary(to, false, by)
     window.scrollTo({ top: 0 })
   }
 
@@ -440,7 +439,6 @@ export function Reader({
 
   /** The podcast a list would be of; its folder's, when it holds nothing else: the first page of the podcasts. */
   function podcastOf(p: Place): string | undefined {
-    if (p.q) return
     if (p.source) return shows.find((s) => s.id === p.source)?.id
     const inside = p.folder && sources.filter((s) => s.folder === p.folder)
     return inside && inside.length > 0 && inside.every((s) => s.podcast) ? '' : undefined
@@ -465,7 +463,6 @@ export function Reader({
     cameFrom.current = 0
     setOpen(null)
     setMenu(false)
-    if (!p.q) setTyped('')
   }
 
   /** Goes to a place named somewhere: a source or a folder shows what the person chose for it. */
@@ -497,16 +494,6 @@ export function Reader({
       },
     )
   }
-
-  // Searching looks in every article, read or not, a moment after the typing stops.
-  useEffect(() => {
-    const q = typed.trim()
-    if (q === (place.q ?? '')) return
-    const t = setTimeout(() => {
-      setPlaceOnly((p) => (q ? { ...p, show: 'all', q } : { ...p, show: 'unread', q: undefined }))
-    }, 250)
-    return () => clearTimeout(t)
-  }, [typed, place.q])
 
   // A watcher is born from a search: it keeps the words searched.
   async function watch(q: string) {
@@ -1051,7 +1038,7 @@ export function Reader({
     ? currentSource.unread
     : place.folder
       ? articlesIn(sources.filter((s) => s.folder === place.folder))
-      : plain(place) && !place.q
+      : plain(place)
         ? articlesIn(sources)
         : 0
   // Unread beyond those in view: what "the rest stays here" counts.
@@ -1062,19 +1049,17 @@ export function Reader({
   // Today is a page of its own, which ends by itself; the other lists to read stop when the person says so.
   const onToday = isToday(place) && !byDate
   const resting = paced && enough && items.length > 0 && !onToday
-  // A list by date says which day, or month, its rows are of; a search and a collection in its own order are not by date.
-  const byDay = !place.q && list.order !== 'own' && !onToday
+  // A list by date says which day, or month, its rows are of; a collection in its own order is not by date.
+  const byDay = list.order !== 'own' && !onToday
 
   // The list whose articles can be chosen, to decide on many at once: that of a place, or a part of the library.
-  const inLists = !memory && !page && !over && !laid && !(onToday && !typed)
-  const chooseIn: Place | { show: Exclude<Tab, 'kept'> } | { show: 'all'; q: string } | undefined = inLists
+  const inLists = !memory && !page && !over && !laid && !onToday
+  const chooseIn: Listed | undefined = inLists
     ? place
     : page === '/library' && !over
-      ? library.q
-        ? { show: 'all', q: library.q }
-        : tab !== 'kept'
-          ? { show: tab }
-          : undefined
+      ? library.q || tab !== 'kept'
+        ? library.of
+        : undefined
       : undefined
   const listed = inLists ? items : library.items
   const selection = useSelection(JSON.stringify(chooseIn ?? null))
@@ -1317,15 +1302,13 @@ export function Reader({
   const away = fiveView ? today.away : undefined
   const waiting = (onToday && (fiveView || items.length === 0) && today?.waiting) || nothing
   // Nothing to list, and nothing that says why: the empty list does.
-  const empty =
-    list.loaded && items.length === 0 && waiting.length === 0 && rest === 0 && !asker.answer && !asker.asking
+  const empty = list.loaded && items.length === 0 && waiting.length === 0 && rest === 0
   // Who follows nothing is asked for a first site, in place of the list to read.
   const first = empty && followed.known && sources.length === 0 && plain(place) && place.show === 'unread' && !open
   const canMarkAll =
     (place.show === 'unread' || (plain(place) && place.show === 'all')) &&
     !place.label &&
     !place.entity &&
-    !place.q &&
     items.length > 0 &&
     count > 0
 
@@ -1342,8 +1325,8 @@ export function Reader({
     const at = rowOf(shown, it.id)
     return shown.slice(at + 1).find(left) ?? shown.find(left) ?? items.find(left)
   }
-  // Today's own page, unless a search is being written or there is nothing at all to show.
-  const todayPage = onToday && (items.length > 0 || waiting.length > 0) && !typed && !asker.asking && !asker.answer
+  // Today's own page, unless there is nothing at all to show.
+  const todayPage = onToday && (items.length > 0 || waiting.length > 0)
   // From Today an article always has the whole window; from a list, unless the person wants the two side by side.
   const whole = columns.one || onToday || laid
   /** Searches the web for sites about a subject, in Explore. */
@@ -1423,7 +1406,7 @@ export function Reader({
       {paced && !resting && list.proposal && (
         <ProposalNote words={words} proposal={list.proposal} onAnswer={(p, yes) => void list.answerProposal(p, yes)} />
       )}
-      {suggestions[0] && !place.q && !(paced && !resting && list.proposal) && (
+      {suggestions[0] && !(paced && !resting && list.proposal) && (
         <SuggestionNote words={words} suggestion={suggestions[0]} onAdopt={(g) => void adopt(g)} onDecline={decline} />
       )}
     </>
@@ -1453,9 +1436,9 @@ export function Reader({
     window.scrollTo({ top: 0 })
   }
   // What is shown, as it would be pinned.
-  const lineUp = useQueueAll(items)
+  const lineUp = useQueueAll(under === '/library' ? library.items : items)
   const here: Place = podcastShown ? { show: 'all', source: podcastShown.id } : place
-  const pinHere = here.q ? undefined : pinOf(here)
+  const pinHere = pinOf(here)
   function pin(name: string) {
     if (!pinHere) return
     const was = followed.pins
@@ -1484,17 +1467,18 @@ export function Reader({
     window.scrollTo({ top: 0 })
   }
   /** Goes to the search of the library, with the keyboard on it (synchronously, so a phone opens it). */
-  function find() {
+  function find(by?: Narrow) {
     flushSync(() => {
-      if (page !== '/library') openLibrary()
+      if (page !== '/library') openLibrary('recent', by)
       setMenu(false)
     })
     window.scrollTo({ top: 0 })
     libraryRef.current?.focus()
   }
 
-  /** Goes to the search of the list shown, over an article that is in its place; from anywhere else, to the library's. */
-  function search() {
+  /** Goes to the search: of the podcasts on their pages, else of the library, which begins from the source, the folder or
+   * the collection shown when it is asked for there. */
+  function search(here = true) {
     if (page === '/podcasts' && !over) {
       flushSync(() => {
         if (podcastAt) openPodcast()
@@ -1502,11 +1486,9 @@ export function Reader({
       })
       return podcastsRef.current?.focus()
     }
-    if (laid || page || settings || onToday) return atOnce(find)
-    flushSync(() => {
-      if (open && whole) setOpen(null)
-    })
-    searchRef.current?.focus()
+    if (first) return addressRef.current?.focus()
+    const { source, folder, label } = place
+    atOnce(() => find(here && inLists ? { source, folder, label } : undefined))
   }
   /** What an episode does on the pages of the podcasts. */
   const episodes = { onOpen: (it: Item) => void show(it), onListen: listenTo, decide: deciding }
@@ -1528,7 +1510,7 @@ export function Reader({
       onPlace={visit}
       onArrange={arrange}
       onHome={goHome}
-      onSearch={search}
+      onSearch={() => search(false)}
       onSettings={(section) => {
         setMenu(false)
         go({ view: 'settings', section })
@@ -1589,6 +1571,13 @@ export function Reader({
                 lang={lang}
                 library={library}
                 tab={tab}
+                sources={sources}
+                collections={labels.map((l) => l.label)}
+                onNarrow={(by) => {
+                  setPeek(null)
+                  setLibrary(tab, true, by)
+                }}
+                onQueue={lineUp}
                 peek={peek}
                 canAsk={aiReady}
                 fieldRef={libraryRef}
@@ -1608,7 +1597,7 @@ export function Reader({
                 }
                 onTab={(to) => {
                   setPeek(null)
-                  setLibrary(to, true)
+                  setLibrary(to, true, narrow)
                 }}
                 onOpen={(it) => void ('labels' in it ? show(it) : openById(it.id))}
                 onOpenKept={(id) => void goKept(id)}
@@ -1747,7 +1736,7 @@ export function Reader({
           ) : first ? (
             <FirstSource
               words={words}
-              inputRef={searchRef}
+              inputRef={addressRef}
               onLook={(address) => setAdding({ address })}
               onSubject={demo ? undefined : findSites}
               onImport={() => go({ view: 'settings', section: 'sources' })}
@@ -1768,15 +1757,25 @@ export function Reader({
                       title={title}
                       count={place.show === 'unread' && !onToday ? count : 0}
                       of={paced && !resting && unreadShown > 0 && unreadShown < count ? unreadShown : undefined}
-                      searchRef={searchRef}
-                      typed={typed}
-                      canAsk={aiReady}
-                      asking={asker.asking}
-                      onTyped={setTyped}
-                      onAsk={() => aiReady && void asker.ask(typed.trim())}
+                      lang={lang}
+                      onSearch={() => search()}
+                      dates={
+                        byDay && (items.length > 0 || place.month)
+                          ? {
+                              of: place,
+                              at: place.month,
+                              onPick: (month) => {
+                                setPlaceOnly((p) => ({ ...p, month }))
+                                setPeek(null)
+                                listRef.current?.scrollTo?.({ top: 0 })
+                                window.scrollTo({ top: 0 })
+                              },
+                            }
+                          : undefined
+                      }
                       onMenu={() => setMenu(true)}
                       columns={onToday ? undefined : { ...room, away: !!open }}
-                      cards={{ on: cards, run: () => setCards(!cards) }}
+                      look={{ at: look, run: turnLook }}
                       order={
                         items.length > 0 && !onToday && place.show !== 'read'
                           ? { oldest: list.order === 'oldest', onTurn: () => void turn() }
@@ -1790,11 +1789,9 @@ export function Reader({
                             }
                           : undefined
                       }
-                      onQueue={place.label || place.q ? lineUp : undefined}
+                      onQueue={place.label ? lineUp : undefined}
                       onMarkAll={canMarkAll && !onToday ? () => setMarking(true) : undefined}
                       onSelect={selectIt}
-                      onWatch={place.watcher ? undefined : () => void watch(typed)}
-                      onMute={place.watcher ? undefined : () => setMuting(typed.trim())}
                       onEdit={
                         place.watcher
                           ? { label: words.editWatcher, run: () => setEditing({ watcher: watcherHere }) }
@@ -1814,31 +1811,11 @@ export function Reader({
                             }
                           : undefined
                       }
-                      help={
-                        place.q
-                          ? 'search'
-                          : place.watcher
-                            ? 'watchers'
-                            : place.label
-                              ? 'collections'
-                              : place.entity
-                                ? 'ai'
-                                : 'deciding'
-                      }
-                      phone={{ search: !!typed, pills: !onToday }}
-                      onDone={typed ? () => setTyped('') : undefined}
+                      help={place.watcher ? 'watchers' : place.label ? 'collections' : place.entity ? 'ai' : 'deciding'}
+                      phone={{ pills: !onToday }}
                     >
                       <Pills place={place} talked={talked} words={words} byDate={byDate} onPlace={showIn} />
                     </ListHeader>
-                  )}
-                  {(asker.asking || asker.answer) && (
-                    <AnswerPanel
-                      words={words}
-                      asking={asker.asking}
-                      answer={asker.answer}
-                      onOpen={(c) => void openById(c.id)}
-                      onClose={asker.close}
-                    />
                   )}
                   {!todayPage && notes}
                   {currentSource?.error && (
@@ -1893,12 +1870,12 @@ export function Reader({
                     <ul
                       ref={listRef}
                       className={
-                        cards
+                        look === 'cards'
                           ? `${cardsGrid} flex-1 overflow-y-auto ${whole ? 'lg:gap-x-12 lg:*:-mx-3' : ''} ${empty ? 'hidden' : ''}`
                           : `row-list flex-1 overflow-y-auto pb-4 lg:px-1 ${whole ? 'lg:*:-mx-3' : ''} max-lg:flex-none max-lg:px-2 ${empty ? 'hidden' : ''}`
                       }
                     >
-                      {(resting || (onToday && !typed) ? [] : shown).map((item, i, all) => {
+                      {(resting || onToday ? [] : shown).map((item, i, all) => {
                         const row = {
                           item,
                           words,
@@ -1918,8 +1895,10 @@ export function Reader({
                                 <h2>{over}</h2>
                               </li>
                             )}
-                            {cards ? (
+                            {look === 'cards' ? (
                               <Piece inList {...row} />
+                            ) : look === 'compact' ? (
+                              <CompactRow sourced={!place.source} {...row} />
                             ) : (
                               <ItemRow within={place.label} sourced={!place.source} {...row} />
                             )}
@@ -1949,7 +1928,7 @@ export function Reader({
                       onAdd={() => setAdding('site')}
                       onImport={() => go({ view: 'settings', section: 'sources' })}
                       onAll={
-                        (place.source || place.folder) && place.show === 'unread' && !place.q
+                        (place.source || place.folder) && place.show === 'unread'
                           ? () => setPlace({ ...place, show: 'read' })
                           : undefined
                       }
@@ -2045,7 +2024,7 @@ export function Reader({
         </Sheet>
       </div>
       {!open && !over && !selectionBar && (
-        <TabBar words={words} current={home} byDate={byDate} onTab={goHome} onAsk={find} />
+        <TabBar words={words} current={home} byDate={byDate} onTab={goHome} onAsk={() => find()} />
       )}
       {asksWhy && fiveView && today && (
         <WhyThese
@@ -2230,8 +2209,7 @@ export function Reader({
               setPlaceOnly((p) => ({ ...p }))
               void followed.reload()
             }
-            setPlaceOnly((p) => ({ ...p, show: 'unread', q: undefined }))
-            setTyped('')
+            refresh()
             if (inLibrary) library.setTyped('')
             void followed.reload()
             list.setUndo({

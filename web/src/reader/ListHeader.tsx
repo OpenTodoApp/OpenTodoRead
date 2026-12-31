@@ -1,26 +1,26 @@
 import { ListMenu, type ListAct } from './ListMenu'
 import { MenuButton } from './MenuButton'
-import type { ReactNode, RefObject } from 'react'
+import { useState, type ReactNode } from 'react'
 import { HelpLink } from '../help/HelpLink'
 import type { GuidePage } from '../help/pages'
 import type { Words } from '../i18n/words'
 import { useKeyOf } from '../keys/useKeys'
+import type { Listed } from '../api'
 import { Button, Icon } from '../ui'
-import { SearchField } from './SearchField'
+import { Dialog } from './Dialog'
+import { MonthFilter, MonthPick } from './Narrow'
+import type { Look } from './useLook'
 
-/** The top of the list: the logo that opens the sidebar on a phone, what is shown and how much is unread, the search that also asks the AI, and the
- * pills (children). */
+/** The top of the list: the logo that opens the sidebar on a phone, what is shown and how much is unread, the way to the
+ * one search, which begins from what is shown, the date to go to, and the pills (children). */
 export function ListHeader({
   words,
   title,
   count,
   of,
-  searchRef,
-  typed,
-  canAsk,
-  asking,
-  onTyped,
-  onAsk,
+  lang,
+  onSearch,
+  dates,
   onMenu,
   order,
   onAdd,
@@ -28,18 +28,14 @@ export function ListHeader({
   onQueue,
   onMarkAll,
   onSelect,
-  onWatch,
-  onMute,
   onEdit,
   columns,
   onKeep,
   onShare,
   pin,
-  cards,
-  filtersOpen = false,
+  look,
   help,
   phone = {},
-  onDone,
   children,
 }: {
   words: Words
@@ -47,12 +43,11 @@ export function ListHeader({
   count: number
   /** With a pace, how many of count are in view, when not all of them: "5 of 42". */
   of?: number
-  searchRef?: RefObject<HTMLInputElement | null>
-  typed: string
-  canAsk: boolean
-  asking: boolean
-  onTyped: (s: string) => void
-  onAsk: () => void
+  lang: string
+  /** Opens the search of the library, on what is shown. */
+  onSearch: () => void
+  /** The list, whose months can be gone to, and the one it begins with; absent where it is not by date. */
+  dates?: { of: Listed; at?: string; onPick: (month?: string) => void }
   onMenu: () => void
   /** Whether the oldest come first, and turning the list around; absent where the order is not the person's to choose. */
   order?: { oldest: boolean; onTurn: () => void }
@@ -66,10 +61,6 @@ export function ListHeader({
   onMarkAll?: () => void
   /** Choosing many articles, to decide on them at once; absent when there are none. */
   onSelect?: { on: boolean; run: () => void }
-  /** Keeps the words searched as a watcher; absent when there is nothing to keep. */
-  onWatch?: () => void
-  /** Mutes the words searched for a while; absent when there is nothing to mute. */
-  onMute?: () => void
   /** Edits what is shown (a watcher); absent when there is nothing to edit. */
   onEdit?: { label: string; run: () => void }
   /** On a computer: whether the list is alone, without the article's column, and changing it. The button is away while
@@ -81,22 +72,20 @@ export function ListHeader({
   onShare?: { on: boolean; run: () => void }
   /** Whether what is shown is in the sidebar, and changing it; absent for what cannot be. */
   pin?: { on: boolean; run: () => void }
-  /** Whether the list shows cards instead of rows, and changing it; absent where only rows fit. */
-  cards?: { on: boolean; run: () => void }
-  /** Whether the filters of the search are open at first. */
-  filtersOpen?: boolean
+  /** How the list shows its articles, and changing it. */
+  look?: { at: Look; run: (look: Look) => void }
   /** The page of the guide about what is shown. */
   help: GuidePage
   /** On a phone (below 1024 px) at most two rows come before the first article: the five bring their own title, the
-   * search shows once the tab bar's round button asks for it, and the pills stay away from Today. */
-  phone?: { title?: boolean; search?: boolean; pills?: boolean }
-  /** On a phone, "Cancel" beside the search ends it. */
-  onDone?: () => void
+   * search is the tab bar's round button, and the pills stay away from Today. */
+  phone?: { title?: boolean; pills?: boolean }
   children: ReactNode
 }) {
-  const { title: phoneTitle = true, search: phoneSearch = true, pills: phonePills = true } = phone
+  const { title: phoneTitle = true, pills: phonePills = true } = phone
+  const [dating, setDating] = useState(false)
+  const key = useKeyOf('search')
   const columnsKey = useKeyOf('columns')
-  const none = !phoneTitle && !phoneSearch && !phonePills
+  const none = !phoneTitle && !phonePills
   const acts: ListAct[] = [
     ...(onSelect
       ? [{ icon: 'square-check' as const, label: words.many.select, on: onSelect.on, narrow: true, run: onSelect.run }]
@@ -119,7 +108,26 @@ export function ListHeader({
     ...(order
       ? [{ icon: 'arrow-up-down' as const, label: words.oldestFirst, on: order.oldest, run: order.onTurn }]
       : []),
-    ...(cards ? [{ icon: 'layout-grid' as const, label: words.cardsView, on: cards.on, run: cards.run }] : []),
+    ...(dates
+      ? [{ icon: 'calendar' as const, label: words.narrow.goTo, narrow: true, run: () => setDating(true) }]
+      : []),
+    ...(look
+      ? [
+          {
+            icon: 'align-justify' as const,
+            label: words.compactView,
+            on: look.at === 'compact',
+            wide: true,
+            run: () => look.run('compact'),
+          },
+          {
+            icon: 'layout-grid' as const,
+            label: words.cardsView,
+            on: look.at === 'cards',
+            run: () => look.run('cards'),
+          },
+        ]
+      : []),
     ...(columns && !columns.away
       ? [
           {
@@ -164,20 +172,32 @@ export function ListHeader({
           <MenuButton words={words} onMenu={onMenu} />
         </span>
       </div>
-      <SearchField
-        words={words}
-        fieldRef={searchRef}
-        typed={typed}
-        canAsk={canAsk}
-        asking={asking}
-        onTyped={onTyped}
-        onAsk={onAsk}
-        onWatch={onWatch}
-        onMute={onMute}
-        onDone={onDone}
-        filtersOpen={filtersOpen}
-        className={phoneSearch ? '' : 'max-lg:hidden'}
-      />
+      {/* A phone has the round button of its tab bar for the search, and the date in the menu until one is chosen. */}
+      <div className={`flex items-center gap-1 ${dates?.at ? '' : 'max-lg:hidden'}`}>
+        <button
+          type="button"
+          aria-keyshortcuts={key}
+          onClick={onSearch}
+          className="flex h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-control bg-sunken px-3 text-start text-body text-muted hover:bg-hover max-lg:hidden"
+        >
+          <Icon name="search" className="shrink-0 text-faint" />
+          <span className="truncate">{words.narrow.searchIn(title)}</span>
+        </button>
+        {dates && <MonthFilter words={words} lang={lang} {...dates} oldest={order?.oldest} className="lg:ms-0" />}
+      </div>
+      {dates && dating && (
+        <Dialog title={words.narrow.goTo} words={words} onClose={() => setDating(false)} menu>
+          <MonthPick
+            words={words}
+            lang={lang}
+            {...dates}
+            onPick={(month) => {
+              setDating(false)
+              dates.onPick(month)
+            }}
+          />
+        </Dialog>
+      )}
       {/* The pills are for phones only: the sidebar holds the same places on a computer. */}
       {phonePills && children}
     </header>

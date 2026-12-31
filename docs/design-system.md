@@ -210,6 +210,13 @@ stays where it was, with an undo. The day is not said again under that day. Noth
 reading: an article is read at its end. The routes are gone (the maintainer no longer liked them): each became a
 collection with an order of its own, whose rows show their number.
 
+Among many (`find-among-many`, 2026-12-31, tried with 19,000 articles): the library is the only search of articles, and a list leads to it
+with what looks like its field, on the source, folder or collection it is of. Source, Collection and Date (`reader/Narrow.tsx`) are quiet
+words with a chevron beside the parts; one that is set is tinted, says to what, and has its cross. The months are a calendar of years with
+only those that have something, never a count. On a computer the library shows one line for each article (`reader/CompactRow.tsx`), with all
+its decisions; `useLook` keeps the look of the lists and of the library apart, on the device. A phone has no such line: there the decisions
+would not fit.
+
 Newsletters from the mail are "Chi ti scrive" (proposal A of `Proposals/mail`, chosen on 2026-12-21,
 `web/src/sources/Mail.tsx`, stories in `Sources/Newsletter`): a "Newsletter" tab beside "Un sito" in "Aggiungi una
 fonte"; first the mailbox (address, the server guessed from it, an app password, two promises), then the senders that

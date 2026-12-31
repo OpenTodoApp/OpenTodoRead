@@ -31,6 +31,10 @@ func TestCLI(t *testing.T) {
 			_, _ = io.WriteString(w, `{"me":{"name":"Ada","email":"a@example.com"}}`)
 		case r.URL.Path == "/api/v1/items" && r.URL.Query().Get("q") == "sqlite db" && r.URL.Query().Get("show") == "all":
 			_, _ = io.WriteString(w, `{"items":[{"id":7,"source":"News","title":"Why SQLite","read":false}]}`)
+		case r.URL.Path == "/api/v1/items/months" && r.URL.Query().Get("folder") == "Sea":
+			_, _ = io.WriteString(w, `{"months":[{"month":"2026-12","articles":4},{"month":"2026-03","articles":31}]}`)
+		case r.URL.Path == "/api/v1/items" && r.URL.Query().Get("month") == "2026-03":
+			_, _ = io.WriteString(w, `{"items":[{"id":31,"title":"The first ferry","source":"Quay"}]}`)
 		case r.URL.Path == "/api/v1/items/7" && r.Method == "GET":
 			_, _ = io.WriteString(w, `{"item":{"id":7,"source":"News","title":"Why SQLite","url":"https://x/7","published":"2026-12-20T10:00:00Z","place":11,"content":"<p>One file.</p><p>Two.</p>"}}`)
 		case r.URL.Path == "/api/v1/items/7/changes":
@@ -269,6 +273,12 @@ func TestCLI(t *testing.T) {
 	}
 	if strings.Join(patched, ";") != `/api/v1/items/7 {"read":false};/api/v1/items/8 {"read":false}` {
 		t.Fatalf("patched %v", patched)
+	}
+	if out, err := do("list", "-months", "-folder", "Sea"); err != nil || out != "2026-12  4\n2026-03  31\n" {
+		t.Fatalf("list -months: %q %v", out, err)
+	}
+	if out, err := do("list", "-month", "2026-03"); err != nil || !strings.Contains(out, "The first ferry") {
+		t.Fatalf("list -month: %q %v", out, err)
 	}
 	if out, err := do("listen", "-unread"); err != nil || !strings.Contains(out, "25 min") || !strings.Contains(out, "The new one") {
 		t.Fatalf("listen -unread: %q %v", out, err)

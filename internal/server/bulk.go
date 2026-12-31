@@ -65,6 +65,9 @@ func (s *Server) listIDs(w http.ResponseWriter, r *http.Request, v *visitor) err
 	if _, err := s.putInOrder(r.Context(), &q, r.URL.Query().Get("order")); err != nil {
 		return err
 	}
+	if err := fromMonth(r, &q); err != nil {
+		return err
+	}
 	ids, err := s.idsOf(r.Context(), q)
 	if err != nil {
 		return err

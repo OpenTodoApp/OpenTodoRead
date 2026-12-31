@@ -4,7 +4,7 @@ import { ItemRow } from '../reader/ItemRow'
 import { ListHeader } from '../reader/ListHeader'
 import { Piece } from '../reader/Piece'
 import { Pills } from '../reader/Pills'
-import { cardsGrid } from '../reader/useCards'
+import { cardsGrid } from '../reader/useLook'
 import { items, NOW, talked } from './api-fixtures'
 
 // Proposal for a list as cards (OpenSpec change reader-cards): the same list of a source as rows today and as the
@@ -23,15 +23,12 @@ function List({ cards = false }: { cards?: boolean }) {
         words={words}
         title="Il Post"
         count={shown.length}
-        typed=""
-        canAsk
-        asking={false}
-        onTyped={nothing}
-        onAsk={nothing}
+        lang="it"
+        onSearch={nothing}
         onMenu={nothing}
         onMarkAll={nothing}
         order={{ oldest: false, onTurn: nothing }}
-        cards={{ on: cards, run: nothing }}
+        look={{ at: cards ? 'cards' : 'rows', run: nothing }}
       >
         <Pills place={{ show: 'unread' }} talked={talked} words={words} onPlace={nothing} />
       </ListHeader>

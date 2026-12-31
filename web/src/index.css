@@ -857,6 +857,7 @@
       no-repeat;
   }
   /* The day over the rows of a list: no hairline touches it. */
+  .row-list > li.compact-row + li,
   .row-list > li.list-day,
   .row-list > li.list-day + li {
     padding-top: 0;

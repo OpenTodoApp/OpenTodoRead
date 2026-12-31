@@ -1,6 +1,6 @@
 import { MenuButton } from '../reader/MenuButton'
 import { useMemo, useState, type ReactNode, type RefObject } from 'react'
-import type { Item } from '../api'
+import type { Item, Source } from '../api'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { Dialog } from '../reader/Dialog'
@@ -8,6 +8,10 @@ import { AnswerPanel } from '../reader/AnswerPanel'
 import { isEpisode } from '../reader/episodes'
 import { tabs, type Tab } from '../reader/route'
 import { SelectButton } from '../reader/ListHeader'
+import { CompactRow } from '../reader/CompactRow'
+import { ListMenu } from '../reader/ListMenu'
+import { CollectionFilter, MonthFilter, SourceFilter, type Narrow } from '../reader/Narrow'
+import { useLook } from '../reader/useLook'
 import { SearchField } from '../reader/SearchField'
 import { useAsk } from '../reader/useAsk'
 import { useWide } from '../settings/route'
@@ -28,6 +32,10 @@ export function LibraryPage({
   lang,
   library: lib,
   tab,
+  sources,
+  collections,
+  onNarrow,
+  onQueue,
   now,
   peek,
   canAsk,
@@ -49,6 +57,12 @@ export function LibraryPage({
   lang: string
   library: Library
   tab: Tab
+  /** What it can be narrowed to. */
+  sources: Source[]
+  collections: string[]
+  onNarrow: (to: Narrow) => void
+  /** Lines up what a search found to be heard; absent where nothing can be. */
+  onQueue?: () => void
   now?: number
   /** What can be decided about an article. */
   decide: (item: Item) => Decide
@@ -81,19 +95,37 @@ export function LibraryPage({
   const [others, setOthers] = useState(false)
   const asker = useAsk(words, lang, setProblem)
   const typed = lib.typed.trim()
-  const row = (it: Item) => (
-    <LibraryRow
-      key={it.id}
-      item={it}
-      words={words}
-      lang={lang}
-      now={now}
-      selected={peek === it.id}
-      dated={!!typed || tab === 'new'}
-      onOpen={onOpen}
-      decide={decide(it)}
-    />
-  )
+  const [look, turnLook] = useLook('library')
+  const compact = look === 'compact'
+  const { narrow } = lib
+  const narrowed = Object.values(narrow).some(Boolean)
+  const row = (it: Item) =>
+    compact ? (
+      <CompactRow
+        key={it.id}
+        item={it}
+        words={words}
+        lang={lang}
+        now={now}
+        sourced={!narrow.source}
+        dated={!!typed}
+        onOpen={onOpen}
+        decide={{ ...decide(it), selected: peek === it.id }}
+      />
+    ) : (
+      <LibraryRow
+        key={it.id}
+        item={it}
+        words={words}
+        lang={lang}
+        now={now}
+        selected={peek === it.id}
+        dated={!!typed || tab === 'new'}
+        searched={!!typed}
+        onOpen={onOpen}
+        decide={decide(it)}
+      />
+    )
   const days = useMemo(() => {
     const by = (i: Item) => (tab === 'new' ? i.published : (i.touched ?? i.published))
     const groups: { name: string; items: Item[] }[] = []
@@ -105,6 +137,9 @@ export function LibraryPage({
     return groups
   }, [lib.items, tab, lang, now])
 
+  // On one line each, a row has room of its own around what stands in it.
+  const rows = compact ? '-mx-3' : ''
+  const unfiltered = <Nothing title={words.narrow.nothing}>{words.narrow.nothingBody}</Nothing>
   const articles = lib.items.filter((i) => !isEpisode(i))
   const episodes = lib.items.filter(isEpisode)
   const older = lib.hasMore && (
@@ -129,13 +164,26 @@ export function LibraryPage({
               <Icon name="plus" />
             </Button>
           )}
+          <ListMenu
+            words={words}
+            title={w.title}
+            acts={[
+              {
+                icon: 'align-justify',
+                label: words.compactView,
+                on: compact,
+                wide: true,
+                run: () => turnLook('compact'),
+              },
+              ...(typed && onQueue ? [{ icon: 'list-end' as const, label: words.allToQueue, run: onQueue }] : []),
+            ]}
+          />
           <MenuButton words={words} onMenu={onMenu} />
         </header>
         <div className="mt-5 flex flex-col gap-3">
           <SearchField
             words={words}
             name={w.find}
-            hint={w.find}
             fieldRef={fieldRef}
             typed={lib.typed}
             canAsk={canAsk}
@@ -147,46 +195,71 @@ export function LibraryPage({
             onAskMemory={() => onAskMemory(typed)}
           />
         </div>
-        {/* A search looks everywhere: the parts are back once it is over. */}
-        {!typed && (
-          <div
-            role="group"
-            aria-label={w.which}
-            className="-mx-5 mt-4 flex gap-1.5 scroll-px-5 overflow-x-auto px-5 py-0.5 [scrollbar-width:none]"
-          >
-            {tabs
-              .filter((t) => first.includes(t) || roomy)
-              .map((t) => (
+        <div className="mt-4 flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+          {/* A search looks everywhere: the parts are back once it is over. */}
+          {!typed && (
+            <div
+              role="group"
+              aria-label={w.which}
+              className="-mx-5 flex gap-1.5 scroll-px-5 overflow-x-auto px-5 py-0.5 [scrollbar-width:none] lg:mx-0 lg:px-0"
+            >
+              {tabs
+                .filter((t) => first.includes(t) || roomy)
+                .map((t) => (
+                  <button
+                    key={t}
+                    ref={tab === t ? inView : undefined}
+                    type="button"
+                    aria-pressed={tab === t}
+                    onClick={() => onTab(t)}
+                    className={`flex min-h-9 shrink-0 cursor-pointer items-center rounded-full px-3.5 text-body pointer-coarse:min-h-11 ${tab === t ? 'bg-accent text-on-accent' : 'bg-sunken text-default hover:bg-hover'}`}
+                  >
+                    {w.tabs[t]}
+                  </button>
+                ))}
+              {!roomy && (
                 <button
-                  key={t}
-                  ref={tab === t ? inView : undefined}
+                  ref={first.includes(tab) ? undefined : inView}
                   type="button"
-                  aria-pressed={tab === t}
-                  onClick={() => onTab(t)}
-                  className={`flex min-h-9 shrink-0 cursor-pointer items-center rounded-full px-3.5 text-body pointer-coarse:min-h-11 ${tab === t ? 'bg-accent text-on-accent' : 'bg-sunken text-default hover:bg-hover'}`}
+                  aria-haspopup="dialog"
+                  aria-label={first.includes(tab) ? words.more : `${w.tabs[tab]}. ${words.more}`}
+                  onClick={() => setOthers(true)}
+                  className={`flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full px-3 text-body ${first.includes(tab) ? 'bg-sunken text-muted' : 'bg-accent text-on-accent'}`}
                 >
-                  {w.tabs[t]}
+                  {!first.includes(tab) && w.tabs[tab]}
+                  <Icon
+                    name={first.includes(tab) ? 'ellipsis' : 'chevron-right'}
+                    size="sm"
+                    className={first.includes(tab) ? '' : 'rotate-90'}
+                  />
                 </button>
-              ))}
-            {!roomy && (
-              <button
-                ref={first.includes(tab) ? undefined : inView}
-                type="button"
-                aria-haspopup="dialog"
-                aria-label={first.includes(tab) ? words.more : `${w.tabs[tab]}. ${words.more}`}
-                onClick={() => setOthers(true)}
-                className={`flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full px-3 text-body ${first.includes(tab) ? 'bg-sunken text-muted' : 'bg-accent text-on-accent'}`}
-              >
-                {!first.includes(tab) && w.tabs[tab]}
-                <Icon
-                  name={first.includes(tab) ? 'ellipsis' : 'chevron-right'}
-                  size="sm"
-                  className={first.includes(tab) ? '' : 'rotate-90'}
-                />
-              </button>
-            )}
-          </div>
-        )}
+              )}
+            </div>
+          )}
+          {(typed || tab !== 'kept') && (
+            <div className="flex min-w-0 items-center gap-1 max-lg:-mx-5 max-lg:overflow-x-auto max-lg:px-5 max-lg:[scrollbar-width:none] max-lg:*:shrink-0 lg:ms-auto lg:flex-wrap">
+              <SourceFilter
+                words={words}
+                sources={sources}
+                at={narrow}
+                onPick={(to) => onNarrow({ ...narrow, ...to })}
+              />
+              <CollectionFilter
+                words={words}
+                collections={collections}
+                at={narrow.label}
+                onPick={(label) => onNarrow({ ...narrow, label })}
+              />
+              <MonthFilter
+                words={words}
+                lang={lang}
+                of={lib.of}
+                at={narrow.month}
+                onPick={(month) => onNarrow({ ...narrow, month })}
+              />
+            </div>
+          )}
+        </div>
         <Problem>{problem || lib.problem}</Problem>
         {(asker.asking || asker.answer) && (
           <div className="mt-6 -mx-2">
@@ -203,11 +276,11 @@ export function LibraryPage({
           <>
             {lib.q && lib.loaded && (
               <>
-                {articles.length > 0 && <ul className="mt-3">{articles.map(row)}</ul>}
+                {articles.length > 0 && <ul className={`mt-3 ${rows}`}>{articles.map(row)}</ul>}
                 {episodes.length > 0 && (
                   <section className="mt-8">
                     <h2 className="text-meta font-semibold text-muted">{words.podcasts}</h2>
-                    <ul className="mt-1">{episodes.map(row)}</ul>
+                    <ul className={`mt-1 ${rows}`}>{episodes.map(row)}</ul>
                   </section>
                 )}
                 {older}
@@ -229,7 +302,8 @@ export function LibraryPage({
                     </ul>
                   </section>
                 )}
-                {lib.items.length + lib.kept.length === 0 && <Nothing title={w.notFound}>{w.notFoundBody}</Nothing>}
+                {lib.items.length + lib.kept.length === 0 &&
+                  (narrowed ? unfiltered : <Nothing title={w.notFound}>{w.notFoundBody}</Nothing>)}
               </>
             )}
           </>
@@ -238,13 +312,15 @@ export function LibraryPage({
         ) : (
           <>
             {days.map((d) => (
-              <section key={d.name} className="mt-8 first-of-type:mt-6">
+              <section key={d.name} className={compact ? 'mt-6' : 'mt-8 first-of-type:mt-6'}>
                 <h2 className="text-meta font-semibold text-muted">{d.name}</h2>
-                <ul className="mt-1">{d.items.map(row)}</ul>
+                <ul className={`mt-1 ${rows}`}>{d.items.map(row)}</ul>
               </section>
             ))}
             {older}
-            {lib.loaded && lib.items.length === 0 && <Nothing title={w.nothing[tab][0]}>{w.nothing[tab][1]}</Nothing>}
+            {lib.loaded &&
+              lib.items.length === 0 &&
+              (narrowed ? unfiltered : <Nothing title={w.nothing[tab][0]}>{w.nothing[tab][1]}</Nothing>)}
           </>
         )}
         {choosing}

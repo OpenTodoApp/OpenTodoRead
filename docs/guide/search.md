@@ -2,7 +2,7 @@
 
 You often remember what an article said, not the words it used. Read compares meanings: “electric cars” finds an article on battery vehicles, also when it is in another language. It does so in your [memory](memory.md), in questions to the AI and for similar articles.
 
-The search above a list of articles is simpler: it finds the words you type, in the title or the text.
+The search for articles is simpler: it finds the words you type, in the title or the text. There is one, in the [library](library.md).
 
 ## Finding exactly that
 

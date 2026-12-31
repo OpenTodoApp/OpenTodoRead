@@ -2,7 +2,7 @@ import type { Entity, Item, Order, ListShow, Watcher } from '../api'
 import type { Words } from '../i18n/words'
 
 /** What the list shows: every source, a folder, one source, a label, who an article is about or what a watcher found;
- * unread, all or, of a source or a folder, read; and the words searched. */
+ * unread, all or, of a source or a folder, read; and the month it begins with. */
 export type Place = {
   show: ListShow
   source?: string
@@ -10,7 +10,7 @@ export type Place = {
   label?: string
   entity?: Entity
   watcher?: Watcher
-  q?: string
+  month?: string
   /** Its order, when the person turned it; a source and a folder remember theirs on the server. */
   order?: Order
 }
@@ -42,7 +42,7 @@ export function plain(p: Place): boolean {
 
 /** Whether the place is Today's: what is to read, the five first. It has an order of its own. */
 export function isToday(p: Place): boolean {
-  return plain(p) && p.show === 'unread' && !p.q
+  return plain(p) && p.show === 'unread' && !p.month
 }
 
 /** Whether an article is put off right now: until the person has time, or until a moment still to come. One whose time

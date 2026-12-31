@@ -11,7 +11,7 @@ import { once } from './versions'
 
 /** Whether a place is the plain list to read, shown five at a time. */
 export function isPaced(p: Place): boolean {
-  return p.show === 'unread' && !p.q && !p.watcher && !p.label && !p.entity
+  return p.show === 'unread' && !p.month && !p.watcher && !p.label && !p.entity
 }
 
 /** The list of a place: its articles, the five in view, the five of today first with what their corrections propose,

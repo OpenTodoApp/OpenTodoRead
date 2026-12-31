@@ -27,7 +27,7 @@ Se vuoi ogni articolo sulla sua riga, spegni **Mostra ogni notizia una volta sol
 
 ## Schede o righe
 
-Ogni lista parte come righe. **Vista a schede**, dietro i tre puntini in cima a una lista, la trasforma in schede con l’immagine, come in Oggi ed Esplora, e poi di nuovo in righe. La scelta resta su questo dispositivo e vale anche sul telefono. Le schede vanno su una sola colonna dove la lista è stretta: sul telefono, o accanto a un articolo aperto. Una scheda fa quello che fa una riga: premila per aprire l’articolo, i pulsanti sotto il titolo decidono, i suoi tre puntini (o un dito che la tiene premuta) mostrano anche i motivi, e con un dito la fai scorrere a destra per più tardi e a sinistra per saltarla.
+Ogni lista parte come righe, dal più recente. **Data** va a un mese, sul telefono dai tre puntini. Sul computer **Una riga ciascuno** ne mostra molti insieme. **Vista a schede**, dietro i tre puntini in cima a una lista, la trasforma in schede con l’immagine, come in Oggi ed Esplora, e poi di nuovo in righe. La scelta resta su questo dispositivo e vale anche sul telefono. Le schede vanno su una sola colonna dove la lista è stretta: sul telefono, o accanto a un articolo aperto. Una scheda fa quello che fa una riga: premila per aprire l’articolo, i pulsanti sotto il titolo decidono, i suoi tre puntini (o un dito che la tiene premuta) mostrano anche i motivi, e con un dito la fai scorrere a destra per più tardi e a sinistra per saltarla.
 
 ## Prima i più vecchi
 
