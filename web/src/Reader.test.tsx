@@ -1327,7 +1327,10 @@ describe('Reader', () => {
     expect(screen.getByText('2 new, 1 here already.')).toBeTruthy()
     const brought = () => calls.some((c) => c.method === 'POST' && c.url === '/api/v1/memory/import?uploads=part1')
     expect(brought()).toBe(false)
+    const asked = () => calls.filter((c) => c.url === '/api/v1/labels').length
+    const before = asked()
     fireEvent.click(screen.getByRole('button', { name: en.importDo }))
+    await waitFor(() => expect(asked()).toBeGreaterThan(before))
     expect(await screen.findByText(en.textsWaiting(2))).toBeTruthy()
     expect(brought()).toBe(true)
     expect(screen.queryByRole('dialog')).toBeNull()
