@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+## 0.13.0 - 2026-12-31
+
+- **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no
+  going back without one.** 0.12.0 does not open data that this version has opened. The backup is in `/data/backups` (without
+  Docker, `opentodoread backup`). To return, [restore it](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/backups.md#restoring-and-a-drill)
+  with 0.12.0. Backups made after the update do not open in 0.12.0.
 - **Find an article among thousands.** The library can be narrowed by source or folder, by collection and by date, also while you search, and
   every list by date can go to a month.
 - **One search.** The search of a list now opens the one of the library, which looks through every article, on that source, folder or
@@ -14,7 +20,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **One way to put things in order.** The categories of what you kept are now collections, with everything that was in them, so an article has one
   place to be filed whether you keep it or not. A collection shows its articles with all their actions, the pages and books you kept there, and
   what is in the collections inside it, such as Databases in Technology. What you take out of the memory stays in its collections. A feed you had
-  already shared stays as it was. The data moves one step on: 0.12.0 cannot open it afterwards.
+  already shared stays as it was.
 - *For scripts and agents:* `label` in `GET /api/v1/items` and `category` in `GET /api/v1/memory` speak of the same collections, with what is kept and
   what is below; `collections` on what is kept, and `pages=true` for what is no article; `otr memory -no-article`; `pages` in the tool `search_memory`.
 - *For scripts and agents:* `GET /api/v1/items/months`, `month` on `GET /api/v1/items` and `/items/ids`; `otr list -months` and `-month 2026-03`; the tool
