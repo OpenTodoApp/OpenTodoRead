@@ -50,6 +50,7 @@ type place struct {
 
 // placesOf are the places, in a collection, of what is kept of ids.
 func placesOf(ctx context.Context, tx *sql.Tx, ids []int64, label string) (all []place, err error) {
+	// #nosec G202 -- a fixed condition on a fixed column; the collection is a parameter
 	rows, err := tx.QueryContext(ctx, "SELECT id, category, placed_by FROM memory WHERE item_id > 0 AND item_id IN (SELECT value FROM json_each(?)) AND "+
 		within("category"), append([]any{idList(ids)}, withinArgs(label)...)...)
 	if err != nil {

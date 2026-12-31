@@ -111,6 +111,7 @@ func (s *Store) AddMute(ctx context.Context, typed string, until, now time.Time)
 		if err := hide(ctx, tx, id, typed, 0, math.MaxInt64, now); err != nil {
 			return err
 		}
+		// #nosec G202 -- a fixed condition, put together from fixed ones
 		res, err := tx.ExecContext(ctx, `DELETE FROM picks WHERE item_id IN (SELECT i.id FROM picks p JOIN items i ON i.id = p.item_id
 			LEFT JOIN item_states st ON st.item_id = i.id WHERE `+hidden+`)`)
 		if err != nil {
