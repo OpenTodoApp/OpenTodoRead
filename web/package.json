@@ -20,8 +20,8 @@
     "temml": "^0.14.1"
   },
   "devDependencies": {
-    "@storybook/addon-a11y": "^11.0.8",
-    "@storybook/react-vite": "^11.0.8",
+    "@storybook/addon-a11y": "^11.1.0",
+    "@storybook/react-vite": "^11.1.0",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.6",
