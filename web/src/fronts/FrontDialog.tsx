@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { api, Refusal, type EntityCount, type Front, type FrontTrial, type Source } from '../api'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
@@ -30,6 +30,11 @@ export function FrontDialog({
 }) {
   const w = words.fronts
   const about = useId()
+  const field = useRef<HTMLTextAreaElement>(null)
+  // A dialog that opens takes the focus to its first button; on a phone the keyboard would hide the rest.
+  useEffect(() => {
+    if (!globalThis.matchMedia?.('(pointer: coarse)').matches) field.current?.focus()
+  }, [])
   const [d, setD] = useState(draft)
   const [leaving, setLeaving] = useState(draft.except.length > 0)
   const [busy, setBusy] = useState(false)
@@ -71,7 +76,7 @@ export function FrontDialog({
               <textarea
                 id={about}
                 rows={2}
-                autoFocus
+                ref={field}
                 maxLength={500}
                 className="ui-input block field-sizing-content max-h-40 min-h-16 resize-none py-2"
                 placeholder={w.aboutExample}
@@ -276,16 +281,19 @@ function Places({
 function useTrial(d: Drafted) {
   const [trial, setTrial] = useState<FrontTrial>()
   const sig = drawn(d) ? JSON.stringify(drawsOf(d)) : ''
+  const first = useRef(true)
   useEffect(() => {
     if (!sig) return
     let live = true
+    const wait = first.current ? 0 : 300
+    first.current = false
     const t = setTimeout(
       () =>
         api.previewFront(JSON.parse(sig)).then(
           (got) => live && setTrial(got),
           () => live && setTrial(undefined),
         ),
-      300,
+      wait,
     )
     return () => {
       live = false
@@ -305,7 +313,7 @@ function Trial({ words, trial }: { words: Words; trial?: FrontTrial }) {
         ? w.byAI
         : trial.fits > trial.picks.length && w.fits(trial.fits)
   return (
-    <section aria-label={w.today}>
+    <section aria-label={w.today} aria-busy={!trial}>
       <h3 className="text-meta font-semibold text-muted">{w.today}</h3>
       {trial && trial.picks.length > 0 && (
         <ul className="mt-3 flex flex-col gap-3.5">
