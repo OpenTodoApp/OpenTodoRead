@@ -1,5 +1,8 @@
 import type { api, Item, State } from '../api'
+import { isIn } from './collections'
+import { isEpisode } from './episodes'
 import { putOff } from './place'
+import type { Bulk } from './SelectionBar'
 
 /** Where an article is, in one word. An old copy on the device does not say it: it is worked out as far as it can be. */
 export const stateOf = (i: Item): State => i.state ?? (i.read ? 'read' : i.later ? 'later' : 'new')
@@ -42,3 +45,21 @@ export function backTo(was: Item): Parameters<typeof api.setItem>[1] {
 /** What a change took the place of in an article, with what it did not have: undoing leaves nothing of the change. */
 export const asIt = (was: Item, change: Partial<Item>): Partial<Item> =>
   Object.fromEntries(Object.keys(change).map((k) => [k, was[k as keyof Item]]))
+
+/** What a change of many does to one of them, as the server will say it. kept are the ids of the copies made, by article. */
+export function changedBy(bulk: Bulk, i: Item, kept?: Record<number, number>): Partial<Item> {
+  switch (bulk.do) {
+    case 'skip':
+      return i.read ? {} : moved(stateOf(i) === 'started' ? 'read' : 'skipped')
+    case 'keep':
+      return kept?.[i.id] ? { kept: kept[i.id] } : {}
+    case 'later':
+      return moved('later', bulk.until)
+    case 'label':
+      return { labels: [...new Set([...i.labels, bulk.label])] }
+    case 'unlabel':
+      return { labels: i.labels.filter((l) => !isIn(l, bulk.label)) }
+    default:
+      return { ...moved(bulk.do), ...(isEpisode(i) && { position: undefined }) }
+  }
+}

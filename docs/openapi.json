@@ -3106,7 +3106,16 @@
                     "stars": {
                       "items": {
                         "properties": {
+                          "collections": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
                           "id": {
+                            "type": "integer"
+                          },
+                          "kept": {
                             "type": "integer"
                           },
                           "near": {
@@ -3123,6 +3132,9 @@
                             "type": "string"
                           },
                           "source": {
+                            "type": "string"
+                          },
+                          "sourceId": {
                             "type": "string"
                           },
                           "theme": {
@@ -3144,6 +3156,7 @@
                           "part",
                           "published",
                           "source",
+                          "sourceId",
                           "theme",
                           "title",
                           "x",
@@ -3223,7 +3236,243 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "The whole map: every star (an article, or something kept) with its place, its theme, the smaller theme inside it (`part`) and the ids of the closest; and the themes. At most 12000: everything kept, then the newest of the last year. An `id` below 0 is minus the id of a kept thing whose article is gone. `state` is `making` while the first map is drawn (ask again in a moment) and `few` when there are fewer than `needs` articles; a map older than ten minutes is drawn again behind the answer.",
+        "summary": "The whole map: every star (an article, or something kept) with its place, its theme, the smaller theme inside it (`part`), its source, the collections it is in and the ids of the closest; and the themes. At most 12000: everything kept, then the newest of the last year. An `id` below 0 is minus the id of a kept thing whose article is gone. `state` is `making` while the first map is drawn (ask again in a moment) and `few` when there are fewer than `needs` articles; a map older than ten minutes is drawn again behind the answer.",
+        "tags": [
+          "Galaxy"
+        ]
+      }
+    },
+    "/api/v1/galaxy/articles": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getGalaxyArticles",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ids",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "kept": {
+                            "type": "integer"
+                          },
+                          "labels": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "minutes": {
+                            "type": "integer"
+                          },
+                          "published": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "read": {
+                            "type": "boolean"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "sourceId": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "touched": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "labels",
+                          "minutes",
+                          "published",
+                          "read",
+                          "source",
+                          "sourceId",
+                          "state",
+                          "summary",
+                          "title",
+                          "touched",
+                          "url"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `ids`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "What a list says of the articles in `ids`, up to 60, with commas: their summary, picture, state and collections.",
+        "tags": [
+          "Galaxy"
+        ]
+      }
+    },
+    "/api/v1/galaxy/close": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getGalaxyClose",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "collection",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "articles": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "near": {
+                            "items": {
+                              "type": "integer"
+                            },
+                            "type": "array"
+                          },
+                          "part": {
+                            "type": "integer"
+                          },
+                          "published": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "sourceId": {
+                            "type": "string"
+                          },
+                          "theme": {
+                            "type": "integer"
+                          },
+                          "ties": {
+                            "type": "integer"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "near",
+                          "part",
+                          "published",
+                          "source",
+                          "sourceId",
+                          "theme",
+                          "ties",
+                          "title",
+                          "x",
+                          "y"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "articles"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `collection`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "The articles close to a collection and not in it or in those below it, at most 50: those tied to most of its articles first (`ties`).",
         "tags": [
           "Galaxy"
         ]
@@ -3431,6 +3680,9 @@
                           "source": {
                             "type": "string"
                           },
+                          "sourceId": {
+                            "type": "string"
+                          },
                           "theme": {
                             "type": "integer"
                           },
@@ -3450,6 +3702,7 @@
                           "part",
                           "published",
                           "source",
+                          "sourceId",
                           "theme",
                           "title",
                           "x",

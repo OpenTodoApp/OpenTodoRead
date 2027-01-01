@@ -1040,6 +1040,9 @@ export type GalaxyStar = {
   published: string
   read?: boolean
   later?: boolean
+  /** None for what was kept from elsewhere. */
+  sourceId?: string
+  collections?: string[]
   x: number
   y: number
   theme: number
@@ -1395,6 +1398,11 @@ export const api = {
   weigh: (signals: Partial<Record<Signal['kind'], number>>) => call<How>('PUT', '/api/v1/today/signals', signals),
   galaxy: () => call<Galaxy>('GET', '/api/v1/galaxy'),
   /** The stars a search is about, best first: an article's id, or minus that of a kept thing. */
+  /** What a list says of some of its articles: 60 at most. */
+  galaxyArticles: (ids: number[]) => call<{ items: Item[] }>('GET', `/api/v1/galaxy/articles?ids=${ids.join(',')}`),
+  /** The articles close to a collection that are not in it, those with the most ties to it first. */
+  closeTo: (collection: string) =>
+    call<{ articles: GalaxyStar[] }>('GET', `/api/v1/galaxy/close?collection=${encodeURIComponent(collection)}`),
   searchGalaxy: (q: string) => call<{ stars: number[] }>('GET', `/api/v1/galaxy/search?q=${encodeURIComponent(q)}`),
   markItems: (ids: number[], read: boolean) => call<{ marked: number }>('POST', '/api/v1/items/read', { ids, read }),
   stats: (period: StatsPeriod) =>

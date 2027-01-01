@@ -1,6 +1,6 @@
 import type { Item } from '../api'
 import type { Words } from '../i18n/words'
-import { Icon } from '../ui'
+import { Button, Icon } from '../ui'
 import { ItemRow, type Decide } from './ItemRow'
 
 /** Other articles close to this one, after its end, for who asks: a band across the page on another ground, in the type of the app
@@ -11,6 +11,7 @@ export function Similar({
   items,
   decide,
   onOpen,
+  onGalaxy,
   inset = false,
 }: {
   words: Words
@@ -18,6 +19,8 @@ export function Similar({
   items: Item[]
   decide?: (it: Item) => Decide
   onOpen: (it: Item) => void
+  /** Goes to the article on the map, among those close to it. */
+  onGalaxy?: () => void
   /** In a page of the article, and not across it. */
   inset?: boolean
 }) {
@@ -41,6 +44,12 @@ export function Similar({
               <ItemRow key={it.id} item={it} words={words} lang={lang} decide={decide?.(it)} onOpen={onOpen} />
             ))}
           </ul>
+          {onGalaxy && (
+            <Button className="mt-3 max-lg:min-h-11" onClick={onGalaxy}>
+              <Icon name="orbit" />
+              {words.galaxy.see}
+            </Button>
+          )}
         </details>
       </div>
     </aside>

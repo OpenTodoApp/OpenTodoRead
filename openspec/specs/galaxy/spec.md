@@ -30,7 +30,7 @@ one before; the answer SHALL NOT wait for it when there is one already. What the
 ### Requirement: Themes
 
 The stars SHALL be grouped in themes, and the large themes in smaller ones, each named by the words its articles share and those
-of other themes do not. Each SHALL say how many articles it has, how many are unread and kept, and how many came out in each of the
+of other themes do not, those closest in meaning to what it is about first. Each SHALL say how many articles it has, how many are unread and kept, and how many came out in each of the
 last eight weeks; the page SHALL mark the themes that this week take twice their usual room.
 
 #### Scenario: A theme that does not interest
@@ -40,20 +40,71 @@ last eight weeks; the page SHALL mark the themes that this week take twice their
 
 ### Requirement: Finding a way in it
 
-The map SHALL be moved and zoomed with a mouse, with fingers and with the keyboard, SHALL show more names the closer the look,
-and SHALL not animate for who asks for less motion. A search SHALL light the stars it is about by words and by meaning. Choosing a
-star SHALL show the article and its closest ones. Everything the map lets one choose SHALL also be in lists beside it.
+The map SHALL be moved and zoomed with a mouse, with fingers and with the keyboard, SHALL show more the closer the look (the names
+of the groups, then of the smaller ones, then the articles on cards with their title, source and picture), and SHALL not animate
+for who asks for less motion. Zooming in SHALL keep the nearest star in sight. A search SHALL light the stars it is about by words
+and by meaning. Choosing a star SHALL show the article and its closest ones, and the way from one to the next SHALL be drawn and go
+back step by step; the arrows SHALL go from star to star. Everything the map lets one choose SHALL also be in lists beside it, which
+on a phone are a sheet over its foot.
 
 #### Scenario: Back from an article
 
 - **WHEN** the person opens an article from the map and goes back
 - **THEN** the map is where they left it
 
+#### Scenario: From one article to the next
+
+- **WHEN** the person chooses one of the closest to an article, then goes back
+- **THEN** the map returns to the article before
+
+#### Scenario: From elsewhere in the app
+
+- **WHEN** the person chooses to see an article, a collection or a source in the galaxy
+- **THEN** the map opens on it
+
 ### Requirement: From everywhere
 
-The API, the MCP tool `article_themes` and `otr galaxy` SHALL give the themes and the articles of each.
+The API, the MCP tool `article_themes` and `otr galaxy` SHALL give the themes, the articles of each, and the articles
+close to a collection that are not in it.
 
 #### Scenario: An agent asks what the person follows
 
 - **WHEN** an agent calls `article_themes`
 - **THEN** it gets the themes with their names and counts, the largest first
+
+### Requirement: By theme, collection or source
+
+The stars SHALL be coloured, named and listed by theme, by collection or by source, as the person chooses. By collection, those in
+none SHALL be faint, and SHALL have a row of their own. A collection SHALL include those below it.
+
+#### Scenario: What was never filed
+
+- **WHEN** the person looks at the collections and chooses what is in none
+- **THEN** only those stars are lit
+
+### Requirement: Working from the map
+
+From the map the person SHALL do to articles what they do in a list: mark them read, put them off, keep them, skip them, put them in
+collections and take them out, one or many at once, without leaving it, and SHALL be able to take the last change back. They SHALL
+select articles by drawing around their stars, by a touch on each, or all those of a group or of a search. A theme SHALL become a
+collection in one move. What was kept from elsewhere and is no article of a source SHALL NOT be selected.
+
+#### Scenario: Drawing around stars
+
+- **WHEN** the person draws a line around some stars and chooses a collection
+- **THEN** those articles are in it, their stars say so, and it can be undone
+
+#### Scenario: Only what is lit
+
+- **WHEN** only what is to read is lit and the person draws around stars
+- **THEN** only the lit ones are selected
+
+### Requirement: What is close to a collection
+
+A collection on the map SHALL suggest the articles that are not in it, nor below it, and are tied to at least two that are, those
+with the most ties first, at most fifty. They SHALL be added one by one or together. Nothing SHALL be filed without a yes.
+
+#### Scenario: A new article on a subject
+
+- **WHEN** an article close to several in Climate is in no collection
+- **THEN** Climate suggests it, and one press puts it there

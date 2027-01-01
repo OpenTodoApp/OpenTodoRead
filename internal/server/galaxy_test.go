@@ -141,6 +141,37 @@ func TestGalaxy(t *testing.T) {
 	}
 	b.must(400, "GET", "/api/v1/galaxy/search?q=", nil)
 
+	// What is close to a collection and not in it is found; what is in a collection below it is in it.
+	var whales []any
+	for _, st := range stars {
+		if about(st) == "whales" {
+			whales = append(whales, st.(map[string]any)["id"])
+		}
+	}
+	b.must(200, "POST", "/api/v1/items/bulk", map[string]any{"ids": whales[:10], "do": "label", "label": "Sea"})
+	b.must(200, "POST", "/api/v1/items/bulk", map[string]any{"ids": whales[10:13], "do": "label", "label": "Sea/Deep"})
+	near := b.must(200, "GET", "/api/v1/galaxy/close?collection=Sea", nil)["articles"].([]any)
+	if len(near) == 0 || near[0].(map[string]any)["ties"].(float64) < galaxyTies {
+		t.Fatalf("close to the sea: %v", near)
+	}
+	for _, x := range near {
+		if in := x.(map[string]any)["collections"]; about(x) != "whales" || in != nil {
+			t.Fatalf("%v is close to the sea, in %v", x, in)
+		}
+	}
+	b.must(400, "GET", "/api/v1/galaxy/close", nil)
+	for _, st := range b.must(200, "GET", "/api/v1/galaxy", nil)["stars"].([]any) {
+		if one := st.(map[string]any); one["id"] == whales[11] && (one["collections"].([]any)[0] != "Sea/Deep" || one["sourceId"] == nil) {
+			t.Fatalf("a star in a collection: %v", one)
+		}
+	}
+	// A closer look at some of them.
+	if got := b.must(200, "GET", fmt.Sprintf("/api/v1/galaxy/articles?ids=%.0f,%.0f", whales[0], whales[1]), nil)["items"].([]any); len(got) != 2 || got[0].(map[string]any)["summary"] == "" {
+		t.Fatalf("looked at %v", got)
+	}
+	b.must(400, "GET", "/api/v1/galaxy/articles?ids=x", nil)
+	b.must(400, "GET", "/api/v1/galaxy/articles?ids=1"+strings.Repeat(",1", galaxyLooked), nil)
+
 	// It is compressed for who takes it.
 	r := httptest.NewRequest("GET", "/api/v1/galaxy", nil)
 	r.Header.Set("Cookie", b.cookie)
@@ -163,6 +194,9 @@ func TestGalaxy(t *testing.T) {
 	}
 	if got, isErr := tool(t, agent, "article_themes", map[string]any{"theme": first["id"]}); isErr || len(got["articles"].([]any)) != len(ids) {
 		t.Fatalf("article_themes of one %v", got)
+	}
+	if got, isErr := tool(t, agent, "article_themes", map[string]any{"collection": "Sea"}); isErr || len(got["articles"].([]any)) != len(near) {
+		t.Fatalf("article_themes of a collection %v", got)
 	}
 	if _, isErr := tool(t, agent, "article_themes", map[string]any{"theme": 999}); !isErr {
 		t.Fatal("an unknown theme was found")

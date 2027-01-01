@@ -1,23 +1,23 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, type Ref } from 'react'
 import type { Galaxy, GalaxyStar } from '../api'
+import { small } from '../podcasts/Cover'
 import {
   all,
   around,
   between,
   fitted,
-  huesOf,
-  isShown,
-  middles,
-  nameOf,
+  inside,
   panned,
   sizeOf,
   toView,
+  towards,
   under,
   whole,
+  wrapped,
   zoomed,
+  type Group,
   type Label,
   type Look,
-  type Shown,
   type Size,
   type StarHue,
 } from './sky'
@@ -26,67 +26,132 @@ export type SkyHandle = {
   flyTo: (stars: { x: number; y: number }[]) => void
   zoom: (times: number) => void
   whole: () => void
+  /** Points at a star, as the pointer over it does. */
+  over: (id: number | null) => void
 }
 
 /** Where the look was, for when the person comes back from an article. */
 let lastLook: Look | null = null
 /** The stars take their places once, the first time the map is seen. */
 let entered = false
+/** For a map that another one takes the place of. */
+export const forgetLook = () => {
+  lastLook = null
+}
 
-type Paint = { hues: Map<string, string>; strong: string; muted: string; ground: string; accent: string; dark: boolean }
+type Paint = {
+  hues: Map<string, string>
+  strong: string
+  muted: string
+  ground: string
+  accent: string
+  card: string
+  edge: string
+  serif: string
+  shade: string
+  dark: boolean
+}
+type Spot = { x: number; y: number }
 
 const REACH = 14
+/** With this many stars in view or fewer, they open into cards. */
+const CARDED = 90
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** The map itself: a canvas to drag, zoom and touch. What it shows is also in the lists beside it, which the keyboard
- * and a screen reader use; focused, it moves with the arrows, + and −. */
+/** The map itself: a canvas to drag, zoom and touch, and to draw on. Far away it is a sky of groups with a name; closer, each
+ * star is joined to those most like it; closer still, stars open into cards. What it shows is also in the lists beside
+ * it, which a screen reader uses; focused, the arrows move it or go from star to star. */
 export function SkyCanvas({
   galaxy,
-  shown,
-  lit,
-  theme,
+  hues,
+  groups,
+  group,
+  on,
+  quiet,
+  best,
   star,
+  trail,
+  picked,
+  hints,
+  drawing,
+  pictures,
+  covered,
   label,
   onStar,
-  onTheme,
+  onGroup,
+  onDrawn,
+  onOpen,
+  onBack,
+  onLook,
   ref,
 }: {
   galaxy: Galaxy
-  shown: Shown
-  /** What a search found: the rest is dimmed. */
-  lit: Set<number> | null
-  /** The chosen theme and the chosen star. */
-  theme: number | null
+  /** The colour of each star; one without is faint. */
+  hues: Map<number, StarHue>
+  groups: Group[]
+  /** The chosen group. */
+  group: string | null
+  /** Whether a star is lit: of the chosen group, found by the search, among those shown. */
+  on: (s: GalaxyStar) => boolean
+  /** Whether some stars are not lit on purpose. */
+  quiet: boolean
+  /** What a search found, best first. */
+  best: number[] | null
   star: number | null
+  /** The stars the person came by, the chosen one last. */
+  trail: number[]
+  /** Those selected, while the person selects. */
+  picked: ReadonlySet<number> | null
+  /** Stars to look at: what is close to the chosen collection. */
+  hints: ReadonlySet<number> | null
+  /** Whether one finger draws around stars instead of moving the map. */
+  drawing: boolean
+  pictures: Map<number, string>
+  /** How much of its foot something lies over, in pixels. */
+  covered: number
   label: string
   onStar: (id: number | null) => void
-  onTheme: (id: number) => void
+  onGroup: (id: string) => void
+  /** The stars a line was drawn around. */
+  onDrawn: (ids: number[]) => void
+  onOpen: (id: number) => void
+  onBack: () => void
+  /** The stars that opened into cards, once the map is still. */
+  onLook: (ids: number[]) => void
   ref?: Ref<SkyHandle>
 }) {
   const box = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const swatches = useRef<HTMLSpanElement>(null)
-  const at = useMemo(() => middles(galaxy), [galaxy])
-  const hues = useMemo(() => huesOf(galaxy, at), [galaxy, at])
   const byId = useMemo(() => new Map(galaxy.stars.map((s) => [s.id, s])), [galaxy])
   // The faint first and the kept last, so that what matters is on top.
   const ordered = useMemo(() => {
-    const rank = (s: GalaxyStar) => (s.kept ? 2 : s.read ? 0 : 1)
+    const rank = (s: GalaxyStar) => (hues.has(s.id) ? 3 : 0) + (s.kept ? 2 : s.read ? 0 : 1)
     return [...galaxy.stars].sort((a, b) => rank(a) - rank(b))
-  }, [galaxy])
-
-  const can = (s: GalaxyStar) =>
-    isShown(s, shown) && (!lit || lit.has(s.id)) && (theme === null || s.theme === theme || s.part === theme)
+  }, [galaxy, hues])
+  const lit = useMemo(() => new Set(ordered.filter(on)), [ordered, on])
+  const can = (s: GalaxyStar) => lit.has(s)
 
   // What the drawing reads: kept out of React, which has nothing to do sixty times a second.
   const sky = useRef({
     look: null as Look | null,
     size: { w: 0, h: 0 } as Size,
+    covered,
     paint: null as Paint | null,
     dots: new Map<string, HTMLCanvasElement>(),
-    mist: null as HTMLCanvasElement | null,
+    mist: null as { of: Map<number, StarHue>; drawn: HTMLCanvasElement } | null,
     labels: [] as Label[],
+    /** When each card that is shown appeared. */
+    cards: new Map<string, number>(),
+    /** The lines of a card's title, which take long to measure. */
+    lines: new Map<string, string[]>(),
+    images: new Map<string, HTMLImageElement>(),
+    told: '',
+    telling: 0,
+    line: null as Spot[] | null,
     over: null as number | null,
+    /** Where the last flight goes, until the person moves the map. */
+    aim: null as (() => Look) | null,
     frame: 0,
     flight: null as null | { from: Look; to: Look; start: number; took: number },
     glide: null as null | { vx: number; vy: number },
@@ -94,19 +159,47 @@ export function SkyCanvas({
     draw: () => {},
   })
 
+  /** A look at stars that leaves out what lies over the map's foot, and a phone's filter and tools at its top. */
+  const framed = (of: (stars: Spot[], s: Size) => Look) => (stars: Spot[]) => {
+    const { size, covered: foot } = sky.current
+    const top = size.w < 640 ? 56 : 0
+    const l = of(stars, { w: size.w, h: Math.max(120, size.h - foot - top) })
+    return { ...l, y: l.y + (foot - top) / 2 / l.zoom }
+  }
+
+  /** What stays in place while the map zooms in at a point: the star closest to it, so that nobody lands in the void. */
+  const nearest = (p: Spot) => {
+    const { look, size } = sky.current
+    const s = look && under(galaxy.stars, look, size, p, 240, can)
+    return s ? toView(look, size, s) : p
+  }
+  const held = useRef(nearest)
+  useEffect(() => {
+    held.current = nearest
+  })
+
   useEffect(() => {
     const o = sky.current
-    o.mist = null
+    const moved = o.covered !== covered
+    o.covered = covered
     o.draw = () => {
       if (!canvas.current || !swatches.current || o.size.w === 0) return
-      o.look ??= lastLook ?? all(galaxy.stars, o.size)
+      if (!o.look) {
+        if (!o.aim) o.look = lastLook
+        if (!o.look) o.look = (o.aim ??= () => framed(all)(galaxy.stars))()
+      }
       if (!o.paint) {
         o.paint = readPaint(swatches.current)
         o.dots.clear()
         o.mist = null
       }
-      o.mist ??= mistOf(galaxy, hues, o.paint)
+      if (o.mist?.of !== hues) o.mist = { of: hues, drawn: mistOf(galaxy, hues, o.paint) }
       paint(canvas.current, o.look, o.size, o.paint)
+    }
+    // What lies over the foot moved: what was flown to is brought back in sight, unless the person went elsewhere.
+    if (moved && o.aim && o.look) {
+      if (entered) fly(o.aim())
+      else o.look = o.aim()
     }
     ask()
 
@@ -118,41 +211,95 @@ export function SkyCanvas({
       c.clearRect(0, 0, size.w, size.h)
       const near = look.zoom / whole(size).zoom
       const grown = o.enter
-      const quiet = lit !== null || theme !== null || shown !== 'all'
+      const phone = size.w < 640
 
       const corner = toView(look, size, { x: -MIST, y: -MIST })
-      c.globalAlpha = (quiet ? 0.45 : 1) * (p.dark ? 1 : 0.4) * Math.max(0.35, Math.min(1, near ** -0.5)) * grown
-      c.drawImage(o.mist!, corner.x, corner.y, 2 * MIST * look.zoom, 2 * MIST * look.zoom)
+      c.globalAlpha =
+        (quiet || picked?.size ? 0.45 : 1) * (p.dark ? 1 : 0.4) * Math.max(0.35, Math.min(1, near ** -0.5)) * grown
+      c.drawImage(o.mist!.drawn, corner.x, corner.y, 2 * MIST * look.zoom, 2 * MIST * look.zoom)
 
       const chosen = star === null ? undefined : byId.get(star)
       const close = chosen ? chosen.near.map((id) => byId.get(id)).filter((s) => s !== undefined) : []
-      if (chosen) {
-        const from = toView(look, size, chosen)
-        c.globalAlpha = 0.7
-        c.strokeStyle = p.accent
-        c.lineWidth = 1.25
-        c.beginPath()
-        for (const s of close) {
-          const to = toView(look, size, s)
-          c.moveTo(from.x, from.y)
-          c.lineTo(to.x, to.y)
-        }
-        c.stroke()
-      }
 
       const pull = 0.55 + 0.45 * grown
-      const inView: { s: GalaxyStar; x: number; y: number }[] = []
+      const inView: { s: GalaxyStar; x: number; y: number; on: boolean }[] = []
+      let open = 0
       for (const s of ordered) {
         const x = (s.x * pull - look.x) * look.zoom + size.w / 2
         const y = (s.y * pull - look.y) * look.zoom + size.h / 2
         if (x < -20 || y < -20 || x > size.w + 20 || y > size.h + 20) continue
-        const on = can(s) || s === chosen || close.includes(s)
-        c.globalAlpha = (on ? (s.read && !s.kept ? 0.62 : 1) : p.dark ? 0.13 : 0.16) * grown
-        const across = sizeOf(s, near) * (size.w < 640 ? 0.8 : 1) * (lit?.has(s.id) ? 1.5 : 1)
-        const dot = dotOf(o.dots, p, hues.get(s.theme) ?? 'slate', !!s.kept)
+        const is = lit.has(s) || s === chosen || close.includes(s) || !!picked?.has(s.id)
+        if (is) open++
+        inView.push({ s, x, y, on: is })
+      }
+
+      // Close enough, each star is joined to the two most like it.
+      if (near > 2 && open <= 1500) {
+        c.globalAlpha = Math.min(1, (near - 2) / 1.5) * (chosen ? 0.1 : 0.22)
+        c.strokeStyle = p.muted
+        c.lineWidth = 0.75
+        c.beginPath()
+        for (const v of inView) {
+          if (!v.on) continue
+          for (let i = 0; i < 2; i++) {
+            const n = byId.get(v.s.near[i])
+            if (!n || !lit.has(n)) continue
+            const to = toView(look, size, n)
+            if (Math.hypot(to.x - v.x, to.y - v.y) > 160) continue // it would only cross the others
+            c.moveTo(v.x, v.y)
+            c.lineTo(to.x, to.y)
+          }
+        }
+        c.stroke()
+      }
+      // The way the person came, and the closest to where they are.
+      if (trail.length > 1) {
+        c.globalAlpha = 0.55
+        c.strokeStyle = p.accent
+        c.lineWidth = 1.5
+        c.setLineDash([2, 5])
+        c.lineCap = 'round'
+        c.beginPath()
+        trail.forEach((id, i) => {
+          const s = byId.get(id)
+          if (!s) return
+          const v = toView(look, size, s)
+          if (i === 0) c.moveTo(v.x, v.y)
+          else c.lineTo(v.x, v.y)
+        })
+        c.stroke()
+        c.setLineDash([])
+      }
+      if (chosen) {
+        const from = toView(look, size, chosen)
+        c.globalAlpha = 0.75
+        c.strokeStyle = p.accent
+        c.lineWidth = 1.5
+        c.beginPath()
+        for (const s of close) {
+          const to = toView(look, size, s)
+          c.moveTo(from.x, from.y)
+          // A little bent, so that it does not read as a wire.
+          c.quadraticCurveTo(
+            (from.x + to.x) / 2 - (to.y - from.y) * 0.12,
+            (from.y + to.y) / 2 + (to.x - from.x) * 0.12,
+            to.x,
+            to.y,
+          )
+        }
+        c.stroke()
+      }
+
+      for (const { s, x, y, on: is } of inView) {
+        const hue = hues.get(s.id)
+        const mine = !!picked?.has(s.id)
+        // Once some are selected, they are the ones that are lit; the others can still be added.
+        const full = (s.read && !s.kept && !mine ? 0.62 : 1) * (hue ? 1 : 0.4) * (picked?.size && !mine ? 0.25 : 1)
+        c.globalAlpha = (is ? full : p.dark ? 0.13 : 0.16) * grown
+        const across = sizeOf(s, near) * (phone ? 0.85 : 1) * (mine || (best && lit.has(s)) ? 1.5 : 1)
+        const dot = dotOf(o.dots, p, hue ?? 'slate', !!s.kept)
         // The sprite is wider than its star, for the glow.
         c.drawImage(dot, x - across * 1.5, y - across * 1.5, across * 3, across * 3)
-        if (on) inView.push({ s, x, y })
       }
       c.globalAlpha = 1
       const ring = (s: GalaxyStar | undefined, width: number) => {
@@ -164,80 +311,250 @@ export function SkyCanvas({
         c.arc(x, y, sizeOf(s, near) / 2 + 5, 0, 7)
         c.stroke()
       }
+      // What can be added has the plus it has in the list.
+      if (hints?.size) {
+        c.strokeStyle = p.accent
+        c.lineWidth = 2
+        c.lineCap = 'round'
+        c.beginPath()
+        for (const id of hints) {
+          const s = byId.get(id)
+          if (!s) continue
+          const { x, y } = toView(look, size, s)
+          c.moveTo(x - 4, y)
+          c.lineTo(x + 4, y)
+          c.moveTo(x, y - 4)
+          c.lineTo(x, y + 4)
+        }
+        c.stroke()
+      }
       ring(chosen, 2)
       ring(o.over === null ? undefined : byId.get(o.over), 1.5)
+
+      if (o.line && o.line.length > 1) {
+        c.beginPath()
+        o.line.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y)))
+        c.strokeStyle = c.fillStyle = p.accent
+        c.globalAlpha = 0.1
+        c.fill()
+        c.globalAlpha = 1
+        c.lineWidth = 2
+        c.lineJoin = c.lineCap = 'round'
+        c.stroke()
+        // Where it would close.
+        c.setLineDash([3, 5])
+        c.beginPath()
+        c.moveTo(o.line.at(-1)!.x, o.line.at(-1)!.y)
+        c.lineTo(o.line[0].x, o.line[0].y)
+        c.stroke()
+        c.setLineDash([])
+      }
 
       if (grown < 1) return
       c.textAlign = 'center'
       c.textBaseline = 'middle'
       c.lineJoin = 'round'
-      const write = (text: string, x: number, y: number, font: string, colour: string) => {
-        c.font = font
-        c.strokeStyle = p.ground
-        c.lineWidth = 4
-        c.strokeText(text, x, y)
-        c.fillStyle = colour
-        c.fillText(text, x, y)
-      }
       const family = getComputedStyle(el).fontFamily
-      const large = `600 ${size.w < 640 ? 13 : 14}px ${family}`
-      const small = `500 12px ${family}`
+      const large = `600 ${phone ? 13 : 14}px ${family}`
+      const little = `500 12px ${family}`
       const wanted: Label[] = []
-      const add = (kind: 'theme' | 'part', font: string) => {
-        c.font = font
-        for (const t of [...galaxy.themes].sort((a, b) => b.articles - a.articles)) {
-          const middle = at.get(t.id)
-          if (!middle || t.parent < 0 !== (kind === 'theme') || t.names.length === 0) continue
-          if (theme !== null && t.id !== theme && t.parent !== theme) continue
-          if (kind === 'part' && near < 2 && t.parent !== theme) continue
-          if (kind === 'theme' && near > 9) continue
-          const text = nameOf(t)
-          const v = toView(look, size, middle)
-          wanted.push({ text, ...v, w: c.measureText(text).width, h: 16, id: t.id, kind })
+      // With an article chosen, the names are of what is around it.
+      if (!best && !chosen) {
+        for (const g of groups) {
+          if (!g.at || !g.name || (group !== null && g.id !== group) || near > 9) continue
+          // From afar only the large ones say all of their name, and louder.
+          const quieter = near < 1.6 && g.articles * 2.5 < groups[0].articles
+          const text = quieter ? g.name.split(' · ')[0] : g.name
+          c.font = quieter ? little : large
+          wanted.push({ text, ...toView(look, size, g.at), w: c.measureText(text).width, h: 16, id: g.id, kind: 'group', quieter }) // prettier-ignore
+        }
+        c.font = little
+        for (const g of groups)
+          if (group === null ? near >= 2 : g.id === group || g.inside.some((i) => i.id === group))
+            for (const i of g.inside)
+              if (i.at && i.name && (group === null || g.id === group || i.id === group))
+                wanted.push({ text: i.name, ...toView(look, size, i.at), w: c.measureText(i.name).width, h: 14, id: i.id, kind: 'inside' }) // prettier-ignore
+      }
+
+      // The stars that open into cards: the one under the pointer, the chosen one and its closest, what a search found
+      // best, or those in view once they are few.
+      const at = new Map(inView.map((v) => [v.s.id, v]))
+      const over = o.over === null ? undefined : at.get(o.over)
+      const mine = chosen && at.get(chosen.id)
+      const few = open <= CARDED
+      const some = chosen
+        ? [chosen, ...close].map((s) => at.get(s.id))
+        : best
+          ? best.map((id) => at.get(id)).filter((v) => v && lit.has(v.s))
+          : few
+            ? inView.filter((v) => v.on).reverse()
+            : []
+      const wide = phone ? 168 : 212
+      const text = `500 14px ${p.serif}`
+      c.font = text
+      const cardOf = (v: { s: GalaxyStar; x: number; y: number }): Label => {
+        const room = wide - 20 - (pictureOf(v.s.id) ? 50 : 0)
+        const key = `${v.s.id} ${room}`
+        let lines = o.lines.get(key)
+        if (!lines) {
+          lines = wrapped(v.s.title, room, 2, (t) => c.measureText(t).width)
+          o.lines.set(key, lines)
+        }
+        const h = Math.max(pictureOf(v.s.id) ? 58 : 0, 18 * lines.length + 31)
+        const off = sizeOf(v.s, near) / 2 + (v.s === chosen ? 18 : 8) + h / 2
+        return {
+          text: '',
+          x: v.x,
+          y: v.y + off,
+          or: v.y - off,
+          w: wide,
+          h,
+          id: `${v.s.id}`,
+          kind: 'card',
         }
       }
-      // With an article chosen, the names are of what is around it.
-      if (!lit && !chosen) {
-        add('theme', large)
-        add('part', small)
-      }
-      // Close enough to tell the stars apart, their titles: of the chosen one and its closest first.
-      const titled = chosen
-        ? inView.filter((v) => v.s === chosen || (size.w >= 640 && close.includes(v.s)))
-        : inView.length <= 60 || lit
-          ? [...inView].reverse().slice(0, 60)
-          : []
-      if (o.over !== null && !titled.some((v) => v.s.id === o.over)) {
-        const v = inView.find((i) => i.s.id === o.over)
-        if (v) titled.unshift(v)
-      }
-      c.font = small
-      const names = titled
-        .sort(
-          (a, b) =>
-            Number(b.s.id === o.over) - Number(a.s.id === o.over) || Number(b.s === chosen) - Number(a.s === chosen),
-        )
-        .map(({ s, x, y }): Label => {
-          const text = cut(c, s.title, size.w < 640 ? 170 : 260)
-          return {
-            text,
-            x,
-            y: y + sizeOf(s, near) / 2 + (s === chosen ? 23 : 14),
-            w: c.measureText(text).width,
-            h: 15,
-            id: s.id,
-            kind: 'title',
-          }
-        })
+      const own = mine && mine !== over ? [cardOf(mine)] : []
+      const cards = some
+        .filter((v) => v !== undefined && v !== over && v !== mine)
+        .slice(0, 60)
+        .map((v) => cardOf(v!))
+      // One that is there stays, as long as it can: nothing flickers while the map moves.
+      if (few && !chosen && !best) cards.sort((a, b) => Number(o.cards.has(b.id)) - Number(o.cards.has(a.id)))
       // The chosen star is not covered: its place is taken first, by a name of nothing.
-      const mine = chosen && inView.find((v) => v.s === chosen)
-      if (mine) names.unshift({ text: '', x: mine.x, y: mine.y, w: 12, h: 12, id: 0, kind: 'title' })
-      // The title under the pointer first, then the themes, then the other titles.
-      const first = (o.over === null ? 0 : 1) + (mine ? 1 : 0)
-      const placed = fitted([...names.slice(0, first), ...wanted, ...names.slice(first)], size, size.w < 640 ? 10 : 6)
-      for (const l of placed)
-        write(l.text, l.x, l.y, l.kind === 'theme' ? large : small, l.kind === 'part' ? p.muted : p.strong)
-      o.labels = placed.filter((l) => l.kind !== 'title')
+      const taken: Label[] = mine ? [{ text: '', x: mine.x, y: mine.y, w: 14, h: 14, id: '', kind: 'inside' }] : []
+      // The tools are over the sky, and a phone's filter.
+      const controls: Label[] = phone
+        ? [
+            { text: '', x: size.w / 2, y: 30, w: size.w - 20, h: 60, id: '', kind: 'inside' },
+            { text: '', x: size.w - 35, y: 58, w: 46, h: 92, id: '', kind: 'inside' },
+          ]
+        : [{ text: '', x: size.w - 31, y: size.h - 85, w: 46, h: 156, id: '', kind: 'inside' }]
+      // The card under the pointer first, then the names, then the other cards.
+      const placed = fitted(
+        [...controls, ...(over ? [cardOf(over)] : []), ...own, ...taken, ...wanted, ...cards],
+        { w: size.w, h: size.h - o.covered },
+        phone ? 10 : 6,
+      ).filter((l) => l.id !== '' || l.text)
+
+      const now = performance.now()
+      const shownBefore = o.cards
+      o.cards = new Map()
+      let fading = false
+      for (const l of placed) {
+        if (l.kind !== 'card') {
+          c.font = l.kind === 'group' && !l.quieter ? large : little
+          c.strokeStyle = p.ground
+          c.lineWidth = 4
+          c.strokeText(l.text, l.x, l.y)
+          c.fillStyle = l.kind === 'group' ? p.strong : p.muted
+          c.fillText(l.text, l.x, l.y)
+          continue
+        }
+        const since = shownBefore.get(l.id) ?? now
+        o.cards.set(l.id, since)
+        const seen = still() ? 1 : Math.min(1, (now - since) / 180)
+        if (seen < 1) fading = true
+        drawCard(c, l, byId.get(+l.id)!, seen, p, text, `400 11px ${family}`)
+      }
+      c.globalAlpha = 1
+      c.textAlign = 'center'
+      o.labels = placed.filter((l) => l.text || l.kind === 'card')
+      if (fading) ask()
+      tell()
+    }
+
+    function drawCard(
+      c: CanvasRenderingContext2D,
+      l: Label,
+      s: GalaxyStar,
+      seen: number,
+      p: Paint,
+      title: string,
+      small: string,
+    ) {
+      const x = l.x - l.w / 2
+      const y = l.y - l.h / 2 + (1 - seen) * 6
+      c.globalAlpha = seen
+      c.save()
+      c.shadowColor = p.shade
+      c.shadowBlur = 12
+      c.shadowOffsetY = 3
+      c.fillStyle = p.card
+      c.beginPath()
+      c.roundRect(x, y, l.w, l.h, 9)
+      c.fill()
+      c.restore()
+      c.strokeStyle = s.id === star || picked?.has(s.id) ? p.accent : p.edge
+      c.lineWidth = s.id === star || picked?.has(s.id) ? 2 : 1
+      c.stroke()
+      c.textAlign = 'start'
+      c.fillStyle = s.read && !s.kept ? p.muted : p.strong
+      c.font = title
+      const image = pictureOf(s.id)
+      const room = l.w - 20 - (image ? 50 : 0)
+      const lines = o.lines.get(`${s.id} ${room}`) ?? []
+      lines.forEach((t, i) => c.fillText(t, x + 10, y + 17 + 18 * i))
+      c.font = small
+      c.fillStyle = p.muted
+      const foot = `${s.id} ${room} source`
+      let source = o.lines.get(foot)
+      if (!source) {
+        source = wrapped(s.source, room - 12, 1, (t) => c.measureText(t).width)
+        o.lines.set(foot, source)
+      }
+      const line = y + 17 + 18 * lines.length + 1
+      c.fillText(source[0] ?? '', x + 22, line)
+      c.fillStyle = p.hues.get(hues.get(s.id) ?? 'slate') ?? p.muted
+      c.beginPath()
+      c.arc(x + 13.5, line - 0.5, 3, 0, 7)
+      c.fill()
+      const src = pictures.get(s.id)
+      if (src && !image) bring(src)
+      if (!image) return
+      c.beginPath()
+      c.roundRect(x + l.w - 52, y + 8, 42, 42, 6)
+      c.save()
+      c.clip()
+      const side = Math.min(image.naturalWidth, image.naturalHeight)
+      c.drawImage(
+        image,
+        (image.naturalWidth - side) / 2,
+        (image.naturalHeight - side) / 2,
+        side,
+        side,
+        x + l.w - 52,
+        y + 8,
+        42,
+        42,
+      )
+      c.restore()
+    }
+
+    /** The picture of a star's article, once it is here. */
+    function pictureOf(id: number) {
+      const image = o.images.get(pictures.get(id) ?? '')
+      return image?.complete && image.naturalWidth ? image : undefined
+    }
+
+    function bring(src: string) {
+      if (o.images.has(src)) return
+      const image = new Image()
+      image.decoding = 'async'
+      image.onload = ask
+      image.src = small(src)
+      o.images.set(src, image)
+    }
+
+    /** Says which stars opened, once the map has been still for a moment. */
+    function tell() {
+      const ids = [...o.cards.keys()]
+      const key = ids.join()
+      if (!key || key === o.told) return
+      clearTimeout(o.telling)
+      o.telling = window.setTimeout(() => {
+        o.told = key
+        onLook(ids.map(Number))
+      }, 160)
     }
   })
 
@@ -248,12 +565,12 @@ export function SkyCanvas({
     o.frame = requestAnimationFrame((now) => {
       o.frame = 0
       if (o.flight) {
-        const t = Math.min(1, (now - o.flight.start) / o.flight.took)
-        o.look = between(o.flight.from, o.flight.to, 1 - (1 - t) ** 3)
+        const t = Math.min(1, Math.max(0, (now - o.flight.start) / o.flight.took))
+        o.look = between(o.flight.from, o.flight.to, t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2)
         if (t === 1) o.flight = null
       } else if (o.glide && o.look) {
         o.look = panned(o.look, o.glide.vx * 16, o.glide.vy * 16)
-        o.glide = { vx: o.glide.vx * 0.92, vy: o.glide.vy * 0.92 }
+        o.glide = { vx: o.glide.vx * 0.93, vy: o.glide.vy * 0.93 }
         if (Math.hypot(o.glide.vx, o.glide.vy) < 0.02) o.glide = null
       }
       if (o.enter < 1) {
@@ -272,14 +589,37 @@ export function SkyCanvas({
     if (!o.look || still()) {
       o.look = to
       o.flight = null
-    } else o.flight = { from: o.look, to, start: performance.now(), took: 650 }
+    } else o.flight = { from: o.look, to, start: performance.now(), took: 620 }
     ask()
   }
 
+  /** Flies to some stars, and again when what lies over the map moves. */
+  function aim(to: () => Look) {
+    sky.current.aim = to
+    if (sky.current.size.w) fly(to()) // else it begins there
+  }
+
+  /** Goes to a star that the arrows chose, when it is at the edge or out of sight. */
+  function follow(s: GalaxyStar) {
+    const o = sky.current
+    if (!o.look) return
+    const v = toView(o.look, o.size, s)
+    const [w, h] = [o.size.w, o.size.h - o.covered]
+    if (v.x < w * 0.15 || v.x > w * 0.85 || v.y < h * 0.15 || v.y > h * 0.8)
+      fly({ ...o.look, x: s.x, y: s.y + o.covered / 2 / o.look.zoom })
+  }
+
   useImperativeHandle(ref, () => ({
-    flyTo: (stars) => fly(around(stars, sky.current.size)),
-    zoom: (times) => sky.current.look && fly(zoomed(sky.current.look, sky.current.size, times)),
-    whole: () => fly(all(galaxy.stars, sky.current.size)),
+    flyTo: (stars) => aim(() => framed(around)(stars)),
+    zoom: (times) => {
+      sky.current.aim = null
+      if (sky.current.look) fly(zoomed(sky.current.look, sky.current.size, times))
+    },
+    whole: () => aim(() => framed(all)(galaxy.stars)),
+    over: (id) => {
+      sky.current.over = id
+      ask()
+    },
   }))
 
   useEffect(() => {
@@ -309,18 +649,19 @@ export function SkyCanvas({
     themed.observe(document.documentElement, { attributes: true })
     const dark = matchMedia('(prefers-color-scheme: dark)')
     dark.addEventListener('change', repaint)
-    void document.fonts?.ready.then(ask)
+    void document.fonts?.ready.then(() => {
+      o.lines.clear()
+      ask()
+    })
 
     const wheel = (e: WheelEvent) => {
       e.preventDefault()
       if (!o.look) return
       const r = el.getBoundingClientRect()
       const step = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY
-      o.flight = o.glide = null
-      o.look = zoomed(o.look, o.size, Math.exp(-step * (e.ctrlKey ? 0.01 : 0.002)), {
-        x: e.clientX - r.left,
-        y: e.clientY - r.top,
-      })
+      o.flight = o.glide = o.aim = null
+      const p = { x: e.clientX - r.left, y: e.clientY - r.top }
+      o.look = zoomed(o.look, o.size, Math.exp(-step * (e.ctrlKey ? 0.01 : 0.002)), step < 0 ? held.current(p) : p)
       ask()
     }
     el.addEventListener('wheel', wheel, { passive: false })
@@ -330,24 +671,38 @@ export function SkyCanvas({
       dark.removeEventListener('change', repaint)
       el.removeEventListener('wheel', wheel)
       cancelAnimationFrame(o.frame)
+      clearTimeout(o.telling)
       o.frame = 0
     }
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // One finger or the mouse moves the map, two zoom it, a touch without moving chooses.
-  const fingers = useRef(new Map<number, { x: number; y: number }>())
+  // One finger or the mouse moves the map, two zoom it, a touch without moving chooses. Drawing, or with Shift, one draws.
+  const fingers = useRef(new Map<number, Spot>())
   const press = useRef({ x: 0, y: 0, moved: false, at: 0, vx: 0, vy: 0 })
+  const tapped = useRef({ x: 0, y: 0, at: -1000 })
   const spot = (e: { clientX: number; clientY: number }) => {
     const r = box.current!.getBoundingClientRect()
     return { x: e.clientX - r.left, y: e.clientY - r.top }
   }
-  const found = (p: { x: number; y: number }, reach: number) => {
+  const found = (p: Spot, reach: number) => {
     const o = sky.current
     return o.look ? under(galaxy.stars, o.look, o.size, p, reach, can) : undefined
   }
-  const named = (p: { x: number; y: number }) =>
+  const named = (p: Spot) =>
     sky.current.labels.find((l) => Math.abs(l.x - p.x) < l.w / 2 + 6 && Math.abs(l.y - p.y) < l.h / 2 + 5)
+  /** The star at a point, or the one whose card is there. */
+  const starAt = (p: Spot, reach: number) => {
+    const l = named(p)
+    if (l?.kind === 'card') return byId.get(+l.id)
+    const s = found(p, reach)
+    return s && !(l && !found(p, 6)) ? s : undefined
+  }
+  function enclosed(line: Spot[]) {
+    const o = sky.current
+    if (!o.look || line.length < 3) return []
+    return galaxy.stars.filter((s) => can(s) && inside(line, toView(o.look!, o.size, s))).map((s) => s.id)
+  }
 
   return (
     <div
@@ -355,31 +710,50 @@ export function SkyCanvas({
       role="group"
       tabIndex={0}
       aria-label={label}
-      className="absolute inset-0 cursor-grab touch-none overflow-hidden outline-none select-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset active:cursor-grabbing"
+      className={`absolute inset-0 touch-none overflow-hidden outline-none select-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset ${drawing ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'}`}
       onKeyDown={(e) => {
         const o = sky.current
         if (!o.look || e.metaKey || e.ctrlKey || e.altKey) return
-        const by: Record<string, [number, number]> = {
-          ArrowLeft: [80, 0],
-          ArrowRight: [-80, 0],
-          ArrowUp: [0, 80],
-          ArrowDown: [0, -80],
+        const ways: Record<string, [number, number]> = {
+          ArrowLeft: [-1, 0],
+          ArrowRight: [1, 0],
+          ArrowUp: [0, -1],
+          ArrowDown: [0, 1],
         }
-        if (by[e.key]) o.look = panned(o.look, ...by[e.key])
-        else if (e.key === '+' || e.key === '=') return fly(zoomed(o.look, o.size, 1.6))
-        else if (e.key === '-') return fly(zoomed(o.look, o.size, 1 / 1.6))
-        else if (e.key === '0') return fly(all(galaxy.stars, o.size))
-        else return
+        const way = ways[e.key]
+        const at = star === null ? undefined : byId.get(star)
+        if (way && at) {
+          const next = towards(galaxy.stars, at, way, can)
+          if (next) {
+            onStar(next.id)
+            follow(next)
+          }
+        } else if (way) o.look = panned(o.look, -80 * way[0], -80 * way[1])
+        else if (e.key === '+' || e.key === '=') fly(zoomed(o.look, o.size, 1.6))
+        else if (e.key === '-') fly(zoomed(o.look, o.size, 1 / 1.6))
+        else if (e.key === '0') aim(() => framed(all)(galaxy.stars))
+        else if (e.key === 'Enter' && at) onOpen(at.id)
+        else if (e.key === 'Escape') {
+          if (!o.line) onBack()
+          o.line = null
+        } else return
         e.preventDefault()
+        e.stopPropagation()
         ask()
       }}
       onPointerDown={(e) => {
+        if (e.button > 0) return
         const p = spot(e)
         const o = sky.current
-        o.flight = o.glide = null
+        o.flight = o.glide = o.over = null
         fingers.current.set(e.pointerId, p)
-        if (fingers.current.size === 1) press.current = { ...p, moved: false, at: e.timeStamp, vx: 0, vy: 0 }
-        else press.current.moved = true
+        if (fingers.current.size === 1) {
+          press.current = { ...p, moved: false, at: e.timeStamp, vx: 0, vy: 0 }
+          o.line = drawing || (e.shiftKey && e.pointerType === 'mouse') ? [p] : null
+        } else {
+          press.current.moved = true
+          o.line = null
+        }
         e.currentTarget.setPointerCapture?.(e.pointerId)
       }}
       onPointerMove={(e) => {
@@ -388,8 +762,8 @@ export function SkyCanvas({
         const was = fingers.current.get(e.pointerId)
         if (!was) {
           if (e.pointerType !== 'mouse') return
-          const over = found(p, REACH)?.id ?? null
-          box.current!.style.cursor = over !== null || named(p) ? 'pointer' : ''
+          const over = starAt(p, REACH)?.id ?? null
+          box.current!.style.cursor = !drawing && (over !== null || named(p)) ? 'pointer' : ''
           if (over !== o.over) {
             o.over = over
             ask()
@@ -400,13 +774,17 @@ export function SkyCanvas({
         const down = press.current
         if (!down.moved && Math.hypot(p.x - down.x, p.y - down.y) < 5) return
         down.moved = true
+        o.aim = null
         const other = [...fingers.current].find(([id]) => id !== e.pointerId)?.[1]
-        if (other) {
+        if (o.line && !other) {
+          const end = o.line.at(-1)!
+          if (Math.hypot(p.x - end.x, p.y - end.y) > 3) o.line.push(p)
+        } else if (other) {
           const before = Math.hypot(was.x - other.x, was.y - other.y)
           const after = Math.hypot(p.x - other.x, p.y - other.y)
           o.look = panned(o.look, (p.x - was.x) / 2, (p.y - was.y) / 2)
           if (before > 0)
-            o.look = zoomed(o.look, o.size, after / before, { x: (p.x + other.x) / 2, y: (p.y + other.y) / 2 })
+            o.look = zoomed(o.look, o.size, after / before, nearest({ x: (p.x + other.x) / 2, y: (p.y + other.y) / 2 }))
         } else {
           o.look = panned(o.look, p.x - was.x, p.y - was.y)
           const took = Math.max(1, e.timeStamp - down.at)
@@ -418,30 +796,41 @@ export function SkyCanvas({
         ask()
       }}
       onPointerUp={(e) => {
+        const o = sky.current
         const only = fingers.current.size === 1
-        fingers.current.delete(e.pointerId)
+        if (!fingers.current.delete(e.pointerId)) return
         const down = press.current
         if (!only) return
+        const line = o.line
+        o.line = null
         if (down.moved) {
-          if (!still() && e.timeStamp - down.at < 60) sky.current.glide = { vx: down.vx, vy: down.vy }
+          if (line) {
+            const ids = enclosed(line)
+            if (ids.length) onDrawn(ids)
+          } else if (!still() && e.timeStamp - down.at < 60) o.glide = { vx: down.vx, vy: down.vy }
           return ask()
         }
         const p = spot(e)
+        const again =
+          e.timeStamp - tapped.current.at < 320 && Math.hypot(p.x - tapped.current.x, p.y - tapped.current.y) < 24
+        tapped.current = { ...p, at: again ? -1000 : e.timeStamp }
+        const s = starAt(p, e.pointerType === 'mouse' ? REACH : 24)
         const theirs = named(p)
-        const star = found(p, e.pointerType === 'mouse' ? REACH : 24)
-        if (star && !(theirs && !found(p, 6))) onStar(star.id)
-        else if (theirs) onTheme(theirs.id)
+        ask()
+        if (again && o.look && !picked) return s ? onOpen(s.id) : fly(zoomed(o.look, o.size, 2.2, nearest(p)))
+        if (s) onStar(s.id)
+        else if (theirs && theirs.kind !== 'card') onGroup(theirs.id)
         else onStar(null)
       }}
-      onPointerCancel={(e) => fingers.current.delete(e.pointerId)}
+      onPointerCancel={(e) => {
+        fingers.current.delete(e.pointerId)
+        sky.current.line = null
+        ask()
+      }}
       onPointerLeave={() => {
         if (sky.current.over === null) return
         sky.current.over = null
         ask()
-      }}
-      onDoubleClick={(e) => {
-        const o = sky.current
-        if (o.look && !found(spot(e), REACH)) fly(zoomed(o.look, o.size, 2.2, spot(e)))
       }}
     >
       <canvas ref={canvas} aria-hidden="true" className="block size-full font-sans" />
@@ -449,6 +838,8 @@ export function SkyCanvas({
         <span className="bg-surface text-strong" />
         <span className="text-muted" />
         <span className="text-accent" />
+        <span className="border border-default bg-pop font-serif" />
+        <span className="bg-scrim" />
         {(
           [
             'red',
@@ -474,14 +865,20 @@ export function SkyCanvas({
 
 /** The colours of the person's theme, as a canvas takes them. */
 function readPaint(from: HTMLElement): Paint {
-  const [base, muted, accent, ...hues] = [...from.children].map((el) => ({
+  const [base, muted, accent, card, shade, ...hues] = [...from.children].map((el) => ({
     text: getComputedStyle(el).color,
     ground: getComputedStyle(el).backgroundColor,
+    edge: getComputedStyle(el).borderTopColor,
+    font: getComputedStyle(el).fontFamily,
     hue: (el as HTMLElement).dataset.hue,
   }))
   const dark = getComputedStyle(from).colorScheme.includes('dark')
   return {
     dark,
+    card: card.ground,
+    edge: card.edge,
+    serif: card.font,
+    shade: shade.ground,
     strong: base.text,
     ground: base.ground,
     muted: muted.text,
@@ -558,7 +955,8 @@ function mistOf(g: Galaxy, hues: Map<number, StarHue>, p: Paint): HTMLCanvasElem
   c.globalAlpha = 0.055
   for (let i = 0; i < g.stars.length; i += every) {
     const s = g.stars[i]
-    const hue = hues.get(s.theme) ?? 'slate'
+    const hue = hues.get(s.id)
+    if (!hue) continue
     let puff = puffs.get(hue)
     if (!puff) {
       puff = puffOf(p.hues.get(hue) ?? p.muted, 64)
@@ -569,11 +967,4 @@ function mistOf(g: Galaxy, hues: Map<number, StarHue>, p: Paint): HTMLCanvasElem
     c.drawImage(puff, x - 26, y - 26, 52, 52)
   }
   return el
-}
-
-function cut(c: CanvasRenderingContext2D, text: string, most: number) {
-  if (c.measureText(text).width <= most) return text
-  let n = Math.floor((text.length * most) / c.measureText(text).width)
-  while (n > 1 && c.measureText(text.slice(0, n) + '…').width > most) n--
-  return text.slice(0, n).trimEnd() + '…'
 }

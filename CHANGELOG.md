@@ -47,6 +47,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
   selected. Any key you had chosen yourself keeps doing what you gave it.
 - **The minutes to read are true.** They were counted on everything a page is made of, its links too: a page of Wikipedia said 206 minutes
   for what takes 72. Rules and filters by minutes (`minutes:<10`) go by the new count. Nothing is counted again for the days already in your statistics.
+- **Work from the Galaxy.** Draw around some stars and mark those articles read, keep them or put them in a collection, all at once and
+  with a way back. Colour the map by theme, collection or source; come closer, and the stars open into cards with titles and pictures.
+  A collection shows the articles close to it that you have not filed yet, and a theme becomes a collection in one move. On a phone the
+  sky has the whole page, with the list on a sheet you pull up. **See in the Galaxy** takes you there from an article, a collection or a
+  source.
+- **Better names for the themes of the Galaxy**: the words closest to what a theme is about, and no longer those of a single title.
 
 ## 0.13.0 - 2027-01-01
 
