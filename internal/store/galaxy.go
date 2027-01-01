@@ -53,6 +53,7 @@ type OnMap struct {
 // OnMap reads the articles items the person can read, and the kept things kept, in no order. An article kept since
 // comes with the id of what was kept.
 func (s *Store) OnMap(ctx context.Context, items, kept []int64) ([]OnMap, error) {
+	// #nosec G202 -- fixed parts of SQL; every value is bound
 	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, coalesce((SELECT max(k.id) FROM memory k WHERE k.item_id = i.id), 0), i.title,
 		`+sourceName+`, i.published, coalesce(st.read_at, 0) > 0, coalesce(st.later_at, 0) > 0,
 		i.source_id, `+collectionsOf("i.id")+`
