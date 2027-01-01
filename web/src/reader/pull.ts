@@ -1,8 +1,11 @@
-// Pull to refresh on a phone, ported from OpenTodo's pull to sync (web/src/app/pullGesture.ts there): a finger that
+// Pulling a page past its edge on a phone: down from its top to refresh, up from the end of an article for the next. Ported from OpenTodo's pull to sync (web/src/app/pullGesture.ts there): a finger that
 // pulls the page down from its top asks the sources for what is new. Touch events only, so a mouse, a trackpad or a
 // wheel never starts it, and listened to on the window only while one eligible touch is down. It leaves alone what
 // another gesture owns: a card's swipe and the edge swipe (a sideways move), a scroller inside the page, a focused text
 // field, a selection, a handle with `touch-action: none` and an open dialog.
+
+/** The edge a page is pulled past. */
+export type Edge = 'top' | 'end'
 
 /** The gesture's numbers. */
 export const PULL = {
@@ -25,8 +28,8 @@ export interface PullStart {
   touches: number
   /** Where the finger landed, from the left edge. */
   x: number
-  /** The page's scroll position. */
-  scrollTop: number
+  /** How far the page is from that edge. */
+  away: number
   /** A refresh is still running. */
   busy: boolean
   /** A dialog or a sheet is open. */
@@ -37,13 +40,13 @@ export interface PullStart {
   owned: boolean
 }
 
-/** Whether a touch may become a pull: one finger, on a page at its top, that nothing else owns. */
+/** Whether a touch may become a pull: one finger, on a page at its edge, that nothing else owns. */
 export function pullStarts(s: PullStart): boolean {
-  return s.touches === 1 && s.scrollTop <= 0 && s.x >= PULL.edge && !s.busy && !s.modal && !s.selecting && !s.owned
+  return s.touches === 1 && s.away <= 1 && s.x >= PULL.edge && !s.busy && !s.modal && !s.selecting && !s.owned
 }
 
 /** Whether the move so far is a pull, belongs to something else ('leave'), or is undecided. A pull is at least twice
- * as far down as sideways. */
+ * as far along as sideways. */
 export function pullLockOf(dx: number, dy: number): 'pull' | 'leave' | null {
   if (Math.abs(dx) >= PULL.lockX) return 'leave'
   if (dy < PULL.lock) return null
@@ -82,10 +85,15 @@ export interface PullHandlers {
 const touchOf = (list: TouchList, id: number): Touch | undefined => Array.from(list).find((t) => t.identifier === id)
 
 /** Watches the page for pulls; returns a function that stops watching. */
-export function watchPull(page: HTMLElement, h: PullHandlers): () => void {
+export function watchPull(page: HTMLElement, h: PullHandlers, edge: Edge = 'top'): () => void {
   const doc = page.ownerDocument
   const win = doc.defaultView!
-  const top = () => doc.scrollingElement?.scrollTop ?? 0
+  const way = edge === 'top' ? 1 : -1
+  const away = () => {
+    const el = doc.scrollingElement
+    if (!el) return 0
+    return edge === 'top' ? el.scrollTop : el.scrollHeight - el.clientHeight - el.scrollTop
+  }
   let abort: () => void = () => {}
   const start = (e: TouchEvent) => {
     abort()
@@ -95,7 +103,7 @@ export function watchPull(page: HTMLElement, h: PullHandlers): () => void {
     const eligible = pullStarts({
       touches: e.touches.length,
       x: first.clientX,
-      scrollTop: top(),
+      away: away(),
       busy: h.busy(),
       modal: !!doc.querySelector('dialog[open], [aria-modal="true"]'),
       selecting: !!selection && !selection.isCollapsed,
@@ -116,8 +124,8 @@ export function watchPull(page: HTMLElement, h: PullHandlers): () => void {
     }
     const move = (ev: TouchEvent) => {
       const p = touchOf(ev.touches, id)
-      if (!p || ev.touches.length > 1 || top() > 0 || ev.defaultPrevented) return end(false)
-      const dy = p.clientY - y0
+      if (!p || ev.touches.length > 1 || away() > 1 || ev.defaultPrevented) return end(false)
+      const dy = way * (p.clientY - y0)
       if (!taken) {
         const lock = pullLockOf(p.clientX - x0, dy)
         if (lock === 'leave') return end(false)

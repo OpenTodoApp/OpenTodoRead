@@ -1290,6 +1290,23 @@
     text-decoration: none;
   }
   /* The note one went to, lit for a moment among the others. */
+  /* The paragraph the keys are on (memory/useHand.ts). */
+  & .at-hand {
+    position: relative;
+    outline: none;
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block: 0.15em;
+      inset-inline-start: -0.9rem;
+      width: 3px;
+      border-radius: 2px;
+      background: var(--ot-accent);
+    }
+  }
+  & pre.at-hand {
+    outline: 3px solid var(--ot-accent);
+  }
   & .landed {
     animation: landed 2.4s ease-out;
   }
@@ -1601,6 +1618,15 @@
   }
 }
 @keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+/* The outline comes once its margin is measured. */
+.outline-in {
+  animation: outline-in var(--duration-emphasis) ease-out;
+}
+@keyframes outline-in {
   from {
     opacity: 0;
   }

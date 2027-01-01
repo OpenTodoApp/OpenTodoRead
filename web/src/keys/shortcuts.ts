@@ -44,6 +44,10 @@ export const shortcuts = [
   // The arrows scroll the text, or turn its pages (reader/Pages.tsx).
   { id: 'pageNext', keys: ['→', 'Space'], section: 'article' },
   { id: 'pageBack', keys: ['←', 'Shift+Space'], section: 'article' },
+  { id: 'paragraphNext', keys: ['.'], section: 'article' },
+  { id: 'paragraphBack', keys: [','], section: 'article' },
+  { id: 'highlight', keys: ['h'], section: 'article' },
+  { id: 'note', keys: ['a'], section: 'article' },
   { id: 'nextArticle', keys: ['j'], section: 'article' },
   { id: 'previousArticle', keys: ['k'], section: 'article' },
   { id: 'markRead', keys: ['m'], section: 'article' },
@@ -73,7 +77,13 @@ export const ARROWS: OwnKeys = {
 
 /** Every shortcut with the keys it has for this person. The command bar's is fixed: it works while one writes. */
 export function shortcutsWith(own: OwnKeys = {}): Shortcut[] {
-  return shortcuts.map((s) => ({ ...s, keys: (s.id !== 'commands' && own[s.id]) || s.keys }))
+  // A key the person gave to something stays there, also when the app later has a use of its own for it.
+  const taken = (s: Shortcut, key: string) =>
+    shortcuts.some((o) => o.id !== s.id && own[o.id]?.includes(key) && together(scopeOf(o), scopeOf(s)))
+  return shortcuts.map((s) => ({
+    ...s,
+    keys: s.id === 'commands' ? s.keys : (own[s.id] ?? s.keys.filter((k) => !taken(s, k))),
+  }))
 }
 
 /** Whether two shortcuts can be asked for at the same moment, so that one key cannot mean both. */
@@ -82,7 +92,7 @@ const together = (a: Scope, b: Scope) => a === b || a === 'everywhere' || b === 
 /** The changes with `keys` given to a shortcut. A key means one thing: it leaves the shortcut that had it. What is as
  * the app has it is not kept. */
 export function give(own: OwnKeys, id: ShortcutId, keys: readonly string[]): OwnKeys {
-  const all = shortcutsWith(own)
+  const all: Shortcut[] = shortcuts.map((s) => ({ ...s, keys: own[s.id] ?? s.keys }))
   const scope = scopeOf(all.find((s) => s.id === id)!)
   const next = all.map((s) =>
     s.id === id

@@ -159,3 +159,29 @@ export function goToChapter(box: HTMLElement | null, chapter: Chapter) {
   if (!to.matches('a[href]')) to.tabIndex = -1
   to.focus({ preventScroll: true })
 }
+
+/** Of all the chapters, those to show at a glance: the first ones, and the parts of what is being read. */
+export function inSight(chapters: Chapter[], now: number): number[] {
+  // A title over everything is not a choice: what is under it is.
+  const first = [0, 1, 2].find((d) => chapters.filter((c) => c.depth <= d).length >= FEWEST) ?? DEEPEST
+  const open = new Set<number>()
+  for (let i = now, depth = Infinity; i >= 0; i--)
+    if (chapters[i].depth < depth) {
+      open.add(i)
+      depth = chapters[i].depth
+    }
+  const over: number[] = []
+  return chapters.flatMap((c, i) => {
+    while (over.length && chapters[over.at(-1)!].depth >= c.depth) over.pop()
+    const shown = c.depth <= first || open.has(over.at(-1) ?? -1)
+    over.push(i)
+    return shown ? [i] : []
+  })
+}
+
+/** The minutes left of a text that scrolls: none once its end is in view. */
+export function leftOf(box: HTMLElement | null, minutes: number): number {
+  const text = box?.querySelector('.article')?.getBoundingClientRect()
+  if (!text?.height || text.bottom <= window.innerHeight) return 0
+  return Math.max(1, Math.round(minutes * Math.min(1, (text.bottom - 64) / text.height)))
+}

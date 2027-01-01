@@ -178,7 +178,11 @@ export function unpaint(root: HTMLElement) {
 export function selected(root: HTMLElement): { quote: string; at: number } | null {
   const sel = window.getSelection()
   if (!sel || sel.isCollapsed || sel.rangeCount === 0) return null
-  const range = sel.getRangeAt(0)
+  return quoteOf(root, sel.getRangeAt(0))
+}
+
+/** The words of a range as the server reads them, and where they start; null when it has none. */
+export function quoteOf(root: HTMLElement, range: Range): { quote: string; at: number } | null {
   if (!root.contains(range.startContainer)) return null
   const { text, points } = textMap(root)
   // The words are read as the server reads them, and not from the range, which joins the end of a paragraph to the next.

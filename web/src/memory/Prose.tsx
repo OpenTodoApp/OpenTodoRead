@@ -13,6 +13,7 @@ import { noteOf, placeOf } from '../rich/notes'
 import { PictureViewer } from '../rich/PictureViewer'
 import { isPicture, pictureOf, picturesIn, type Picture } from '../rich/pictures'
 import { loadDrawer } from '../rich/tex'
+import { useHand } from './useHand'
 import { layBeside, paint, selected, unpaint, writeBeside } from './marks'
 
 /** Where something stands over the text: from the corner of its box, or of the window when the text is in pages, whose box
@@ -133,10 +134,8 @@ export function Prose({
         return
       }
       const r = window.getSelection()!.getRangeAt(0).getBoundingClientRect()
-      const fixed = !!pagesOf(box.current)
-      const o = fixed ? { left: 0, top: 0 } : box.current.getBoundingClientRect()
       // Of a long selection the first line may be out of view: the bar stays in it, under the tools of the article.
-      setBar({ ...at, x: r.left - o.left + r.width / 2, y: Math.max(r.top, BAR) - o.top, fixed })
+      setBar({ ...at, ...over(r, Math.max(r.top, BAR)) })
       setNote('')
       setCopied(false)
     }
@@ -199,12 +198,13 @@ export function Prose({
   function clickMark(e: React.MouseEvent) {
     const el = (e.target as HTMLElement).closest('mark[data-mark], [data-beside]') as HTMLElement | null
     const m = el && marks.find((x) => String(x.id) === (el.dataset.mark ?? el.dataset.beside))
-    if (!m || !box.current) return
+    if (m) openNote(m, el)
+  }
+
+  function openNote(m: Mark, el: Element) {
     const r = el.getBoundingClientRect()
-    const fixed = !!pagesOf(box.current)
-    const o = fixed ? { left: 0, top: 0 } : box.current.getBoundingClientRect()
-    const y = fixed ? Math.min(r.bottom, window.innerHeight - NOTE) : r.bottom - o.top
-    setOpen({ mark: m, x: r.left - o.left + r.width / 2, y, fixed })
+    setBar(null)
+    setOpen({ mark: m, ...over(r, pagesOf(el) ? Math.min(r.bottom, window.innerHeight - NOTE) : r.bottom) })
     setNote(m.note ?? '')
   }
 
@@ -219,6 +219,33 @@ export function Prose({
     if (!bar) return
     setCopied(await copyText(`“${bar.quote}” — ${cite}`))
   }
+
+  /** Where something of these words stands over the text. */
+  function over(r: DOMRect, y: number): Place {
+    const fixed = !!pagesOf(box.current)
+    const o = fixed ? { left: 0, top: 0 } : box.current!.getBoundingClientRect()
+    return { x: r.left - o.left + r.width / 2, y: y - o.top, fixed }
+  }
+
+  useHand({
+    text,
+    marks,
+    on: !!onMark,
+    busy: !!bar || !!open,
+    onMark: (quote, at) => onMark?.(quote, at, ''),
+    onUnmark,
+    onNote: (chosen, r) => {
+      setNote('')
+      setOpen(null)
+      setBar({ ...chosen, ...over(r, Math.max(r.top, BAR)), mode: 'note' })
+    },
+    onOpen: (m, p) => openNote(m, p),
+    onLeave: () => {
+      setBar(null)
+      setOpen(null)
+      window.getSelection()?.removeAllRanges()
+    },
+  })
 
   const below = (x: number, y: number) => ({ left: `clamp(0px, ${x}px - 9rem, 100% - 18rem)`, top: y + 6 })
 
@@ -410,7 +437,7 @@ export function Prose({
 }
 
 /** After a link that led elsewhere in the text, the way back to the words it was on; it goes once one reads on there. */
-function WayBack({ words, onBack, onClose }: { words: Words; onBack: () => void; onClose: () => void }) {
+export function WayBack({ words, onBack, onClose }: { words: Words; onBack: () => void; onClose: () => void }) {
   const close = useRef(onClose)
   useEffect(() => {
     close.current = onClose

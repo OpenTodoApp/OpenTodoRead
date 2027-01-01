@@ -178,6 +178,10 @@ A long text has its contents behind a button among the tools (proposal A of issu
 and a list before it; `ContentsMenu.tsx`): a `Popover` on a computer, a `Dialog` with `sheet` on a phone. The tools stay five: Listen
 goes to the sheet of the three dots, there only.
 
+In the margin of an article that is alone in a window with room for it (`Outline.tsx`, 2027-01-01, after that choice, and only where it takes nothing from the text), the contents are beside the text in
+place of that button: only names, in the quiet grey of the small text, the one being read dark, the parts of that chapter and no
+others, and the minutes left. The paragraph the keys are on has a line beside it, `.at-hand`.
+
 A PDF is read as text, and "Text / Pages" among its tools shows its pages (`PdfPages.tsx`, #222): on `bg-paper`, white in dark
 too, as wide as the text and, larger, as the window; edge to edge on a phone; with one floating pill for the page and the zoom. What
 acts on words (their look, Highlight) is not there. Without text there is no

@@ -363,6 +363,10 @@ export const uk: Words = {
     leave: 'Зняти вибір',
     pageNext: 'Наступна сторінка',
     pageBack: 'Попередня сторінка',
+    paragraphNext: 'Наступний абзац',
+    paragraphBack: 'Попередній абзац',
+    highlight: 'Виділити абзац або вибрані слова',
+    note: 'Написати нотатку',
     nextArticle: 'Наступна стаття',
     previousArticle: 'Попередня стаття',
     markRead: 'Позначити прочитаною або непрочитаною',
@@ -1059,6 +1063,7 @@ export const uk: Words = {
   pinIt: 'Закріпити на бічній панелі',
   unpinIt: 'Відкріпити від бічної панелі',
   thenIfYouLike: 'Потім, якщо хочете',
+  nextIs: (title: string) => `Далі: ${title}`,
   whyThese: 'Чому саме ці?',
   yourPicks: (n: number) =>
     n === 5 ? 'Ваша п’ятірка на сьогодні' : n === 1 ? 'Ваша стаття на сьогодні' : `Ваш вибір на сьогодні (${n})`,

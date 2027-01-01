@@ -14,9 +14,10 @@ import { rightToLeft, translationChoices, type TranslationChoice } from './langu
 import { useQueueActions } from '../player/useQueueActions'
 import type { Entity, Item, Kept, Mark, OTDItem, Translation } from '../api'
 import type { Words } from '../i18n/words'
-import { useKeyOf } from '../keys/useKeys'
+import { cap } from '../keys/ShortcutKeys'
+import { useKeyOf, useKeys, useShortcuts } from '../keys/useKeys'
 import { usePlayer, useShown } from '../player/usePlayer'
-import { Button, Chip, hueOf, Icon, Problem, SegmentedControl, type IconName } from '../ui'
+import { Button, Chip, hueOf, Icon, Problem, Kbd, SegmentedControl, type IconName } from '../ui'
 import { Edits } from './Edits'
 import { Episode } from './Episode'
 import { imagesWait } from '../offline/copy'
@@ -37,6 +38,8 @@ import { Pages, type Turned } from './Pages'
 import { useTextLook } from './textLook'
 import { TextLookMenu } from './TextLookMenu'
 import { useChapters } from './contents'
+import { Outline, useMargin } from './Outline'
+import { PullOn } from './PullOn'
 import { ContentsMenu } from './ContentsMenu'
 import { putOff, shortDay } from './place'
 import { whereIs } from '../library/when'
@@ -46,11 +49,15 @@ import { stateOf } from './state'
 import { fileOf, hasPages, originalOf, pageTurn } from './original'
 import { PdfPages } from './PdfPages'
 import { Video } from './Video'
+import { WayBack } from '../memory/Prose'
 import { directionOf } from '../rich/dress'
 import { goToPlace, isTimed, placeIn, secondIn, usePlace } from './usePlace'
 import { useWatch } from './useWatch'
 import { WholeText, type PageWork } from './WholeText'
 import { MakeSpeech, WriteSaid } from './SoundWork'
+
+/** How long an article is open before the next is read ahead: who only looks in does not ask for more. */
+const AHEAD = 4000
 
 /** One article on a quiet page: a few icon actions, the title large, then the text in a serif. Similar articles and
  * the summary come from the container, which fetches them. */
@@ -98,6 +105,7 @@ export function ArticleView({
   whole = false,
   readAtEnd = true,
   next,
+  onNextNear,
   onTextWidth,
   onSource,
 }: {
@@ -165,6 +173,8 @@ export function ArticleView({
   readAtEnd?: boolean
   /** The next article to read, offered once at the end. */
   next?: Item
+  /** It is about to be asked for. */
+  onNextNear?: (it: Item) => void
   /** The person chose how wide the text is: its column makes room for it. */
   onTextWidth?: () => void
   /** Of an episode: opens the page of its podcast. */
@@ -211,6 +221,30 @@ export function ArticleView({
   const bare = useMemo(() => untitled(translation?.title ?? item.title, html), [translation, item.title, html])
   const chapters = useChapters(text, html, isEpisode(item) || item.video ? 0 : item.minutes, item.chapters)
   const contents = !pages && chapters.length > 0
+  const margin = useMargin(text, whole && contents && !paged)
+  /** Where one was before a chapter took them elsewhere. */
+  const [from, setFrom] = useState<{ id: number; place: number }>()
+  const leaving = () => {
+    const place = text.current ? placeIn(text.current) : 0
+    setFrom(place > 0 ? { id: item.id, place } : undefined)
+  }
+  // At its very end the key that reads on goes to the next article, which is there already.
+  const goOn = next && (() => onOpen(next))
+  const pageKey = useShortcuts()
+    .find((s) => s.id === 'pageNext')
+    ?.keys.at(-1)
+  useKeys('article', goOn && !paged ? { pageNext: (e) => (e.repeat || !atEnd(text.current) ? false : goOn()) } : {})
+  const near = useRef(onNextNear)
+  useEffect(() => {
+    near.current = onNextNear
+  })
+  const nextID = next?.id
+  useEffect(() => {
+    if (!next || !near.current) return
+    const t = setTimeout(() => near.current?.(next), AHEAD)
+    return () => clearTimeout(t)
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [item.id, nextID])
   const showPages = (on: boolean) => setChosen({ ...look, pages: on, place: on ? placeIn(text.current!) : look.place })
   // Back to the text where it was left.
   useLayoutEffect(() => {
@@ -449,9 +483,16 @@ export function ArticleView({
       </div>
       {next && (
         <section aria-labelledby="then" className="mt-12 border-t border-soft pt-8">
-          <h2 id="then" className="text-meta text-muted">
-            {words.thenIfYouLike}
-          </h2>
+          <div className="flex items-center justify-between">
+            <h2 id="then" className="text-meta text-muted">
+              {words.thenIfYouLike}
+            </h2>
+            {pageKey && (
+              <span aria-hidden="true" className="pointer-coarse:hidden max-lg:hidden">
+                <Kbd>{cap(pageKey, words)}</Kbd>
+              </span>
+            )}
+          </div>
           <ul className="mt-5">
             <Piece item={next} words={words} lang={lang} decide={decide?.(next)} onOpen={onOpen} />
           </ul>
@@ -554,8 +595,8 @@ export function ArticleView({
         )}
         <div className="ml-auto flex items-center gap-1">
           {/* The tools are five at most: with the contents, listening is in the sheet. */}
-          {contents ? (
-            <ContentsMenu key={item.id} words={words} chapters={chapters} text={text} />
+          {contents && !margin ? (
+            <ContentsMenu key={item.id} words={words} chapters={chapters} text={text} onPick={leaving} />
           ) : (
             listen && (
               <Tool label={listen.label} pressed={listen.on} onClick={pressListen}>
@@ -588,7 +629,7 @@ export function ArticleView({
           ai={ai}
           summary={summary}
           summing={summing}
-          listen={contents ? listen : undefined}
+          listen={contents && !margin ? listen : undefined}
           onListen={pressListen}
           whole={turnPage && !pages ? { on: item.page === 'read', run: turnPage } : undefined}
           translated={translation !== undefined}
@@ -598,6 +639,18 @@ export function ArticleView({
           onOpenTodo={onOpenTodo}
           onCorrect={onCorrect}
           onClose={() => setMore(false)}
+        />
+      )}
+      {margin > 0 && (
+        <Outline
+          key={item.id}
+          words={words}
+          chapters={chapters}
+          text={text}
+          minutes={item.minutes ?? 0}
+          width={margin}
+          end={spoken.dir === 'rtl'}
+          onPick={leaving}
         />
       )}
       {episode ? (
@@ -640,7 +693,7 @@ export function ArticleView({
           </div>
         </div>
       ) : paged ? (
-        <Pages key={item.id} words={words} onTurn={setTurned}>
+        <Pages key={item.id} words={words} onTurn={setTurned} onPast={goOn}>
           {article}
           {others}
         </Pages>
@@ -650,6 +703,17 @@ export function ArticleView({
         </div>
       )}
       {!paged && others}
+      {next && !paged && <PullOn words={words} next={next} onOpen={onOpen} />}
+      {from?.id === item.id && (
+        <WayBack
+          words={words}
+          onBack={() => {
+            goToPlace(text.current!, from.place)
+            setFrom(undefined)
+          }}
+          onClose={() => setFrom(undefined)}
+        />
+      )}
       {keptOpen && !keptOpen.wide && keptMenuOf(false)}
       <PhoneActions
         words={words}
@@ -763,6 +827,14 @@ function useReadSoFar(id: number): { read: number; on: boolean } {
     return () => document.removeEventListener('scroll', scrolled, { capture: true })
   }, [id])
   return at
+}
+
+/** Whether an article that scrolls is at its very end. */
+function atEnd(text: HTMLElement | null): boolean {
+  const pane = text?.closest('article')
+  const own = pane && pane.scrollHeight > pane.clientHeight + 1 && getComputedStyle(pane).overflowY === 'auto'
+  const el = own ? pane : document.scrollingElement
+  return !!el && el.scrollTop + el.clientHeight >= el.scrollHeight - 2
 }
 
 /** A swipe from the left edge goes back, as a phone's own back gesture does: from the first 24 px, mostly sideways,

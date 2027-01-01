@@ -111,11 +111,19 @@ Turn off **Open on the five of today** in **Settings › Appearance** (`otr them
 
 A book, or an article, of ten minutes or more with at least three chapters or headings has a list button above it: **Contents**. It shows the chapters, the minutes each takes and the one you are in; press one to go there. **Listen** is then behind the three dots. An EPUB shows its own list of chapters when it has one. Everything else, and a book you added before Read could do this, shows the headings of its text.
 
+When the article is alone in a wide window the contents stay beside the text, in the margin, and say how many minutes are left. After you go to a chapter, **Back to where you were** takes you back.
+
+## From one article to the next
+
+The end of an article offers the next one to read, which is there already when you go to it. On a phone, pull the page up past its end and let go. With the keyboard, press the space bar once more.
+
 ## With the keyboard
 
 In a list, `j` and `k`, or the arrows, move; `Enter` or `→` opens, `d` puts off, `x` skips, `m` marks read or unread. `Ctrl+↓` marks an article read and goes to the next, `Shift+↓` leaves it unread and goes to the next. `v` begins choosing many: then `v` or `Enter` ticks the row you are on, `d`, `x` and `m` decide for all those chosen, and `Esc` ends it.
 
 In an article, `j` and `k` go to the next and the previous one, and the arrows scroll the text or, in pages, turn it, as the space bar does. `n` marks it read and goes to the next, `u` leaves it unread and goes to the next, `m` marks it read or unread. `f` reads the whole text from its page, or goes back to the feed's. `s` keeps it, `v` opens the original and `Esc` goes back.
+
+You can highlight without the mouse. `.` and `,` go from one paragraph to the next and back: a line beside it shows which. `h` highlights it, and again takes the highlight away; `a` writes a note on it. With some words selected, `h` and `a` are for those.
 
 From anywhere, `/` searches, and `g` followed by a letter goes to a place: `t` Today, `h` Podcasts, `l` Library, `m` what you kept, `g` the Galaxy, `e` Explore, `s` Settings. `?` shows all the keys, those of the screen you are on first.
 

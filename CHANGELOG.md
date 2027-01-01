@@ -18,6 +18,13 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Look at the pictures.** Press one to see it as large as your screen, and go through all those of the article with the arrows or a
   swipe. Two taps, two fingers or the wheel bring it closer. Galleries are a grid, thumbnails of Wikipedia are as wide as the text, and large photographs that did
   not come now do, up to 25 MB.
+- **The contents beside the text.** A long article alone in a wide window has its chapters in the margin, with the one you are in and the minutes
+  left. After going to a chapter, one press brings you back to where you were.
+- **On to the next article.** Pull past the end of an article on a phone, or press the space bar there once more, and the next one opens at once.
+- **Highlight from the keyboard.** `.` and `,` go from paragraph to paragraph, `h` highlights it and `a` writes a note on it, or on the words you
+  selected. Any key you had chosen yourself keeps doing what you gave it.
+- **The minutes to read are true.** They were counted on everything a page is made of, its links too: a page of Wikipedia said 206 minutes
+  for what takes 72. Rules and filters by minutes (`minutes:<10`) go by the new count. Nothing is counted again for the days already in your statistics.
 
 ## 0.13.0 - 2026-12-31
 

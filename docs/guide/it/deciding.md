@@ -111,11 +111,19 @@ Spegni **Apri sui cinque di oggi** in **Impostazioni › Aspetto** (`otr theme -
 
 Un libro o un articolo di almeno dieci minuti, con tre capitoli o titoli o più, ha in alto un bottone con una lista: **Indice**. Mostra i capitoli, i minuti di ognuno e quello in cui sei; premine uno per andarci. **Ascolta** è allora dietro i tre puntini. Un EPUB mostra il proprio indice, quando ce l’ha. Tutto il resto, e un libro aggiunto prima che Read sapesse farlo, mostra i titoli del testo.
 
+Quando l’articolo è da solo in una finestra larga l’indice resta accanto al testo, nel margine, e dice quanti minuti mancano. Dopo che sei andato a un capitolo, **Torna dov’eri** ti riporta indietro.
+
+## Da un articolo al successivo
+
+La fine di un articolo offre il prossimo da leggere, già pronto quando ci vai. Sul telefono tira la pagina in su oltre la fine e lascia. Con la tastiera premi ancora una volta la barra spaziatrice.
+
 ## Con la tastiera
 
 In un elenco `j` e `k`, o le frecce, si spostano; `Invio` o `→` apre, `d` rimanda, `x` salta, `m` segna letto o da leggere. `Ctrl+↓` segna letto un articolo e va al successivo, `Maiusc+↓` lo lascia da leggere e va al successivo. `v` comincia a sceglierne molti: poi `v` o `Invio` mette la spunta alla riga in cui sei, `d`, `x` e `m` decidono per tutti quelli scelti, ed `Esc` finisce.
 
 In un articolo `j` e `k` vanno al successivo e al precedente, e le frecce scorrono il testo o, con le pagine, le girano, come la barra spaziatrice. `n` lo segna letto e va al successivo, `u` lo lascia da leggere e va al successivo, `m` lo segna letto o da leggere. `f` legge il testo intero dalla sua pagina, o torna a quello del feed. `s` lo conserva, `v` apre l’originale ed `Esc` torna indietro.
+
+Puoi evidenziare senza il mouse. `.` e `,` vanno da un paragrafo all’altro, avanti e indietro: una linea accanto mostra quale. `h` lo evidenzia, e di nuovo toglie l’evidenziazione; `a` ci scrive una nota. Con delle parole selezionate, `h` e `a` valgono per quelle.
 
 Da ogni posto `/` cerca, e `g` seguito da una lettera va in un posto: `t` Oggi, `h` Podcast, `l` Libreria, `m` ciò che hai conservato, `g` la Galassia, `e` Esplora, `s` Impostazioni. `?` mostra tutti i tasti, prima quelli della schermata in cui sei.
 

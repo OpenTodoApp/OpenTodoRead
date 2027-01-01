@@ -555,7 +555,7 @@ const withFile = () => {
   }
 }
 
-const reading = (item: Item) => (
+const reading = (item: Item, more?: Partial<ComponentProps<typeof ArticleView>>) => (
   <article className="bg-surface">
     <ArticleView
       decide={() => deciding(false)}
@@ -576,6 +576,7 @@ const reading = (item: Item) => (
       onMark={nothing}
       onMarkNote={nothing}
       onUnmark={nothing}
+      {...more}
     />
   </article>
 )
@@ -1356,6 +1357,21 @@ export const Contents: StoryObj = {
     window.scrollBy(0, -80)
     await drawn()
     canvasElement.querySelector<HTMLElement>(`[aria-label="${words.contents}"]`)!.click()
+  },
+}
+
+/** Alone in a wide window the contents are in the margin; the keys are on a paragraph. On a phone, its end with the next. */
+export const Beside: StoryObj = {
+  render: () => <PlayerContext value={still(null)}>{reading(book, { whole: true, next: paper })}</PlayerContext>,
+  play: async ({ canvasElement }) => {
+    const drawn = () => new Promise((done) => setTimeout(done, 200))
+    await document.fonts.ready
+    await drawn()
+    if (innerWidth < 1024) return window.scrollTo(0, document.documentElement.scrollHeight)
+    canvasElement.querySelectorAll('.article h3')[1].scrollIntoView()
+    await drawn()
+    for (const key of ['.', '.']) window.dispatchEvent(new KeyboardEvent('keydown', { key }))
+    await drawn()
   },
 }
 
