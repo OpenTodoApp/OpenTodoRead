@@ -144,7 +144,7 @@ configured.
 
 ## Checks
 
-On every pull request: `go vet`, staticcheck, govulncheck and the tests (`scripts/check-go.sh`), the web checks, and the
-image started read-only. In `.github/workflows/security.yml`: CodeQL for Go and TypeScript, gosec and govulncheck, on
-pull requests, on main and weekly, with the results on the Security tab. Dependabot proposes updates weekly, after a
-7-day cooldown.
+On every pull request: `go vet`, staticcheck, govulncheck and the tests (`scripts/check-go.sh`), the web checks,
+`npm audit` of the packages that ship, and the image scanned for known vulnerabilities and started read-only. In
+`.github/workflows/security.yml`: CodeQL for Go and TypeScript, gosec and govulncheck, on pull requests, on main and
+weekly, with the results on the Security tab. Dependabot proposes updates weekly, after a 7-day cooldown.
