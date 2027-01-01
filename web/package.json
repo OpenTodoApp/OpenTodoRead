@@ -16,7 +16,8 @@
   "dependencies": {
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "temml": "^0.14.1"
   },
   "devDependencies": {
     "@storybook/addon-a11y": "^10.6.11",

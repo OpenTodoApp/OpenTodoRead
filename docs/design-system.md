@@ -13,7 +13,8 @@ one step at a time; `border-default`, `border-soft`, `border-input`; `bg-accent`
 focus. A source or a label takes a palette hue with `data-hue` and `bg-hue-soft text-hue`. Type steps are `text-hint`,
 `text-meta`, `text-body`, `text-prose`, `text-h3`, `text-title`, `text-h2`, `text-h1`, `text-display`; an article's
 text is the system serif, unless the person chooses another typeface above an article (`web/src/reader/textLook.ts`):
-Literata, Inter or Atkinson Hyperlegible Next, all SIL OFL, in `web/src/assets/fonts/` (384 kB, loaded only once chosen).
+Literata, Inter or Atkinson Hyperlegible Next, all SIL OFL, in `web/src/assets/fonts/` (384 kB, loaded only once chosen). Formulas
+are in STIX Two Math (SIL OFL, 392 kB, loaded only by a text with formulas on a device without a typeface for them).
 
 `npm test` fails on a raw colour or a palette class in a screen, and when the two dark blocks differ.
 

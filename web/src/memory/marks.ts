@@ -60,8 +60,9 @@ export function textMap(root: Node): { text: string; points: Point[] } {
       }
       return
     }
-    // A note beside the text is not part of it.
+    // A note beside the text is not part of it, nor is a formula drawn from its words, which are there too (rich/tex.ts).
     if (n instanceof HTMLElement && n.dataset.beside) return
+    if (n instanceof Element && n.tagName === 'math' && n.hasAttribute('data-drawn')) return
     const block = n.nodeType === Node.ELEMENT_NODE && blocks.has((n as Element).tagName)
     if (block) space = true
     for (let c = n.firstChild; c; c = c.nextSibling) walk(c)

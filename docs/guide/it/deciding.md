@@ -41,6 +41,8 @@ Scegli anche il carattere: quello del dispositivo, **Literata**, fatto per i lib
 
 **Pagine**, nello stesso menu, fa girare il testo una pagina alla volta, come in un libro, invece di farlo scorrere. In una finestra larga le pagine sono due, affiancate; con la colonna **Largo** è una sola. Sul telefono scorri con il dito di lato, o tocca lo schermo a destra e a sinistra; un tocco al centro fa tornare i pulsanti. Sul computer premi `→` e `←`, la barra spaziatrice, gira la rotella, o usa le due frecce in fondo, accanto al numero della pagina. Nelle pagine le righe lunghe di codice vanno a capo. Se ascolti l’articolo, la pagina gira insieme alla voce. I podcast, i video e le pagine originali di un PDF restano come sono.
 
+Il numero di una nota apre la nota lì dove sei: accanto, sul computer, dove basta fermarci sopra il puntatore, e in fondo allo schermo sul telefono. **Vai alla nota nel testo** ti porta fin lì, e **Torna dov’eri** ti riporta alla tua riga. Il codice ha un pulsante che lo copia, le formule sono disegnate, e una tabella larga scorre di lato da sola.
+
 Se lasci un articolo a metà, la volta dopo si apre allo stesso paragrafo, anche sugli altri tuoi dispositivi. Quando sei arrivato in fondo riparte dall’inizio.
 
 ## Che cosa è cambiato in un articolo
@@ -78,6 +80,8 @@ L’estensione per il browser salva la pagina come la vedi, anche dietro un acce
 ## Video
 
 La pagina di un video di YouTube, di un canale che segui o salvata nella libreria, è un articolo con il suo lettore video. YouTube non sa nulla finché non lo premi. Salva il video con l’estensione per il browser e arriva anche la trascrizione: leggila, sottolineala, ritrovane le parole più avanti. Premi un paragrafo per guardare da lì; mentre il video va, il testo lo segue. È lo stesso per un video della tua [memoria](memory.md), e per quelli di una [libreria di Readwise Reader](memory.md). YouTube mostra la trascrizione solo a chi è sulla pagina, quindi un video aggiunto dal suo indirizzo non ce l’ha, e alcuni video non ne hanno affatto. Spesso le parole le scrive una macchina, e possono essere sbagliate.
+
+Un video di YouTube dentro un articolo parte al suo posto quando lo premi; fino ad allora è solo un’immagine che arriva dal tuo server.
 
 ## Libri e documenti
 

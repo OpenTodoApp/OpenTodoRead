@@ -197,12 +197,14 @@ for people who run Read and the disclosure policy.
 - **Mechanism:** the still picture comes through the image proxy, and the frame is made only by a press (`web/src/reader/Video.tsx`), at an
   address the server builds from an identifier of eleven letters (`content.VideoID`), for an article and for something kept. It is another site's frame, the only one the
   policy allows (`frame-src https://www.youtube-nocookie.com`, `internal/server/server.go`); no script of YouTube's runs in the app, and
-  an article cannot bring a frame of its own (`content.Clean`). A transcript is read into plain paragraphs and escaped
+  an article cannot bring a frame of its own (`content.Clean`): a YouTube frame in its page becomes a still picture through the image proxy and a
+  link, written from the eleven letters alone (`internal/content/tidy.go`), and a press on it makes the same frame (`playHere`,
+  `web/src/rich/dress.ts`). A transcript is read into plain paragraphs and escaped
   (`internal/transcript`), that of a Reader library too. A video added by its address asks YouTube for its title alone, from the server. To follow the video, the app
   hears the messages of that frame alone, from YouTube's address alone, and takes from them a number of seconds and whether it plays; it
   sends the frame one fixed message, that it listens.
 - **Verified by:** `TestSaveAVideo` (`internal/server/save_test.go`), `TestImportLibraryVideos` (`internal/server/library_test.go`),
-  `TestVideoID` (`internal/content/video_test.go`), `web/src/reader/Video.test.tsx`, `web/src/memory/KeptView.test.tsx`.
+  `TestVideoID` (`internal/content/video_test.go`), `TestTidy` (`internal/content/tidy_test.go`), `web/src/rich/rich.test.ts`, `web/src/reader/Video.test.tsx`, `web/src/memory/KeptView.test.tsx`.
 - **Not defended:** once pressed, YouTube sees the person's address, their browser, the video, and the address of this server, without
   which it does not play. It may keep something in the browser from then on.
 
@@ -247,6 +249,11 @@ A feed, a site, or whoever controls its DNS.
   through the same client (`Client.Check` first, then the dialer's check), 20 seconds, 4 MB, HTML only, at most 60,000
   elements, three tries, never on the demo. The article found in it (`content.Article`) passes through `content.Clean`
   like a feed's HTML: same allow-list, images through the signed route; it reaches the AI as material like any article.
+  Formulas that come as MathML keep only the elements of MathML Core and a few attributes of size and spacing: no link, no style, no
+  `annotation-xml`, where HTML could hide (`mathElements`). Those written in TeX are drawn in the app by Temml, without its
+  commands that make links, pictures or attributes (`trust` off), at most 4000 characters each and 200 expansions; what it draws is MathML alone
+  (`web/src/rich/rich.test.ts`). Of the names a page gives its parts only those its own links lead to stay, each renamed `in-1`, `in-2`…, so none can pass for a part of the
+  app.
   The page is asked for once more, by the same way, a day after for an article the person chose, or when its feed changes
   (`lookAgain`); one that gives much less than before is not taken. What an article said before an edit is kept as plain
   text, at most ten versions of 200,000 characters, and compared in bounded time (`internal/diff`, `TestLongTexts`); the app

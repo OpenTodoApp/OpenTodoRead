@@ -41,6 +41,8 @@ You also choose the typeface: the one of your device, **Literata**, made for boo
 
 **Pages**, in the same menu, turns the text a page at a time, as in a book, instead of scrolling it. On a wide window two pages stand side by side; with the **Wide** column there is one. On a phone swipe, or tap at the right and at the left of the screen; a tap in the middle brings the buttons back. On a computer press `→` and `←`, the space bar, turn the wheel, or use the two arrows at the foot, beside the number of the page. In pages long lines of code wrap. If you listen to the article the page turns with the voice. Podcasts, videos and the original pages of a PDF stay as they are.
 
+The number of a note opens the note right there: beside it on a computer, where resting the pointer is enough, and at the foot of the screen on a phone. **Go to it in the text** takes you to it, and **Back to where you were** returns you to your line. Code has a button that copies it, formulas are drawn, and a wide table scrolls sideways on its own.
+
 Leave an article half read and it opens at the same paragraph the next time, on your other devices too. Once you have reached its end it opens from the top.
 
 ## What changed in an article
@@ -78,6 +80,8 @@ The browser extension saves the page as you see it, also behind a sign-in, and t
 ## Videos
 
 The page of a YouTube video, from a channel you follow or saved in the library, is an article with its player. YouTube is told nothing until you press it. Save the video with the browser extension and its transcript comes too: read it, highlight it, find its words later. Press a paragraph to watch from there; while the video plays, the text follows. It is the same for a video in your [memory](memory.md), and for one from a [Readwise Reader library](memory.md). YouTube shows a transcript only to who is on the page, so a video added by its address has none, and some videos have none at all. The words are often written by a machine, and can be wrong.
+
+A YouTube video inside an article plays in its place when you press it; until then it is only a picture from your server.
 
 ## Books and documents
 

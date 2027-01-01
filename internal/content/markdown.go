@@ -180,6 +180,14 @@ func inlineMarkdown(n *html.Node) string {
 			return s
 		}
 		return space(s, true) + "[" + words + "](" + to + ")" + space(s, false)
+	case "math":
+		// As notes write one. Without its TeX, the words it is made of.
+		if tex := strings.Join(strings.Fields(attr(n, "alttext")), " "); tex != "" && !strings.Contains(tex, "$") {
+			if attr(n, "display") == "block" {
+				return "$$" + tex + "$$"
+			}
+			return "$" + tex + "$"
+		}
 	case "img":
 		to := attr(n, "src")
 		if u, err := url.Parse(to); err == nil && u.Path == imageRoute {

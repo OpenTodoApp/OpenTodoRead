@@ -46,6 +46,7 @@ import { stateOf } from './state'
 import { fileOf, hasPages, originalOf, pageTurn } from './original'
 import { PdfPages } from './PdfPages'
 import { Video } from './Video'
+import { directionOf } from '../rich/dress'
 import { goToPlace, isTimed, placeIn, secondIn, usePlace } from './usePlace'
 import { useWatch } from './useWatch'
 import { WholeText, type PageWork } from './WholeText'
@@ -293,8 +294,10 @@ export function ArticleView({
   }
   const episode = isEpisode(item)
   /** The language of the text, for what reads it aloud and for its direction. */
-  const spoken =
-    translation && into !== 'interface' ? { lang: into, dir: rightToLeft(into) ? 'rtl' : undefined } : undefined
+  const spoken: { lang?: string; dir?: 'rtl' } =
+    translation && into !== 'interface'
+      ? { lang: into, dir: rightToLeft(into) ? 'rtl' : undefined }
+      : { dir: directionOf(translation?.title ?? item.title) }
   const cover = { name: item.source, picture: item.picture }
   const minutes = minutesOf(item)
   // What is left of an episode is in its player.
@@ -352,6 +355,7 @@ export function ArticleView({
           marks={translation ? undefined : marks}
           cite={[item.title, item.file ? item.author : item.source, item.url].filter(Boolean).join(', ')}
           from={{ title: item.title, source: item.file ? item.author : item.source }}
+          address={item.url}
           onMark={translation ? undefined : onMark}
           onAsk={ai ? onAsk : undefined}
           onNote={onMarkNote}
@@ -457,7 +461,7 @@ export function ArticleView({
   )
   const article = (
     <>
-      <p className="flex items-center gap-1.5 text-meta text-muted">
+      <p className={`flex items-center gap-1.5 text-meta text-muted ${spoken.dir === 'rtl' ? 'justify-end' : ''}`}>
         {!item.url && (
           <Icon
             name={item.file ? 'file-text' : 'mail'}
@@ -466,8 +470,13 @@ export function ArticleView({
           />
         )}
         <span>
-          {item.source} · <time dateTime={item.published}>{date}</time>
-          {item.author ? ` · ${item.author}` : ''}
+          <bdi>{item.source}</bdi> · <time dateTime={item.published}>{date}</time>
+          {item.author && (
+            <>
+              {' '}
+              · <bdi>{item.author}</bdi>
+            </>
+          )}
           {minutes ? ` · ${words.minutes(minutes)}` : ''}
           {item.read ? ` · ${whereIs(item, words, lang)}` : ''}
         </span>

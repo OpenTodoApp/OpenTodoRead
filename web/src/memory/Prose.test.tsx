@@ -69,7 +69,7 @@ describe('the links inside a text', () => {
         <p id="in-2">Not in the text.</p>
         <Prose
           words={en}
-          html={`<p>Tide<a id="in-1" href="#in-2">1</a> <a href="#in-9">gone</a></p><p id="in-2">A note. <a href="#in-1">Back</a></p>`}
+          html={`<p>Tide<a id="in-1" href="#in-2">1</a> <a href="#in-9">gone</a></p><h2 id="in-2">A chapter <a href="#in-1">Back</a></h2>`}
           cite=""
         />
       </>,
@@ -83,5 +83,27 @@ describe('the links inside a text', () => {
     expect(fireEvent.click(screen.getByText('gone'))).toBe(false)
     expect(went).toEqual(['in-2 start', 'in-1 center'])
     expect(location.href).toBe(at)
+  })
+})
+
+describe('a note of the text', () => {
+  const html =
+    '<p>Said<sup><a href="#in-1" id="in-2">1</a></sup>.</p><ol><li id="in-1">Who said it. <a href="#in-2">↩</a></li></ol>'
+
+  it('opens where its number is, goes to its place and comes back', () => {
+    Element.prototype.scrollIntoView = vi.fn()
+    render(<Prose words={en} html={html} cite="" />)
+    const number = screen.getByRole('link', { name: '1' })
+    fireEvent.click(number)
+    expect(screen.getByRole('dialog', { name: en.theNote }).textContent).toContain('Who said it.')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(number)
+    fireEvent.click(number)
+    fireEvent.click(screen.getByRole('button', { name: en.goToNote }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en.backToWords }))
+    expect(screen.queryByRole('button', { name: en.backToWords })).toBeNull()
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(2)
   })
 })

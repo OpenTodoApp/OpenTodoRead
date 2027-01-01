@@ -6,6 +6,11 @@ import { bring, pagesOf } from '../reader/places'
 import { AskPassage, type AskAbout } from './AskPassage'
 import type { From } from './out'
 import { QuotePicture } from './QuotePicture'
+import { NoteCard } from '../rich/NoteCard'
+import { colourCode } from '../rich/code'
+import { copied as sayCopied, dress, playHere } from '../rich/dress'
+import { noteOf, placeOf } from '../rich/notes'
+import { loadDrawer } from '../rich/tex'
 import { layBeside, paint, selected, unpaint, writeBeside } from './marks'
 
 /** Where something stands over the text: from the corner of its box, or of the window when the text is in pages, whose box
@@ -29,6 +34,7 @@ export function Prose({
   quotes = false,
   cite,
   from,
+  address,
   onMark,
   onNote,
   onUnmark,
@@ -43,6 +49,8 @@ export function Prose({
   cite: string
   /** What a picture of a highlight says under it; absent, there are no pictures. */
   from?: From
+  /** Where the text is on the web: a link there to a place of it stays in the text. */
+  address?: string
   onMark?: (quote: string, at: number, note: string) => void
   onNote?: (id: number, note: string) => void
   onUnmark?: (id: number) => void
@@ -55,24 +63,51 @@ export function Prose({
   const [note, setNote] = useState('')
   const [open, setOpen] = useState<(Place & { mark: Mark }) | null>(null)
   const [picture, setPicture] = useState('')
+  /** A note of the text, shown where its number is. */
+  const [aside, setAside] = useState<{ note: HTMLElement; link: HTMLElement; to: HTMLElement; hovered?: boolean }>()
+  /** Where one was before a link took them elsewhere in the text. */
+  const [left, setLeft] = useState<HTMLElement>()
+  const [drawn, setDrawn] = useState(0)
   const [copied, setCopied] = useState(false)
 
   useLayoutEffect(() => {
     const root = text.current
     if (!root) return
     unpaint(root)
+    let here = true
+    if (!dress(root, words))
+      loadDrawer().then(
+        () => here && setDrawn((n) => n + 1),
+        () => {}, // without a network the formulas stay as they were written
+      )
     paint(root, marks)
     writeBeside(root, marks, words.note)
-    if (!root.querySelector('[data-beside]')) return
+    const plain = colourCode(root)
+    const leave = () => {
+      here = false
+      plain()
+    }
+    if (!root.querySelector('[data-beside]')) return leave
     layBeside(root)
-    if (typeof ResizeObserver === 'undefined') return
+    if (typeof ResizeObserver === 'undefined') return leave
     // Images that arrive, another size of text, a window made narrower: the words move, and their notes with them.
     const watch = new ResizeObserver(() => layBeside(root))
     watch.observe(root)
     const page = root.closest('article')
     if (page) watch.observe(page)
-    return () => watch.disconnect()
-  }, [html, marks, words.note])
+    return () => {
+      leave()
+      watch.disconnect()
+    }
+  }, [html, marks, words, drawn])
+
+  // Another text has other notes.
+  const [of, setOf] = useState(html)
+  if (of !== html) {
+    setOf(html)
+    setAside(undefined)
+    setLeft(undefined)
+  }
 
   // A selection that ends inside the text shows the bar near it; any other click hides it.
   useEffect(() => {
@@ -97,12 +132,44 @@ export function Prose({
   }, [onMark])
 
   function click(e: React.MouseEvent) {
-    const link = (e.target as HTMLElement).closest('a[href^="#"]')
-    if (link) {
-      // A place in this same text: a chapter from the contents, a note and back. The address of the app stays.
-      e.preventDefault()
-      goTo(text.current, link.getAttribute('href')!.slice(1))
-    } else clickMark(e)
+    const on = e.target as HTMLElement
+    const copy = on.closest<HTMLElement>('.code-copy')
+    if (copy)
+      return void copyText(copy.parentElement!.querySelector('pre')!.textContent ?? '').then(
+        (done) => done && sayCopied(copy, words.copied),
+      )
+    const link = on.closest<HTMLElement>('a[href]')
+    if (!link) return clickMark(e)
+    // With a key held a link is for the browser: another tab, another window.
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return
+    if (link.classList.contains('video-still') && playHere(link)) return e.preventDefault()
+    const to = text.current && placeOf(text.current, link, address)
+    if (!to) return link.getAttribute('href')!.startsWith('#') ? e.preventDefault() : undefined
+    // A place in this same text: a chapter from the contents, a note and back. The address of the app stays.
+    e.preventDefault()
+    const note = noteOf(link, to)
+    if (note) return setAside({ note, link, to })
+    jump(link, to)
+  }
+
+  function jump(from: HTMLElement, to: HTMLElement) {
+    setAside(undefined)
+    goTo(to)
+    setLeft(from)
+  }
+
+  // On a computer the pointer that stands on a number is enough.
+  const standing = useRef(0)
+  useEffect(() => () => clearTimeout(standing.current), [])
+  function stand(e: React.PointerEvent) {
+    clearTimeout(standing.current)
+    const link = (e.target as HTMLElement).closest<HTMLElement>('a[href*="#"]')
+    if (!link || e.pointerType !== 'mouse' || e.buttons || aside) return
+    standing.current = window.setTimeout(() => {
+      const to = text.current && link.isConnected && placeOf(text.current, link, address)
+      const note = to && noteOf(link, to)
+      if (note && link.matches(':hover')) setAside({ note, link, to, hovered: true })
+    }, 250)
   }
 
   function clickMark(e: React.MouseEvent) {
@@ -138,6 +205,7 @@ export function Prose({
         ref={text}
         className={`article relative text-default ${quotes ? 'article--quotes' : ''}`}
         onClick={click}
+        onPointerOver={stand}
         dangerouslySetInnerHTML={{ __html: html }}
       />
       {bar && (
@@ -272,18 +340,64 @@ export function Prose({
           </div>
         </form>
       )}
+      {aside && (
+        <NoteCard
+          words={words}
+          note={aside.note}
+          link={aside.link}
+          hovered={aside.hovered}
+          onGo={() => jump(aside.link, aside.to)}
+          onClose={() => setAside(undefined)}
+        />
+      )}
+      {left && !aside && (
+        <WayBack
+          words={words}
+          onBack={() => {
+            goTo(left)
+            setLeft(undefined)
+          }}
+          onClose={() => setLeft(undefined)}
+        />
+      )}
       {from && picture && <QuotePicture words={words} quote={picture} from={from} onClose={() => setPicture('')} />}
     </div>
   )
 }
 
-/** Goes to the element of a text with an id, and the keyboard and what reads the screen with it. */
-function goTo(root: HTMLElement | null, id: string) {
-  const to = [...(root?.querySelectorAll<HTMLElement>('[id]') ?? [])].find((el) => el.id === id)
-  if (!to) return
+/** After a link that led elsewhere in the text, the way back to the words it was on; it goes once one reads on there. */
+function WayBack({ words, onBack, onClose }: { words: Words; onBack: () => void; onClose: () => void }) {
+  const close = useRef(onClose)
+  useEffect(() => {
+    close.current = onClose
+  })
+  useEffect(() => {
+    const t = setTimeout(() => close.current(), 20_000)
+    return () => clearTimeout(t)
+  }, [])
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(6.5rem+var(--player-room,0px)+env(safe-area-inset-bottom))] z-20 flex justify-center lg:bottom-[calc(2rem+var(--player-room,0px))]">
+      <Button className="pointer-events-auto rounded-full shadow-3 pointer-coarse:min-h-11" onClick={onBack}>
+        <Icon name="rotate-ccw" /> {words.backToWords}
+      </Button>
+    </div>
+  )
+}
+
+/** Goes to an element of a text, and the keyboard and what reads the screen with it. */
+function goTo(to: HTMLElement) {
   bring(to, { block: amid(to) ? 'center' : 'start' })
   if (!to.matches('a[href]')) to.tabIndex = -1
   to.focus({ preventScroll: true })
+  if (!to.matches('h1, h2, h3, h4, h5, h6')) light(to)
+}
+
+/** Lights the place one went to for a moment: in a list of notes it is one of many. */
+function light(el: HTMLElement) {
+  el.classList.remove('landed')
+  void el.offsetWidth // from the start, also for the same place again
+  el.classList.add('landed')
+  el.addEventListener('animationend', () => el.classList.remove('landed'), { once: true })
 }
 
 /** Whether an element is amid the words of a paragraph, as the number of a note is: going back to it shows its sentence too. */
