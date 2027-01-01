@@ -372,6 +372,11 @@ export const Mute: StoryObj = {
       <MuteDialog words={words} typed="elezioni" onClose={nothing} onMuted={nothing} />
     </div>
   ),
+  // What would go is asked a moment after the words stop changing: the picture is of the dialog with it.
+  play: async ({ canvasElement }) => {
+    while (!canvasElement.textContent!.includes(words.mutePreview(14)))
+      await new Promise((done) => setTimeout(done, 50))
+  },
 }
 
 // A collection shared as a feed: the switch, the address, what each article has, a new address.
