@@ -143,7 +143,7 @@ export function FrontDialog({
               label={w.name}
               placeholder={d.about.trim() || d.words[0] || d.folders[0] || d.collections[0]}
               value={d.name}
-              className="max-lg:min-h-11"
+              className="max-lg:[&_input]:min-h-11"
               maxLength={60}
               onChange={(e) => set({ name: e.target.value })}
             />
