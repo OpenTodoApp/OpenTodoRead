@@ -31,9 +31,9 @@ export const article: Item = {
   read: true,
   content: body.map((p) => `<p>${p}</p>`).join(''),
   entities: [
-    { id: 1, kind: 'org', name: 'Unione Europea' },
-    { id: 2, kind: 'place', name: 'Bruxelles' },
-    { id: 3, kind: 'topic', name: 'intelligenza artificiale' },
+    { id: 1, kind: 'org', name: 'Unione Europea', others: 3 },
+    { id: 2, kind: 'place', name: 'Bruxelles', others: 3 },
+    { id: 3, kind: 'topic', name: 'intelligenza artificiale', others: 3 },
   ],
 }
 

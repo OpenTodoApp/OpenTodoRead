@@ -29,7 +29,10 @@ export const shortcuts = [
   { id: 'goKept', keys: ['g m'], section: 'go' },
   { id: 'goCollections', keys: ['g c'], section: 'go' },
   { id: 'goGalaxy', keys: ['g g'], section: 'go' },
+  { id: 'goTables', keys: ['g b'], section: 'go' },
+  { id: 'goAtlas', keys: ['g a'], section: 'go' },
   { id: 'goExplore', keys: ['g e'], section: 'go' },
+  { id: 'goTime', keys: ['g i'], section: 'go' },
   { id: 'goSettings', keys: ['g s'], section: 'go' },
 
   { id: 'next', keys: ['j', '↓'], section: 'list' },

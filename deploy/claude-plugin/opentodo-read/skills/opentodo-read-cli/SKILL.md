@@ -120,6 +120,7 @@ otr highlights -n 3 -json          # a few of their highlights to go back to, ot
                                    # -never ID for when it comes back, -ask ID QUESTION, -rm ID
 otr highlight 7 "exact words" -json # highlight words of something kept, when they ask
 otr queue 42 57                    # line up episodes or articles to hear (-next at the start, -remove, -fill 30 for what fits in 30 minutes)
+otr sitting 15 -json                # what fits in 15 minutes, to read and then to hear (-for read|listen, -speed 1.5)
 otr halfway -json                  # what they started and left before its end
 otr explore -json                  # beyond the five: one from a source they seldom open, two a folder
 otr pins -json                     # the places they keep at hand; -pin folder:Home or -rm watcher:ID when they ask
@@ -190,12 +191,36 @@ otr services -json                 # Notion, a folder, an address: what goes the
 otr services notion -what marked -text=false -json   # what goes; -sync sends what waits now
 ```
 
+## Tables
+
+```bash
+otr table -json                    # the free spaces where the user lays out articles, highlights and notes
+otr table ID -json                 # one: cards, links, and groups in reading order; -text, the text with its sources
+otr table ID -offers -json         # what the user has that is close to it; -q "words" looks for them
+otr table -new "Why cities grow" -collection Cities -highlights -arrange meaning -json
+otr table ID -lay 42,43 -mark 7 -note "These two disagree" -json   # more on it; -off CARD takes one off
+```
+
+`-arrange meaning` gathers each card under the closest `-heading` written on the table. Never remove a table (`-rm`) without being asked: its notes go with it.
+
+## People, companies and places
+
+```bash
+otr atlas -json                    # the names most articles have; -kind person|org|place|topic
+otr atlas sam altman -json         # everything on one: kept, highlights, newest articles, sources, names beside it
+otr atlas alt -json                # the names with a word that starts so
+otr atlas 12 -same 40 -json        # only when the user says so: two names are one (-apart undoes), -is person, -hide, -unhide
+```
+
+Names are found by how they are written: `like` are others that may be confused with one. Do not join them by guess.
+
 ## Statistics
 
 ```bash
 otr galaxy -json                   # the themes the articles make by meaning: names, unread, kept, by week
 otr galaxy 3 -json                 # the articles of theme 3 (numbers change: list the themes just before)
 otr galaxy -label Climate -json    # the articles close to a collection that are not in it, to file them
+otr galaxy -sources -json          # the sources by what they write about: alike, same news, subjects on one or two, subjects missing
 otr stats -json                    # 30 days: arrived, opened, kept, sources, memory, AI use, and what stands out (insights)
 otr stats -period 365 -json        # 7, 30, 365 or all
 otr stats -prices claude-opus-5-6=5:25 -json   # what a million tokens in and out cost, only with the user's own prices

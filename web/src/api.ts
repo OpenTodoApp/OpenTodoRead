@@ -418,17 +418,43 @@ export type Item = {
   byRule?: string
   /** The kept article it follows up, when there is one. */
   echo?: { id: number; title: string }
-  /** Who and what the article is about, found by the AI; only on an article read on its own. */
-  entities?: Entity[]
+  /** The names in it that lead somewhere, those it is about first; only on an article read on its own. */
+  entities?: ItemName[]
   /** The contents a book gives of itself: at is the id of an element of content. Only on a book read on its own. */
   chapters?: BookChapter[]
 }
 /** Another article on the same news. */
 export type Version = Pick<Item, 'id' | 'sourceId' | 'source' | 'title' | 'published' | 'read'>
 export type BookChapter = { name: string; depth: number; at: string }
-export type EntityKind = 'person' | 'org' | 'place' | 'topic'
+/** What a name is; empty when nobody knows. */
+export type EntityKind = 'person' | 'org' | 'place' | 'topic' | ''
 export type Entity = { id: number; kind: EntityKind; name: string }
 export type EntityCount = Entity & { count: number }
+/** A name of an article: as the article writes it, and how many other articles and kept things have it. */
+export type ItemName = Entity & { written?: string; others: number }
+/** In how many articles two names are together. */
+export type Tie = { a: number; b: number; count: number }
+/** The names most articles have; reading says that some articles are still to be read for names. */
+export type Atlas = { names: EntityCount[]; ties: Tie[]; reading: boolean }
+/** Everything on one name (OpenSpec: entities). */
+export type NameOf = Entity & {
+  /** The person said what it is. */
+  sure?: boolean
+  articles: number
+  kept: number
+  /** A sentence of an article that says who or what it is. */
+  intro?: { text: string; itemId: number; source: string }
+  beside: EntityCount[]
+  ties: Tie[]
+  marks: Mark[]
+  memory: Kept[]
+  /** The newest articles, each with the sentence that names it. */
+  items: (Item & { saying?: string })[]
+  sources: { id: string; title: string; count: number }[]
+  /** Names that may be confused with it, and those the person says are the same. */
+  like: EntityCount[]
+  joined: Entity[]
+}
 /** Where the person is in an episode, as the player says it. */
 export type Heard = { position: number; duration?: number; finished?: boolean }
 /** Something the device keeps a copy of; the version changes with what is read. */
@@ -803,6 +829,78 @@ export type Stats = {
   insights: Insight[]
 }
 
+/** What a card of a table is: an article or a highlight laid there, a note, or a heading the person wrote. */
+export type TableCard = {
+  id: string
+  kind: 'article' | 'quote' | 'note' | 'heading'
+  x: number
+  y: number
+  z: number
+  hue?: NoteHue
+  words: string
+  /** What it is of, each missing once it is gone: the card keeps its own copy. */
+  itemId?: number
+  keptId?: number
+  markId?: number
+  title?: string
+  author?: string
+  source?: string
+  url?: string
+  published?: string
+  picture?: string
+  note?: string
+  /** Taken off the table, and there only for the text or to be put back. */
+  off?: boolean
+}
+export type NoteHue = 'yellow' | 'green' | 'blue' | 'pink' | 'violet'
+export type TableLink = { from: string; to: string; says?: string }
+/** A piece of a table's text: words of the person, or a card. */
+export type TableBlock = { words?: string; card?: string }
+export type Table = {
+  id: string
+  name: string
+  page: TableBlock[]
+  /** The text is written over the one with this number. */
+  pageN: number
+  changed: string
+  cards: TableCard[]
+  links: TableLink[]
+  /** The cards that belong together, by where they lie and how they are linked, in the order they are read. */
+  groups: string[][]
+}
+/** A table in the list of them; the dots are its cards. */
+export type TableSeen = Pick<Table, 'id' | 'name' | 'changed'> & {
+  /** What tells one without a name from the others. */
+  about?: string
+  cards: number
+  written: boolean
+  dots: Pick<TableCard, 'x' | 'y' | 'kind' | 'hue'>[]
+}
+export type CardChange = { id: string } & Partial<Pick<TableCard, 'kind' | 'x' | 'y' | 'z' | 'words' | 'off'>> & {
+    hue?: NoteHue | ''
+  }
+export type TableChange = {
+  name?: string
+  page?: TableBlock[]
+  pageN?: number
+  cards?: CardChange[]
+  links?: TableLink[]
+  unlink?: TableLink[]
+}
+/** What to lay on a table. */
+export type ToLay = {
+  items?: number[]
+  kept?: number[]
+  marks?: number[]
+  collection?: string
+  /** The highlights of what is laid too. */
+  highlights?: boolean
+  /** The highlights of an article already there. */
+  of?: string
+  at?: { x: number; y: number }
+}
+type Placed = { id: string; x: number; y: number }
+
 async function call<T>(
   method: string,
   path: string,
@@ -1082,6 +1180,44 @@ export type GalaxyStar = {
   near: number[]
 }
 
+/** The map of the sources: each is a world of its articles, near those that write about the same. */
+export type Worlds = {
+  state: Galaxy['state']
+  made?: string
+  sources: World[]
+  leaning: Leaning[]
+  /** Read's own selections on subjects the sources hardly write about, out of the map. */
+  far: { id: string; name: string; x: number; y: number }[]
+}
+export type World = {
+  id: string
+  name: string
+  folder: string
+  x: number
+  y: number
+  /** How far its edge is from its middle. */
+  size: number
+  articles: number
+  /** What it writes about most, by the themes of the map. */
+  themes: { id: number; names: string[]; articles: number }[]
+  /** Those that write about the same, the most alike first, with the themes they share. */
+  like: { id: string; name: string; close: number; themes: number[] }[]
+  /** Its articles of the last 30 days, and those of them on news another source had too. */
+  recent: number
+  elsewhere: number
+  /** Those that had a good part of its news, with how much. */
+  same: { id: string; name: string; articles: number }[]
+}
+/** A collection, or some themes, that one or two sources write about, or none any more. */
+export type Leaning = {
+  themes: number[]
+  collection?: string
+  names: string[]
+  articles: number
+  kept: number
+  sources: { id: string; name: string }[]
+}
+
 /** What names a list of articles. */
 export type Listed = {
   show: Show
@@ -1116,6 +1252,27 @@ function listed(p: Listed): URLSearchParams {
     q.set('timezone', timezone())
   }
   return q
+}
+
+const tableAt = (id: string) => `/api/v1/tables/${encodeURIComponent(id)}`
+export const tableTextAt = (id: string, lang: string) => `${tableAt(id)}/text?lang=${lang}`
+/** One thing to do in the time a person has. */
+export type Piece = {
+  item: Item
+  as: 'read' | 'listen'
+  minutes: number
+  /** How many minutes are left of it, when only a part is for now. */
+  of?: number
+  /** A part of it makes sense. */
+  long?: boolean
+  why: 'begun' | 'lined' | 'later' | 'today' | 'new'
+}
+/** What fits in the time there is, and others that could take the place of a piece. */
+export type Fits = {
+  minutes: number
+  takes: number
+  pieces: Piece[]
+  others: Piece[]
 }
 
 export const api = {
@@ -1423,6 +1580,12 @@ export const api = {
   fillQueue: (minutes: number) => call<{ items: Item[] }>('POST', '/api/v1/queue/fill', { minutes }),
   clearQueue: () => call<{ items: Item[] }>('PUT', '/api/v1/queue', { ids: [] }),
   halfway: () => call<{ items: Item[] }>('GET', '/api/v1/halfway'),
+  /** What fits in some minutes, at the speed one hears at; voice says that this device can read an article out. */
+  sitting: (minutes: number, what: 'read' | 'listen' | 'both', speed: number, voice: boolean) =>
+    call<Fits>(
+      'GET',
+      `/api/v1/sitting?${new URLSearchParams({ minutes: `${minutes}`, for: what, speed: `${speed}`, voice: `${voice}` })}`,
+    ),
   /** A few highlights to go back to, others every day. */
   givenBack: (limit: number, category = '') =>
     call<{ marks: Mark[] }>(
@@ -1438,9 +1601,40 @@ export const api = {
   related: (id: number) => call<{ related: Kept[]; echoes: Echo[] }>('GET', `/api/v1/memory/${id}/related`),
   how: () => call<How>('GET', '/api/v1/today/how'),
   weigh: (signals: Partial<Record<Signal['kind'], number>>) => call<How>('PUT', '/api/v1/today/signals', signals),
+  tables: () => call<{ tables: TableSeen[] }>('GET', '/api/v1/tables'),
+  addTable: (name: string, lay: ToLay = {}) => call<Table>('POST', '/api/v1/tables', { name, ...lay }),
+  table: (id: string) => call<Table>('GET', tableAt(id)),
+  /** Leaving, it is sent also while the page goes away. */
+  changeTable: (id: string, change: TableChange, leaving = false) =>
+    call<Pick<Table, 'pageN' | 'changed' | 'groups'>>('PATCH', tableAt(id), change, undefined, undefined, leaving),
+  removeTable: (id: string) => call<void>('DELETE', tableAt(id)),
+  layOnTable: (id: string, lay: ToLay) =>
+    call<{ cards: TableCard[]; there: number; groups: string[][] }>('POST', `${tableAt(id)}/cards`, lay),
+  arrangeTable: (id: string, how: { by: 'meaning' | 'links'; cards?: string[]; heights?: Record<string, number> }) =>
+    call<{ cards: Placed[]; was: Placed[]; groups: string[][] }>('POST', `${tableAt(id)}/arrange`, how),
+  tableOffers: (id: string, q: string) =>
+    call<{ cards: TableCard[]; near: number }>('GET', `${tableAt(id)}/offers?q=${encodeURIComponent(q)}`),
+  /** The text with its numbered sources, as Markdown. */
+  tableText: async (id: string, lang: string) => {
+    const r = await fetch(tableTextAt(id, lang)).catch(() => undefined)
+    if (!r?.ok) throw new Refusal(r?.status ?? 0, 'offline', '')
+    return r.text()
+  },
+  draftTable: (id: string) => call<{ page: TableBlock[] }>('GET', `${tableAt(id)}/draft`),
+  atlas: (p: { q?: string; kind?: EntityKind } = {}) => {
+    const q = new URLSearchParams()
+    if (p.q) q.set('q', p.q)
+    if (p.kind) q.set('kind', p.kind)
+    return call<Atlas>('GET', `/api/v1/atlas${q.size ? `?${q}` : ''}`)
+  },
+  name: (id: number) => call<{ name: NameOf }>('GET', `/api/v1/atlas/${id}`),
+  /** What the person says of a name: what it is, that it is none, or which other it is (0 takes that back). */
+  changeName: (id: number, what: { kind?: EntityKind; hidden?: boolean; sameAs?: number }) =>
+    call<void>('PATCH', `/api/v1/atlas/${id}`, what),
   galaxy: () => call<Galaxy>('GET', '/api/v1/galaxy'),
   /** The stars a search is about, best first: an article's id, or minus that of a kept thing. */
   /** What a list says of some of its articles: 60 at most. */
+  worlds: (lang: string) => call<Worlds>('GET', `/api/v1/galaxy/sources?lang=${encodeURIComponent(lang)}`),
   galaxyArticles: (ids: number[]) => call<{ items: Item[] }>('GET', `/api/v1/galaxy/articles?ids=${ids.join(',')}`),
   /** The articles close to a collection that are not in it, those with the most ties to it first. */
   closeTo: (collection: string) =>

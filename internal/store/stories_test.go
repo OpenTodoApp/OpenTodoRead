@@ -55,3 +55,51 @@ func TestStoriesEndAfterAFewDays(t *testing.T) {
 		t.Errorf("days 4 and 5 begin a story of their own: %v", of)
 	}
 }
+
+// What a source shares with another is counted once per article, and only among those followed.
+func TestSourcesOnSameNews(t *testing.T) {
+	ctx := t.Context()
+	s, err := Open(ctx, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	now := time.Unix(1_800_000_000, 0)
+	ids := map[string][]int64{}
+	var src []string
+	for _, name := range []string{"a", "b", "c"} {
+		one, err := s.Subscribe(ctx, "https://"+name+".example/feed", name, "", "", now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		src = append(src, one.ID)
+		for i := range 2 {
+			guid := fmt.Sprint(name, i)
+			if _, err := s.AddItems(ctx, one.ID, []NewItem{{GUID: guid, URL: "https://" + name + ".example/" + guid, Title: guid, Published: now.Add(-time.Hour)}}, now); err != nil {
+				t.Fatal(err)
+			}
+			var id int64
+			if err := s.db.QueryRowContext(ctx, "SELECT id FROM items WHERE guid = ?", guid).Scan(&id); err != nil {
+				t.Fatal(err)
+			}
+			ids[name] = append(ids[name], id)
+		}
+	}
+	// The first of a and both of b are one piece of news; the second of a is one with the first of c.
+	for _, pair := range [][2]int64{{ids["b"][0], ids["a"][0]}, {ids["b"][1], ids["a"][0]}, {ids["c"][0], ids["a"][1]}} {
+		if err := s.JoinStory(ctx, pair[0], pair[1], now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := s.SourcesOnSameNews(ctx, now.Add(-24*time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, b, c := src[0], src[1], src[2]
+	if got[a][b] != 1 || got[b][a] != 2 || got[a][c] != 1 || got[a][""] != 2 || got[b][c] != 0 {
+		t.Errorf("shared %v", got)
+	}
+	if got, _ := s.SourcesOnSameNews(ctx, now); len(got) != 0 {
+		t.Errorf("older ones are counted: %v", got)
+	}
+}

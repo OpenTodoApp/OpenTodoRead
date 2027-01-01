@@ -97,6 +97,7 @@ const sidebar = (list: Front[], front?: string) => (
       watchers={watchers}
       fronts={list}
       front={front}
+      onTime={nothing}
       onArrange={nothing}
       onFront={nothing}
       onNewFront={nothing}

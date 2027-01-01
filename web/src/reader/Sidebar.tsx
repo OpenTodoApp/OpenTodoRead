@@ -8,11 +8,12 @@ import { plain, type Place } from './place'
 import { AddMenu } from './AddMenu'
 import type { Brought } from './SavePage'
 import { SidebarFolders } from './SidebarFolders'
+import { lastAsked } from '../time/asked'
 import { YourApps } from './YourApps'
 
-/** The places always in the sidebar and, but the collections and the galaxy, in the phone's bar ("La soglia", Proposals/calm), with how
+/** The places always in the sidebar and, but the collections, the tables and the galaxy, in the phone's bar ("La soglia", Proposals/calm), with how
  * many are unread only for who wants the counts: Read is not a list to empty. */
-export type Home = 'today' | 'podcasts' | 'library' | 'collections' | 'galaxy' | 'explore'
+export type Home = 'today' | 'podcasts' | 'library' | 'collections' | 'tables' | 'galaxy' | 'explore'
 
 /** The app's sidebar, as OpenTodo's (design A, chosen by the maintainer): the logo and name at the top, the places, the
  * front pages the person made, what they pinned, the folders for who wants them, then the person's other apps and the account at the foot. Every source, collection
@@ -39,6 +40,8 @@ export function Sidebar({
   onNewFront,
   onSearch,
   onAdd,
+  onTime,
+  timed = false,
   onSettings,
   onClose,
   strip = false,
@@ -74,6 +77,9 @@ export function Sidebar({
   onSearch: () => void
   /** What the plus adds; absent where nothing can be added. */
   onAdd?: { follow: () => void; save: (brought: Brought) => void }
+  /** Opens what fits in the time one has, and whether that is what is shown. */
+  onTime: () => void
+  timed?: boolean
   /** Opens a section of the settings, or their list. */
   onSettings: (section?: string) => void
   /** In the drawer, a button to close it takes the search's place. */
@@ -95,20 +101,38 @@ export function Sidebar({
     { id: 'library', icon: 'library', label: words.library.title },
     { id: 'collections', icon: 'tag', label: words.labels },
     { id: 'galaxy', icon: 'orbit', label: words.galaxy.title },
+    { id: 'tables', icon: 'lamp-desk', label: words.tables.title },
     { id: 'explore', icon: 'compass', label: words.explore },
   ]
+  const time = words.time.title(lastAsked().minutes)
   const destinations = (
     <nav aria-label={words.show} className="space-y-0.5">
       {homes.map((h) => (
-        <SidebarItem
-          key={h.id}
-          iconOnly={strip}
-          icon={h.icon}
-          label={h.label}
-          count={folders ? h.count : undefined}
-          active={home === h.id && !pinned && !inFolders}
-          onClick={() => onHome(h.id)}
-        />
+        <div key={h.id} className="relative">
+          <SidebarItem
+            iconOnly={strip}
+            icon={h.icon}
+            label={h.label}
+            count={folders ? h.count : undefined}
+            active={home === h.id && !pinned && !inFolders}
+            className={h.id === 'today' && !strip ? 'pe-9 max-lg:pe-12' : ''}
+            onClick={() => onHome(h.id)}
+          />
+          {/* Reading now, for the time there is: beside what there is today, and not one more place. */}
+          {h.id === 'today' && !strip && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className={`ui-btn--icon absolute inset-y-0 end-0 my-auto max-lg:size-11 ${timed ? 'bg-sidebar-current text-accent' : 'text-quiet'}`}
+              aria-label={time}
+              data-tip={time}
+              aria-current={timed ? 'page' : undefined}
+              onClick={onTime}
+            >
+              <Icon name="hourglass" />
+            </Button>
+          )}
+        </div>
       ))}
     </nav>
   )
@@ -169,6 +193,7 @@ export function Sidebar({
         <div className="mt-2 min-h-0 w-full flex-1 overflow-y-auto [scrollbar-width:none]">
           <SidebarItem iconOnly icon="search" label={words.search} onClick={onSearch} />
           {plus && <div className="mt-0.5 flex justify-center">{plus}</div>}
+          <SidebarItem iconOnly icon="hourglass" label={time} active={timed} onClick={onTime} />
           <div className="mt-2">{destinations}</div>
         </div>
         <YourApps apps={apps} words={words} strip />
@@ -183,7 +208,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => onHome('today')}
-            className="flex min-h-8 min-w-0 cursor-pointer items-center gap-1.5 rounded-control pl-2 hover:bg-hover max-lg:min-h-11"
+            className="flex min-h-8 min-w-0 cursor-pointer items-center gap-1.5 rounded-control ps-2 hover:bg-hover max-lg:min-h-11"
           >
             <Logo size={22} />
             <span className="truncate font-semibold tracking-tight text-strong">{words.name}</span>

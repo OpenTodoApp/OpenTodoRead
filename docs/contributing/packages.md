@@ -25,7 +25,9 @@ OpenTodo does (`docs/contributing/packages.md` in its repository).
 | `internal/words` | Splits text into the words search, rules and vectors share. |
 | `internal/vindex` | Where vectors are searched: the `Index` interface (put, remove, get, compare, search) and `Memory`, which keeps whole texts at 4 bits (HNSW above `GraphFrom` ids, saved in `<data>/index/` by `internal/server/graphs.go`) and every vector as 1 bit, and re-ranks candidates with exact vectors from a `Loader` (the store). Another index implements `Index`. |
 | `internal/sound` | Speech to text and text to speech through the services the person set up: cutting an episode at its pauses and joining its words with their times; saying an article a few paragraphs at a time and joining the MP3. |
-| `internal/galaxy` | The map of the articles: from their vectors, each star's closest ones, the themes (communities in that graph), the places and the names. `internal/server/galaxy.go` draws it when someone looks and keeps it in `<data>/index/galaxy.json`. |
+| `internal/galaxy` | The map of the articles: from their vectors, each star's closest ones, the themes (communities in that graph), the places and the names. `internal/server/galaxy.go` draws it when someone looks and keeps it in `<data>/index/galaxy.json`. `worlds.go` places the sources from it, and `internal/server/worlds.go` says what stands out among them. |
+| `internal/tabletop` | Where cards lie on a table: free places for new ones, the groups they make, and everything in order by subject or by links. Arithmetic alone; `internal/server/tables.go` gives it the cards and the vectors. |
+| `internal/names` | The names of people, organisations and places in a text, by how they are written and a few lists in several languages; the sentence that says who one is. `internal/server/atlas.go` reads every article once, and again when its text changes. |
 | `internal/embed` | Vectors: the built-in multilingual model (`model/`, rebuilt by `scripts/model/build.py`), an external embedding model, or hashed words; passages of long texts, packed int8 vectors. |
 | `internal/observe` | How the server is doing: metrics in Prometheus's format, what each background job did last, spans over OTLP. Written by hand, no dependency. A new background job runs through `Observer.Run` and is named in `observeSelf`. |
 | `internal/ai` | The model the owner configured (BYOK); the pretend model of the demo. Fetched text is always data. |
@@ -37,7 +39,10 @@ OpenTodo does (`docs/contributing/packages.md` in its repository).
 | `web/src/ui/` | Tokens and primitives, ported from OpenTodo's code (`Button`, `Field`, `Select`, `Switch`, `SettingsSection`, `SidebarItem`…), exported by `index.ts`. A screen never hand-makes one. |
 | `web/src/fronts/` | Front pages: the page, the dialog that makes one, what it draws from. |
 | `web/src/reader/` | The reader's pieces (sidebar, list header, rows, article, edition). They only draw what they are given. |
-| `web/src/galaxy` | The galaxy page: the canvas (`SkyCanvas.tsx`), the arithmetic of its look and its groups (`sky.ts`), what is beside it (`GalaxyPanel.tsx`) and the phone's sheet that holds it (`SkySheet.tsx`). |
+| `web/src/galaxy` | The galaxy page: the canvas (`SkyCanvas.tsx`), the arithmetic of its look and its groups (`sky.ts`), each star in its source (`worlds.ts`), what is beside it (`GalaxyPanel.tsx`, `WorldsPanel.tsx` for the sources) and the phone's sheet that holds it (`SkySheet.tsx`). |
+| `web/src/tables` | The tables: the free space (`Space.tsx`), the same as a list for a phone (`Column.tsx`), the text with its sources (`Writing.tsx`), the arithmetic (`cards.ts`), and saving, undoing and trying again (`useTable.ts`). |
+| `web/src/atlas` | The atlas: where names stand (`arrange.ts`), the map (`NameMap.tsx`), its first page, the page of a name, and the quiet names of an article (`quietNames.ts`). |
+| `web/src/time` | What fits in the time one has: the page (`TimePage.tsx`), changing a piece without the server (`choose.ts`), and going through it (`sitting.ts`), which lives on the device, hears the end of a sound before the queue does and needs no screen. `internal/server/sitting.go` chooses. |
 | `web/src/stats` | The statistics page and its charts, drawn by hand. |
 | `web/src/Reader.tsx` | The reader's state and its calls to the server. |
 | `web/src/theme/` | Themes: OpenTodo's documents, catalogue and kit (copied by `scripts/sync-themes.mjs`), the choice, and reading a theme from a file, a paste or a link. |

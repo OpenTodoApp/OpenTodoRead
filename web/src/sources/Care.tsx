@@ -401,8 +401,9 @@ function Pill({ on, n, onClick, children }: { on: boolean; n: number; onClick: (
   )
 }
 
-/** One change to the sources chosen: a folder, their room in the five, how often, or unfollow. */
-function Bulk({
+/** One change to the sources chosen: a folder, their room in the five, how often, or unfollow. Brief, it has only what the
+ * map of the sources offers. */
+export function Bulk({
   words,
   demo,
   busy,
@@ -411,27 +412,31 @@ function Bulk({
   fetching,
   onChange,
   onClear,
+  brief = false,
 }: {
   words: Words
   demo: boolean
   busy: boolean
+  brief?: boolean
   chosen: Source[]
   folders: string[]
   fetching: Fetching | null
   onChange: (what: SourcesChange, note: string) => void
-  onClear: () => void
+  /** Lets go of them; absent for one that is looked at, not selected. */
+  onClear?: () => void
 }) {
   const [naming, setNaming] = useState(false)
   const [name, setName] = useState('')
   const [sure, setSure] = useState(false)
   const n = chosen.length
+  const wide = brief ? 'min-w-28 flex-1' : 'min-w-36 flex-1 sm:w-auto sm:min-w-0 sm:flex-none'
   return (
     <div
       role="toolbar"
       aria-label={words.selectedN(n)}
-      className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-card border border-accent bg-raised p-2 shadow-2"
+      className={`flex flex-wrap items-center gap-2 ${onClear ? 'sticky top-2 z-10 rounded-card border border-accent bg-raised p-2 shadow-2' : ''}`}
     >
-      <span className="px-1 text-meta font-semibold text-strong">{words.selectedN(n)}</span>
+      {onClear && <span className="px-1 text-meta font-semibold text-strong">{words.selectedN(n)}</span>}
       {naming ? (
         <form
           className="flex items-center gap-1"
@@ -456,7 +461,7 @@ function Bulk({
       ) : (
         <Select
           aria-label={words.moveTo}
-          className="min-w-36 flex-1 sm:w-auto sm:min-w-0 sm:flex-none"
+          className={wide}
           value=""
           disabled={busy}
           onChange={(e) => {
@@ -477,7 +482,7 @@ function Bulk({
       )}
       <Select
         aria-label={words.roomInFive}
-        className="min-w-36 flex-1 sm:w-auto sm:min-w-0 sm:flex-none"
+        className={wide}
         value=""
         disabled={busy}
         onChange={(e) => e.target.value !== '' && onChange({ weight: Number(e.target.value) }, words.changedN(n))}
@@ -489,10 +494,10 @@ function Bulk({
           </option>
         ))}
       </Select>
-      {!demo && (
+      {!demo && !brief && (
         <Select
           aria-label={words.wholeText}
-          className="min-w-36 flex-1 sm:w-auto sm:min-w-0 sm:flex-none"
+          className={wide}
           value=""
           disabled={busy}
           onChange={(e) => e.target.value !== '' && onChange({ pages: e.target.value as Pages }, words.changedN(n))}
@@ -508,7 +513,7 @@ function Bulk({
       {fetching && !demo && (
         <Select
           aria-label={words.checkEvery}
-          className="min-w-36 flex-1 sm:w-auto sm:min-w-0 sm:flex-none"
+          className={wide}
           value=""
           disabled={busy}
           onChange={(e) => e.target.value !== '' && onChange({ every: Number(e.target.value) }, words.changedN(n))}
@@ -525,7 +530,7 @@ function Bulk({
       {fetching?.proxy && !demo && (
         <Select
           aria-label={words.connection}
-          className="min-w-36 flex-1 sm:w-auto sm:min-w-0 sm:flex-none"
+          className={wide}
           value=""
           disabled={busy}
           onChange={(e) => e.target.value !== '' && onChange({ proxy: e.target.value === 'proxy' }, words.changedN(n))}
@@ -542,16 +547,18 @@ function Bulk({
           disabled={busy}
           onClick={() => onChange({ unfollow: true }, words.unfollowedN(n))}
         >
-          {words.unfollowNSure(n)}
+          {onClear ? words.unfollowNSure(n) : words.unfollowSure}
         </Button>
       ) : (
         <Button size="sm" variant="ghost" className="text-danger" onClick={() => setSure(true)}>
-          {words.unfollowN(n)}
+          {onClear ? words.unfollowN(n) : words.unfollow}
         </Button>
       )}
-      <Button size="sm" variant="ghost" className="ms-auto" onClick={onClear}>
-        {words.clearSelection}
-      </Button>
+      {onClear && (
+        <Button size="sm" variant="ghost" className="ms-auto" onClick={onClear}>
+          {words.clearSelection}
+        </Button>
+      )}
     </div>
   )
 }

@@ -55,6 +55,8 @@ type chart struct {
 	Made  time.Time
 	Stars []star
 	Names [][]string
+	// Reach is, for each subject there is a selection of sources on, the source that writes most like it.
+	Reach map[string]reach
 	*galaxy.Map
 }
 
@@ -72,6 +74,7 @@ func (s *Server) galaxyRoutes() {
 	s.handle("GET /api/v1/galaxy/search", signedIn, s.galaxySearch)
 	s.handle("GET /api/v1/galaxy/close", signedIn, s.galaxyClose)
 	s.handle("GET /api/v1/galaxy/articles", signedIn, s.galaxyArticles)
+	s.handle("GET /api/v1/galaxy/sources", signedIn, s.galaxySources)
 }
 
 type galaxyView struct {
@@ -255,6 +258,7 @@ func (s *Server) drawSky(ctx context.Context) error {
 	}
 	c := &chart{Model: model, Made: s.Now()}
 	var titles, starts []string
+	from := map[string][]string{} // the titles of each source, the newest first
 	var vecs [][]float32
 	var tongues []int
 	err := s.Store.ToMap(ctx, model, s.Now().Add(-vecDays*24*time.Hour), galaxyMost, func(m store.ToMap) {
@@ -268,6 +272,9 @@ func (s *Server) drawSky(ctx context.Context) error {
 		}
 		c.Stars = append(c.Stars, star{m.Item, m.Kept})
 		titles, starts = append(titles, m.Title), append(starts, content.Bare(m.Start))
+		if m.Source != "" {
+			from[m.Source] = append(from[m.Source], m.Title)
+		}
 		vecs, tongues = append(vecs, vec), append(tongues, galaxy.Tongue(m.Title+" "+m.Start))
 	})
 	if err != nil {
@@ -300,6 +307,7 @@ func (s *Server) drawSky(ctx context.Context) error {
 	if len(vecs) >= galaxyFew {
 		c.Map = galaxy.Make(vecs, tongues, was, size)
 		c.Names = c.Map.Names(titles, starts, galaxyNames, meaning)
+		c.Reach = reached(from)
 	} else {
 		c.Map = &galaxy.Map{}
 	}

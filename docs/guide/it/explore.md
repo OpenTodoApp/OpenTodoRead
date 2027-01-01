@@ -23,11 +23,11 @@ Sotto i siti, **Segui questo argomento su tutto il web** crea un osservatore che
 ## Che cosa c’è
 
 - **Fuori dal solito**: un articolo di una fonte che apri di rado, ogni giorno un altro.
-- **Se ne parla**: persone, luoghi e argomenti di questi giorni, quando la [AI](ai.md) legge gli articoli per te.
+- **Se ne parla**: le persone, le organizzazioni e i luoghi di questi giorni. Ognuno apre la sua pagina nell’[atlante](atlas.md).
 - **Le tue cartelle**: due articoli per ognuna, di fonti diverse. Scegli il nome di una cartella per vederla tutta.
 - **Raccolte** e **Osservatori**: tutte le [tue](collections.md), e il modo di fare un nuovo [osservatore](watchers.md). Un punto dice che ha trovato qualcosa.
 
-**Tutto**, in cima, è la lista intera; **Fonti** è dove le aggiungi e te ne [prendi cura](sources.md).
+**Tutto**, in cima, è la lista intera; **Fonti** è dove le aggiungi e te ne [prendi cura](sources.md), **Atlante** ha le [persone, le organizzazioni e i luoghi](atlas.md).
 
 ## Quello che vuoi a portata di mano
 

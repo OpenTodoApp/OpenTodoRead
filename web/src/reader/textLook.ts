@@ -11,10 +11,18 @@ export type TextSpacing = (typeof TEXT_SPACINGS)[number]
 /** The typefaces to read in: the device's serif, or one that comes with Read, loaded once it is chosen (index.css). */
 export const TEXT_FACES = ['default', 'literata', 'inter', 'atkinson'] as const
 export type TextFace = (typeof TEXT_FACES)[number]
-/** Whether the text scrolls or is turned a page at a time (Pages.tsx). */
+/** Whether the names that lead to other articles have a line under them is `names` (atlas/quietNames.ts).
+ * Whether the text scrolls or is turned a page at a time (Pages.tsx). */
 export const TEXT_FLOWS = ['scroll', 'pages'] as const
 export type TextFlow = (typeof TEXT_FLOWS)[number]
-export type TextLook = { size: TextSize; width: TextWidth; spacing: TextSpacing; face: TextFace; flow: TextFlow }
+export type TextLook = {
+  size: TextSize
+  width: TextWidth
+  spacing: TextSpacing
+  face: TextFace
+  flow: TextFlow
+  names: boolean
+}
 
 const leading: Record<TextSpacing, string> = { tight: '0.88', default: '', airy: '1.16' }
 export const faces: Record<TextFace, string> = {
@@ -34,7 +42,14 @@ const room: Record<TextWidth, { text: string; pane: string } | null> = {
 }
 
 const key = 'otr.text'
-const usual: TextLook = { size: 'default', width: 'default', spacing: 'default', face: 'default', flow: 'scroll' }
+const usual: TextLook = {
+  size: 'default',
+  width: 'default',
+  spacing: 'default',
+  face: 'default',
+  flow: 'scroll',
+  names: true,
+}
 
 function read(): TextLook {
   try {
@@ -45,6 +60,7 @@ function read(): TextLook {
       spacing: TEXT_SPACINGS.find((s) => s === c?.spacing) ?? 'default',
       face: TEXT_FACES.find((f) => f === c?.face) ?? 'default',
       flow: TEXT_FLOWS.find((f) => f === c?.flow) ?? 'scroll',
+      names: c?.names !== false,
     }
   } catch {
     return usual

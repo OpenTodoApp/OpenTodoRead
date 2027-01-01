@@ -36,12 +36,14 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | The same news elsewhere | `similar_articles` |
 | What is unread since they last caught up, as stories | `get_edition` |
 | Their sources, folders and labels | `list_sources`, `list_labels` |
-| Who and what their articles are about | `list_entities` (empty when they did not turn tagging on) |
+| Who and what their articles are about | `list_entities` |
+| What they have on a person, a company or a place | `atlas` with `name`; `change_name` only when they say two names are one, or what a name is |
 | "What do I know about X?" | `what_do_i_know` (`answer: true` adds a cited answer, with the AI); for an article, `known_of_article` |
 | Something they kept | `search_memory` (by words and meaning, any language: search in the words they use), `read_kept`, `list_categories` (the collections that hold something kept), `related_kept` |
 | Something they highlighted, to go back to | `highlights_of_today` (`category` for one subject). One with a `question` or `hide` is to be asked before it is shown |
 | Words to highlight in something kept, or how a highlight comes back | `highlight`; `change_highlight` (its note, a question to be asked, words to hide, `again`: soon, later or never), only when they ask |
 | An article they saw the other day, or what they did lately | `list_articles` with `show: "recent"` (what they touched, the last first; `state` says where each is), `toread`, `read` or `new` |
+| What fits in the time they have, to read and to hear | `prepare_sitting` |
 | What they left halfway | `halfway` |
 | What is lined up to hear, and changing it | `list_queue`, `change_queue` |
 | Something else to read, to look around | `explore` |
@@ -102,9 +104,14 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 
 `preview_source` before following anything, then `follow_source`. A page without a feed can be followed too: the preview gives `lists`, the parts of the page that may be its articles. Show the person the titles of the likely one, and follow it with its `list` after their yes; if the titles are wrong, show another. To tell them when a page changes, such as a price or a "Sold out", call `preview_source` with `watch: page`, and `words` for a piece of it: `parts` say what each part says now. Then `follow_source` with that `watch`, after their yes, and `notify` when they want to be told at once; each change is an article with the old and the new words. When a site asks for a name and a password, tell the person which address asks: they can type them in the app, or give them to you for `login` here, or for `set_source_login` on a source they follow already. Never guess them, and never repeat them. `follow_newsletters` follows or refuses senders from `mail_newsletters`; `check_mail` reads the mailbox now; `newsletter_address` makes the address to subscribe with, whose senders are followed by themselves, and ends the one of before, so ask first. Connecting a mailbox is done by the person in the app.
 
+## Tables
+
+`list_tables` and `read_table` are the spaces where the person lays out articles, highlights and notes to think, and writes from them. To help with one, read it, ask `read_table` with `as: offers` for what they have that is close to it, and lay or arrange with `change_table`; write in `page` only what they asked for, over the `pageN` you read. `remove_table` is for good: ask first.
+
 ## Statistics
 
 `article_themes` groups the articles by meaning, without an AI: what the person follows is about, which themes grow, and the articles of one theme.
+`source_map` says how the sources stand to each other: which are alike, which carry the same news, which subjects lean on one or two of them.
 
 `reading_stats` tells how the person reads: what arrived, was opened and was kept over a period (with the period before), their hours, sources, memory, searches and AI use. Give their `timezone`. Start from `insights`, and suggest one thing to do (`change_sources`, `weigh_signals`) rather than reciting numbers; nothing before `since` was counted. `set_ai_prices` keeps what a million tokens cost, only with prices the person gives.
 

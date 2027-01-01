@@ -20,6 +20,7 @@ for people who run Read and the disclosure policy.
 | What a person follows and reads: sources, folders, read and later states, rules, watchers, the five of today | `<data>/read.db` | Reveals interests, politics, health, work |
 | The memory: kept articles with their full text, highlights, notes, categories | `<data>/read.db` (`memory`, `marks`) | A person's long-term notes |
 | The galaxy: where each article is on the map and the words that name its themes, taken from titles | `<data>/index/galaxy.json` | What a person follows |
+| The atlas: the people, organisations and places in the articles and in what is kept, and what the person said of them | `<data>/read.db` (`names`, `item_names`, `kept_names`) | Who and what a person reads about, gathered |
 | The statistics: how many articles arrived, were opened or searched for, by the hour and the source; no titles, no searches, no questions | `<data>/read.db` (`activity`) | When a person reads, and which sources |
 | Who the owner is to their provider: issuer, subject, and the address shown; the client secret is only in the server's variables | `settings` (`identity`) in `<data>/read.db` | Whoever changes it signs in as the owner |
 | Account credentials | `owner` (argon2id), `sessions`, `tokens` (SHA-256 of random secrets) | Account takeover |
@@ -499,6 +500,18 @@ A feed, a site, or whoever controls its DNS.
   notified, when, how long the message is and this server's network address. A notification shows an article's title on
   a locked screen, as the phone is set to. A token can turn a watcher's or a source's notifications on or off, for the devices
   the person allowed. Whoever has a copy of the data folder can notify those devices.
+
+### The names found in articles
+
+- **Defended:** an article that puts markup, a link or an instruction in the page of a name; one text that holds up the
+  server, or fills the database with names; a name that takes another's place.
+- **Mechanism:** `internal/names` reads plain text with rules, no model and no regular expression that can run away: at most
+  60,000 characters of an article and 24 names, each at most 60 characters. Names and the sentences that say them leave as plain JSON strings, which
+  the app writes as text, never as HTML (`web/src/atlas`); in an article the app only puts a `<span>` around words that are there. To an agent, `atlas` says
+  that they are data. Two names become one only when the person says so (`PATCH /api/v1/atlas/{id}`).
+- **Verified by:** `TestOf`, `FuzzOf` (`internal/names/names_test.go`), `TestAtlas` (`internal/server/atlas_test.go`), `atlas.test.tsx`.
+- **Not defended:** a source can write any name it likes, so that it shows in the atlas beside others; each source counts by the square root of
+  its articles, so one alone cannot fill the first page, and the person can take a name out.
 
 ### The OpenTodo a person links
 

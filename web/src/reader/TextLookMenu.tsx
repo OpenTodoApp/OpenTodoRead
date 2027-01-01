@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Words } from '../i18n/words'
-import { Button, Icon, SegmentedControl } from '../ui'
+import { Button, Icon, SegmentedControl, Switch } from '../ui'
 import { Dialog } from './Dialog'
 import { Popover } from './DecideMenus'
 import {
@@ -140,6 +140,9 @@ export function TextLookPanel({
         onChange={(width) => onChange({ width })}
         className="w-full max-sm:hidden"
       />
+      <div className="mt-1 border-t border-soft px-1 pt-2">
+        <Switch checked={look.names} onChange={(names) => onChange({ names })} label={words.atlas.inText} />
+      </div>
       {/* Each name is in its own type: the list is the sample. */}
       <div role="radiogroup" aria-label={words.textFace} className="mt-1 border-t border-soft pt-2">
         {TEXT_FACES.map((id) => (

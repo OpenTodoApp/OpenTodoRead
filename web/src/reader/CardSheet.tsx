@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Item } from '../api'
 import type { Words } from '../i18n/words'
 import { useQueueActions } from '../player/useQueueActions'
+import { useLayOn } from '../tables/laying'
 import { Icon, type IconName } from '../ui'
 import { CollectMenu, LaterMenu } from './DecideMenus'
 import { actsOn, keptMenuOf } from './EntryBar'
@@ -40,6 +41,7 @@ export function CardSheet({
   onClose: () => void
 }) {
   const [menu, setMenu] = useState<'later' | 'collect' | 'kept' | null>(start ?? null)
+  const layOn = useLayOn()
   const after = (run: () => void) => () => {
     onClose()
     run()
@@ -62,6 +64,15 @@ export function CardSheet({
                     : after(a.run),
             })),
           { icon: 'layers' as const, label: words.toCollection, run: () => setMenu('collect') },
+          ...(layOn
+            ? [
+                {
+                  icon: 'lamp-desk' as const,
+                  label: words.tables.lay,
+                  run: after(() => layOn({ what: { items: [item.id] } })),
+                },
+              ]
+            : []),
           ...(decide.onSelect
             ? [{ icon: 'square-check' as const, label: words.many.select, run: after(() => decide.onSelect!(item)) }]
             : []),

@@ -5,6 +5,16 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **The universe of your sources.** Choose **Sources** in the Galaxy, and every article flies into the source it comes from: each source is a small
+  galaxy in the colours of what it writes about, near those that write about the same. Beside it, Read names the sources that carry the same news, the
+  subjects only one or two of them write about, and some they hardly touch, with sources to begin from. Choose a source, or draw around many, to move
+  them to a folder, change their room in your five or stop following them.
+- *For scripts and agents:* `GET /api/v1/galaxy/sources`, `otr galaxy -sources` and the tool `source_map`.
+- **"I have 15 minutes".** Say how much time you have, and whether to read, to listen or both: Read prepares what fits, with what you began and put off
+  first, and then the best of what is new. Change one for another, begin, and go from one to the next without a list between them. What you hear goes on by
+  itself, a long episode gives its next part, and then it is over: no countdown and no alarm. It is the hourglass beside **Today** (`g` then `i`), on a phone
+  in the library, and it needs no AI. The guide: [The time you have](docs/guide/time.md).
+- *For scripts and agents:* `GET /api/v1/sitting`, `otr sitting 15` and the tool `prepare_sitting`.
 - **Front pages: more pages like Today, each for a theme of yours.** Say what one is about in your words, or give it words, folders, collections or
   sources, and it is in the sidebar with up to five articles a day on that theme, and then it ends. You see what it would hold while you write. It works without an
   AI, by what articles mean; with yours, the AI chooses. A list already open becomes one with **Make a front page of it**. Also with `otr front`, the API and MCP.
@@ -48,6 +58,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **On to the next article.** Pull past the end of an article on a phone, or press the space bar there once more, and the next one opens at once.
 - **Highlight from the keyboard.** `.` and `,` go from paragraph to paragraph, `h` highlights it and `a` writes a note on it, or on the words you
   selected. Any key you had chosen yourself keeps doing what you gave it.
+- **The Atlas.** The people, organisations and places your articles name are on a map, each near those it appears with. Press one and you have everything on it: who
+  it is in the words of a source, what you highlighted and kept, its articles with the sentence that names it, and who writes about it. Then go on to the names around it. In an
+  article, a name that leads to others has a faint dotted line; **Text size, spacing and type** has a switch for it. It needs no AI, and nothing leaves your
+  server. When Read is wrong about a name you can say so: that two are the same, what one is, or that it is not a name. Your articles are read for names once after the update, in the
+  background. Names now open their page, where they opened a list, and are no longer among the buttons over **Everything** on a phone. *For scripts and agents:* `/api/v1/atlas`, `otr atlas`, and the
+  tools `atlas` and `change_name`.
 - **The minutes to read are true.** They were counted on everything a page is made of, its links too: a page of Wikipedia said 206 minutes
   for what takes 72. Rules and filters by minutes (`minutes:<10`) go by the new count. Nothing is counted again for the days already in your statistics.
 - **Work from the Galaxy.** Draw around some stars and mark those articles read, keep them or put them in a collection, all at once and
@@ -56,6 +72,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   sky has the whole page, with the list on a sheet you pull up. **See in the Galaxy** takes you there from an article, a collection or a
   source.
 - **Better names for the themes of the Galaxy**: the words closest to what a theme is about, and no longer those of a single title.
+- **Tables: a space to think in.** Lay articles, highlights and notes of yours on a table, move and link them, have them put in order by
+  subject, and write a text beside them, with its sources numbered at the end, to copy or download as Markdown. Put things there from a collection,
+  an article, a highlight, several articles at once or the stars you draw around in the Galaxy. On a phone a table is also a list. No AI is needed.
+- *For scripts and agents:* `/api/v1/tables`, `otr table`, and the tools `list_tables`, `read_table`, `change_table` and `remove_table`.
 - **Mark all heard, for every podcast or a whole folder,** behind the three dots of the podcasts, and of a folder that has articles too.
   *For scripts:* `episodes` in `POST /api/v1/items/read`
   ([#324](https://github.com/OpenTodoApp/OpenTodoRead/issues/324)).

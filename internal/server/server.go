@@ -76,6 +76,8 @@ type Server struct {
 	webNow sync.Map
 	// feedLimit counts who asks for the shared feeds (share.go).
 	feedLimit limiter
+	// nameWake starts a reading for names now (atlas.go).
+	nameWake chan struct{}
 	// tagWake starts a pass of the tagger now, rather than at its next turn.
 	tagWake chan struct{}
 	// vecWake starts a pass of the vectorizer now; vecs are the vectors of the last days.
@@ -196,7 +198,7 @@ func New(c Config) *Server {
 		c.Observe = observe.New(c.Now, nil)
 	}
 	s := &Server{Config: c, mux: http.NewServeMux(), answersIn: answersIn, minute: time.Minute, limit: limiter{every: time.Minute, most: 10},
-		aiLimit: limiter{every: time.Minute, most: 20}, webLimit: limiter{every: time.Minute, most: 6}, webDay: limiter{every: 24 * time.Hour, most: webMostDay}, feedLimit: limiter{every: time.Minute, most: 60}, tagWake: make(chan struct{}, 1),
+		aiLimit: limiter{every: time.Minute, most: 20}, webLimit: limiter{every: time.Minute, most: 6}, webDay: limiter{every: 24 * time.Hour, most: webMostDay}, feedLimit: limiter{every: time.Minute, most: 60}, tagWake: make(chan struct{}, 1), nameWake: make(chan struct{}, 1),
 		vecWake: make(chan struct{}, 1), skyWake: make(chan struct{}, 1), otdWake: make(chan struct{}, 1), servicesWake: make(chan struct{}, 1), webWake: make(chan struct{}, 1),
 		pageWake: make(chan struct{}, 1), waitingWake: make(chan struct{}, 1), pageBusy: map[int64]chan struct{}{}, writing: newSoundWork[writtenSoFar](), speaking: newSoundWork[saidSoFar]()}
 	if c.Store != nil {
@@ -237,6 +239,7 @@ func New(c Config) *Server {
 	s.askRoutes()
 	s.todayRoutes()
 	s.frontRoutes()
+	s.tableRoutes()
 	s.widgetRoutes()
 	s.correctRoutes()
 	s.orderRoutes()
@@ -244,6 +247,7 @@ func New(c Config) *Server {
 	s.exploreRoutes()
 	s.discoverRoutes()
 	s.queueRoutes()
+	s.sittingRoutes()
 	s.howRoutes()
 	s.appearanceRoutes()
 	s.opentodoRoutes()
@@ -253,6 +257,7 @@ func New(c Config) *Server {
 	s.backupRoutes()
 	s.statsRoutes()
 	s.galaxyRoutes()
+	s.atlasRoutes()
 	s.mcpRoutes()
 	s.appRoutes()
 	return s
@@ -360,6 +365,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			limit = maxPart
 		case strings.HasPrefix(r.URL.Path, "/api/v1/memory/import"):
 			limit = maxImport
+		case strings.HasPrefix(r.URL.Path, "/api/v1/tables/"):
+			limit = maxTableBody
 		case strings.HasPrefix(r.URL.Path, appAPI):
 			limit = maxAppBody
 		}
@@ -491,12 +498,12 @@ func (s *Server) app(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 		return errNotFound
 	}
 	name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
-	// The app's own addresses (the reader, the sources page, the galaxy, Explore, the podcasts, the library, the collections, what is to be filed, the front pages, the memory, the settings and their sections) are its page.
+	// The app's own addresses (the reader, the sources page, the galaxy, Explore, the podcasts, the library, the collections, what is to be filed, the front pages, the time one has, the memory, the settings and their sections) are its page.
 	// /share is where the phone's share menu sends a page (the manifest's share target); /theme is where a theme link opens.
 	switch top, _, below := strings.Cut(name, "/"); {
-	case name == "", name == "sources", name == "statistics", name == "share", name == "settings", name == "library", name == "galaxy", name == "collections", name == "tidy", name == "explore", name == "podcasts", name == "memory", name == "theme",
+	case name == "", name == "sources", name == "statistics", name == "share", name == "settings", name == "library", name == "galaxy", name == "atlas", name == "tables", name == "collections", name == "tidy", name == "time", name == "explore", name == "podcasts", name == "memory", name == "theme",
 		name == "listen", // where the podcasts were
-		below && (top == "settings" || top == "podcasts" || top == "fronts"):
+		below && (top == "settings" || top == "podcasts" || top == "fronts" || top == "tables" || top == "atlas"):
 		name = "index.html"
 	}
 	info, err := fs.Stat(s.App, name)

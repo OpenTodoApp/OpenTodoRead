@@ -1,6 +1,7 @@
 import { MenuButton } from '../reader/MenuButton'
 import { useMemo, useState, type ReactNode, type RefObject } from 'react'
 import type { Item, Source } from '../api'
+import { FoundNames } from '../atlas/FoundNames'
 import { GalaxyDoor } from '../galaxy/GalaxyDoor'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
@@ -15,6 +16,7 @@ import { CollectionFilter, MonthFilter, SourceFilter, type Narrow } from '../rea
 import { useLook } from '../reader/useLook'
 import { SearchField } from '../reader/SearchField'
 import { useAsk } from '../reader/useAsk'
+import { TimeDoor } from '../time/TimeDoor'
 import { useWide } from '../settings/route'
 import { Button, Icon, Problem } from '../ui'
 import { KeptLine, LibraryRow } from './LibraryRow'
@@ -50,6 +52,8 @@ export function LibraryPage({
   onWatch,
   onMute,
   onGalaxy,
+  onName,
+  onTime,
   onMenu,
   onSelect,
   choosing,
@@ -84,6 +88,10 @@ export function LibraryPage({
   onWatch: (words: string) => void
   onMute: (words: string) => void
   onGalaxy: () => void
+  /** Opens the page of a name; absent, a search finds none. */
+  onName?: (id: number) => void
+  /** Opens what fits in the time one has. */
+  onTime: () => void
   /** Opens the sidebar on a phone. */
   onMenu: () => void
   /** Choosing many articles; absent where none are shown. */
@@ -197,8 +205,14 @@ export function LibraryPage({
             onMute={() => onMute(typed)}
             onAskMemory={() => onAskMemory(typed)}
           />
-          {!typed && <GalaxyDoor words={words} onOpen={onGalaxy} />}
+          {!typed && (
+            <div className="grid grid-cols-2 gap-2 lg:hidden">
+              <GalaxyDoor words={words} onOpen={onGalaxy} />
+              <TimeDoor words={words} onOpen={onTime} />
+            </div>
+          )}
         </div>
+        {typed && lib.q && onName && <FoundNames q={lib.q} words={words} onOpen={(e) => onName(e.id)} />}
         <div className="mt-4 flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
           {/* A search looks everywhere: the parts are back once it is over. */}
           {!typed && (
