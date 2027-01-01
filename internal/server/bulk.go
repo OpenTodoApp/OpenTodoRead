@@ -26,12 +26,20 @@ func (s *Server) bulkRoutes() {
 // keepMost is how many articles are kept at once, each a whole copy that is then read, placed and sent on.
 const keepMost = 500
 
-// lastBulk is the last change made to many articles, to take it back.
-type lastBulk struct {
+// undos are the last changes made to many articles or to collections, to take them back: the last one first, as each
+// was made on what the one before it left.
+type undos struct {
 	sync.Mutex
-	name string
-	undo *store.Undo
+	last []undoable
 }
+
+type undoable struct {
+	name string
+	back func(context.Context) error
+}
+
+// undoMost is how many changes can be taken back, one after the other.
+const undoMost = 20
 
 var (
 	errBulkItems = &failure{http.StatusBadRequest, "bulk", "Give 1 to 5000 article ids and what to do: read, new, later, skip, keep, label or unlabel."}
@@ -114,7 +122,7 @@ func (s *Server) changeItems(ctx context.Context, in itemsChange) (out itemsChan
 	}
 	n, kept, undo, err := s.Store.ChangeItems(ctx, b, now)
 	if undo != nil && n > 0 {
-		out = itemsChanged{Changed: n, Kept: kept, Undo: s.canUndo(undo)}
+		out = itemsChanged{Changed: n, Kept: kept, Undo: s.canUndo(s.restoring(undo))}
 	}
 	switch {
 	case errors.Is(err, store.ErrState):
@@ -128,12 +136,21 @@ func (s *Server) changeItems(ctx context.Context, in itemsChange) (out itemsChan
 	return out, nil
 }
 
-// canUndo keeps how to take the last change back, and gives the name that does it.
-func (s *Server) canUndo(undo *store.Undo) string {
-	s.lastBulk.Lock()
-	defer s.lastBulk.Unlock()
-	s.lastBulk.name, s.lastBulk.undo = rand.Text(), undo
-	return s.lastBulk.name
+// restoring takes back a change of many articles.
+func (s *Server) restoring(undo *store.Undo) func(context.Context) error {
+	return func(ctx context.Context) error { return s.Store.Restore(ctx, undo) }
+}
+
+// canUndo keeps how to take a change back, and gives the name that does it.
+func (s *Server) canUndo(back func(context.Context) error) string {
+	s.undos.Lock()
+	defer s.undos.Unlock()
+	u := undoable{rand.Text(), back}
+	s.undos.last = append(s.undos.last, u)
+	if more := len(s.undos.last) - undoMost; more > 0 {
+		s.undos.last = slices.Delete(s.undos.last, 0, more)
+	}
+	return u.name
 }
 
 // changedMany has done what follows a change of many articles, as after one.
@@ -162,17 +179,18 @@ func (s *Server) bulkItems(w http.ResponseWriter, r *http.Request, _ *visitor) e
 	return nil
 }
 
-// takeBack undoes the last change of many articles, once.
+// takeBack undoes the last change of many articles or of collections, once; then the one before it can be.
 func (s *Server) takeBack(ctx context.Context, name string) error {
-	s.lastBulk.Lock()
-	defer s.lastBulk.Unlock()
-	if name == "" || s.lastBulk.undo == nil || s.lastBulk.name != name {
+	s.undos.Lock()
+	defer s.undos.Unlock()
+	at := len(s.undos.last) - 1
+	if at < 0 || s.undos.last[at].name != name {
 		return errUndoOver
 	}
-	if err := s.Store.Restore(ctx, s.lastBulk.undo); err != nil {
+	if err := s.undos.last[at].back(ctx); err != nil {
 		return err
 	}
-	s.lastBulk.undo = nil
+	s.undos.last = slices.Delete(s.undos.last, at, at+1)
 	s.wakeLinker()
 	return nil
 }

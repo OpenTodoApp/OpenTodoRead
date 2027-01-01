@@ -281,6 +281,12 @@ var mcpTools = []schema{
 	{"name": "keep_label", "title": "Keep a temporary label", "annotations": changes,
 		"description": "Makes a temporary label, one the AI made (list_labels), the person's own. Only when they ask.",
 		"inputSchema": object([]string{"label"}, schema{"label": schema{"type": "string", "maxLength": labelMost}})},
+	{"name": "change_collection", "title": "Shape the collections", "annotations": changes,
+		"description": "Makes, renames, moves, joins, colours, orders or removes the person's collections (labels). do make: a new empty one called label. do change: to is its new whole name, so \"Technology/Databases\" puts it inside Technology; with merge true and the name of another, the two become one; hue is its colour. do remove: it goes with those below it; its articles and what is kept stay, only no longer filed there, and rules stop filling it. do order: order has the names as they should be listed, each among those beside it; none means by name. Change and remove answer with undo, a name that do undo takes back while it is the last change. Ask the person before joining or removing.",
+		"inputSchema": object([]string{"do"}, schema{"do": schema{"type": "string", "enum": []string{"make", "change", "remove", "order", "undo"}},
+			"label": schema{"type": "string", "maxLength": labelMost}, "to": schema{"type": "string", "maxLength": labelMost}, "merge": schema{"type": "boolean"},
+			"hue":   schema{"type": "string", "enum": append([]string{""}, store.Hues...), "description": "Empty for the colour of its name."},
+			"order": schema{"type": "array", "items": schema{"type": "string"}}, "undo": str("What a change answered.")})},
 	{"name": "collection_feed", "title": "Where a collection is shared", "annotations": readOnly,
 		"description": "The address of a label (a collection) the person shares as a feed, whether it carries whole articles, and since when; feed is null when it is not shared. Whoever has the address reads the feed without signing in: give it only to the person.",
 		"inputSchema": object([]string{"label"}, schema{"label": schema{"type": "string", "maxLength": labelMost}})},
@@ -1918,6 +1924,8 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		return map[string]any{"kept": in.Label}, nil
+	case "change_collection":
+		return s.shapeTool(ctx, decode)
 	case "share_kept":
 		return s.sharePageTool(ctx, decode)
 	case "collection_feed", "share_collection":
