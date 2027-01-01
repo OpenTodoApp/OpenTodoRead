@@ -4,12 +4,17 @@
 # new major), so a hijacked release that is yanked within days never reaches a pull request. Security updates are not
 # delayed. Not covered: Playwright (.playwright-version, repeated in the workflows' container lines; bumped together
 # with new UI baselines) and the OpenSpec CLI (Makefile, ci.yml).
+# They come early on Sunday, one app after the other: all the repositories share 20 runners, and by day these runs
+# queued before the pull requests of the day.
 version: 2
 updates:
   - package-ecosystem: gomod
     directory: /
     schedule:
       interval: weekly
+      day: sunday
+      time: '03:00'
+      timezone: Europe/Berlin
     cooldown:
       default-days: 7
       semver-major-days: 30
@@ -21,19 +26,29 @@ updates:
     directory: /web
     schedule:
       interval: weekly
+      day: sunday
+      time: '03:00'
+      timezone: Europe/Berlin
     cooldown:
       default-days: 7
       semver-major-days: 30
     open-pull-requests-limit: 5
     groups:
+      # Storybook's packages ask for one another at the same version: one alone does not install.
+      storybook:
+        patterns: ['storybook', '@storybook/*']
       web-minor-and-patch:
         update-types: [minor, patch]
+        exclude-patterns: ['storybook', '@storybook/*']
 
   # The Android app: AndroidX, the Android Gradle plugin, Kotlin, the Gradle wrapper.
   - package-ecosystem: gradle
     directory: /mobile/android
     schedule:
       interval: weekly
+      day: sunday
+      time: '03:00'
+      timezone: Europe/Berlin
     cooldown:
       default-days: 7
       semver-major-days: 30
@@ -48,6 +63,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+      day: sunday
+      time: '03:00'
+      timezone: Europe/Berlin
     cooldown:
       default-days: 7
     groups:
@@ -58,6 +76,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+      day: sunday
+      time: '03:00'
+      timezone: Europe/Berlin
     cooldown:
       default-days: 7
     # Node stays on a long-term support version: the next one is chosen by hand. New builds of the pinned tag are still
