@@ -4,12 +4,9 @@ import type { StarHue } from './sky'
 
 /** A few groups of stars, always the same: where each is, how wide, and how many. */
 const groups: [hue: StarHue, x: number, y: number, wide: number, stars: number][] = [
-  ['blue', 168, 20, 15, 20],
-  ['teal', 206, 48, 14, 18],
-  ['orange', 236, 17, 13, 17],
-  ['pink', 268, 45, 14, 18],
-  ['violet', 300, 18, 13, 16],
-  ['yellow', 331, 46, 12, 14],
+  ['pink', 128, 46, 10, 13],
+  ['orange', 146, 17, 9, 12],
+  ['teal', 158, 43, 8, 10],
 ]
 
 const stars = (() => {
@@ -33,17 +30,17 @@ export function GalaxyDoor({ words, onOpen }: { words: Words; onOpen: () => void
     <button
       type="button"
       onClick={onOpen}
-      className="relative flex min-h-16 w-full cursor-pointer items-center gap-2.5 overflow-hidden rounded-card bg-sunken px-4 text-start active:bg-hover lg:hidden"
+      className="relative flex min-h-12 w-full cursor-pointer items-center gap-2.5 overflow-hidden rounded-card bg-sunken px-4 text-start active:bg-hover"
     >
       <svg
         aria-hidden="true"
-        viewBox="0 0 350 64"
-        preserveAspectRatio="xMaxYMid slice"
+        viewBox="0 0 175 64"
+        preserveAspectRatio="xMaxYMid meet"
         className="absolute inset-0 size-full"
       >
         <defs>
-          <filter id="door-mist" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="9" />
+          <filter id="door-mist" x="-150%" y="-150%" width="400%" height="400%">
+            <feGaussianBlur stdDeviation="7" />
           </filter>
         </defs>
         {groups.map(([hue, x, y, wide]) => (

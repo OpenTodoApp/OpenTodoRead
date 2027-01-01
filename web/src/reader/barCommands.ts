@@ -2,6 +2,7 @@ import type { Front, LabelCount, Source, Watcher } from '../api'
 import type { Words } from '../i18n/words'
 import type { Command } from '../keys/commands'
 import { about, groups } from '../settings/sections'
+import { lastAsked } from '../time/asked'
 import type { Place } from './place'
 import type { Page, Tab } from './route'
 import type { Home } from './Sidebar'
@@ -111,11 +112,27 @@ export function barCommands({
     },
     {
       ...go,
+      id: 'tables',
+      label: words.tables.title,
+      icon: 'lamp-desk',
+      shortcut: 'goTables',
+      run: () => onHome('tables'),
+    },
+    {
+      ...go,
       id: 'explore',
       label: words.explore,
       icon: 'compass',
       shortcut: 'goExplore',
       run: () => onHome('explore'),
+    },
+    {
+      ...go,
+      id: 'time',
+      label: words.time.title(lastAsked().minutes),
+      icon: 'hourglass',
+      shortcut: 'goTime',
+      run: () => onPage('/time'),
     },
     { ...go, id: 'all', label: words.everything, icon: 'inbox', run: () => onPlace({ show: 'all' }) },
     { ...go, id: 'sources', label: words.sources, icon: 'rss', run: () => onPage('/sources') },
@@ -126,6 +143,14 @@ export function barCommands({
       icon: 'tag',
       shortcut: 'goCollections',
       run: () => onPage('/collections'),
+    },
+    {
+      ...go,
+      id: 'atlas',
+      label: words.atlas.title,
+      icon: 'waypoints',
+      shortcut: 'goAtlas',
+      run: () => onPage('/atlas'),
     },
     { ...go, id: 'stats', label: words.stats.title, icon: 'chart-column', run: () => onPage('/statistics') },
     { ...go, id: 'settings', label: words.settings, icon: 'settings', shortcut: 'goSettings', run: () => onSettings() },

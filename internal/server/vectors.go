@@ -67,7 +67,9 @@ func (s *Server) Added() {
 	s.wakeTagger()
 }
 
+// wakeVectors says that there is a new text, an article's or a kept one's: it gets its vector, and is read for names.
 func (s *Server) wakeVectors() {
+	s.wakeNames()
 	select {
 	case s.vecWake <- struct{}{}:
 	default:

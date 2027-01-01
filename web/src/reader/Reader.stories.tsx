@@ -84,7 +84,7 @@ export const List: StoryObj = {
         onMenu={nothing}
         onMarkAll={nothing}
       >
-        <Pills place={{ show: 'unread' }} talked={talked} words={words} onPlace={nothing} />
+        <Pills place={{ show: 'unread' }} words={words} onPlace={nothing} />
       </ListHeader>
       <ul className="px-2 pb-4">
         {items.map((it, i) => (
@@ -162,7 +162,7 @@ export const Cards: StoryObj = {
         onMarkAll={nothing}
         look={{ at: 'cards', run: nothing }}
       >
-        <Pills place={{ show: 'unread' }} talked={talked} words={words} onPlace={nothing} />
+        <Pills place={{ show: 'unread' }} words={words} onPlace={nothing} />
       </ListHeader>
       <ul className={cardsGrid}>
         {items.map((it, i) => (
@@ -262,7 +262,7 @@ export const PhoneEverything: StoryObj = {
           onMenu={nothing}
           order={{ oldest: true, onTurn: nothing }}
         >
-          <Pills place={{ show: 'all' }} talked={talked} words={words} onPlace={nothing} />
+          <Pills place={{ show: 'all' }} words={words} onPlace={nothing} />
         </ListHeader>
         <ul className="px-2 pb-4">
           {items.slice(0, 4).map((it) => (
@@ -451,7 +451,7 @@ export const SourceAllRead: StoryObj = {
   render: () => (
     <div className="mx-auto max-w-xl bg-canvas">
       <ListHeader help="deciding" words={words} title="Quanta" count={0} lang="it" onSearch={nothing} onMenu={nothing}>
-        <Pills place={{ show: 'unread', source: 's1' }} talked={[]} words={words} onPlace={nothing} />
+        <Pills place={{ show: 'unread', source: 's1' }} words={words} onPlace={nothing} />
       </ListHeader>
       <EmptyList
         words={words}
@@ -724,7 +724,7 @@ export const TextLook: StoryObj = {
     <div className="w-64 p-1">
       <TextLookPanel
         words={words}
-        look={{ size: 'large', width: 'default', spacing: 'default', face: 'default', flow: 'pages' }}
+        look={{ size: 'large', width: 'default', spacing: 'default', face: 'default', flow: 'pages', names: true }}
         pages
         onChange={nothing}
       />
@@ -791,6 +791,7 @@ export const CollectedList: StoryObj = {
           onArrange={() => {}}
           onPlace={nothing}
           onHome={nothing}
+          onTime={nothing}
           onSearch={nothing}
           onAdd={{ follow: nothing, save: nothing }}
           onSettings={nothing}
@@ -1129,6 +1130,7 @@ export const Sidebar: StoryObj = {
         onArrange={() => {}}
         onPlace={nothing}
         onHome={nothing}
+        onTime={nothing}
         onSearch={nothing}
         onAdd={{ follow: nothing, save: nothing }}
         onSettings={nothing}
@@ -1153,6 +1155,7 @@ export const SidebarWithFolders: StoryObj = {
         onArrange={() => {}}
         onPlace={nothing}
         onHome={nothing}
+        onTime={nothing}
         onSearch={nothing}
         onAdd={{ follow: nothing, save: nothing }}
         onSettings={nothing}
@@ -1178,6 +1181,8 @@ const explorePage = (explore: ComponentProps<typeof ExplorePage>['explore'], fou
       decide={() => deciding(false)}
       onOpen={nothing}
       onListen={() => undefined}
+      onName={nothing}
+      onAtlas={nothing}
       onPlace={nothing}
       onSources={nothing}
       onStats={nothing}
@@ -1234,6 +1239,7 @@ export const SidebarStrip: StoryObj = {
         onArrange={() => {}}
         onPlace={nothing}
         onHome={nothing}
+        onTime={nothing}
         onSearch={nothing}
         onAdd={{ follow: nothing, save: nothing }}
         onSettings={nothing}

@@ -6,7 +6,8 @@ export function useInView(): [(el: HTMLElement | null) => void, boolean] {
   const [here, setHere] = useState(false)
   useEffect(() => {
     if (!el || typeof IntersectionObserver !== 'function') return
-    const o = new IntersectionObserver(([e]) => setHere(e.isIntersecting), { threshold: 0.6 })
+    // Shown a moment after it came, it is seen twice at once: the last one counts.
+    const o = new IntersectionObserver((seen) => setHere(seen.at(-1)!.isIntersecting), { threshold: 0.6 })
     o.observe(el)
     return () => o.disconnect()
   }, [el])

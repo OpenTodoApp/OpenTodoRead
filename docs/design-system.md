@@ -97,10 +97,10 @@ icons without names, prototype A chosen by pixari on 2026-12-27, the same in eve
 the text's colour, its greens the same in every theme. The name is a tip.
 
 The sidebar's places have no counts (`Proposals/calm`, A, chosen on 2026-12-24; before, three groups of eight with numbers):
-Today, Podcasts, Library, Galaxy and Explore, then the front pages the person made, then what they pinned (`pins.ts`; the pin is above each list). What cannot wait is a
+Today, Podcasts, Library, Collections, Galaxy, Tables and Explore, then the front pages the person made, then what they pinned (`pins.ts`; the pin is above each list). What cannot wait is a
 dot: a watcher that found something, a source that cannot be read. Who turns on "Folders, sources and unread counts" (Settings › Appearance, chosen on 2026-12-25 for who follows
 many sources, off at first) has them under the pins (`SidebarFolders.tsx`): the arrow opens a folder, the name lists it; no hue dots there, as a dot is for what cannot wait. The library (`LibraryPage.tsx`) has the look of Today too. On a phone, whose bar has
-four places, the galaxy's door is a strip of stars in the library (`galaxy/GalaxyDoor.tsx`). Everything else is reached from Explore (`ExplorePage.tsx`), which has the look of Today: the serif, `Piece` for an article, chips for names.
+four places, two doors side by side in the library lead to the galaxy and to what fits in one's time (`galaxy/GalaxyDoor.tsx`, `time/TimeDoor.tsx`); a third would go in the drawer. Everything else is reached from Explore (`ExplorePage.tsx`; the atlas too, at its top, so that the places stay few), which has the look of Today: the serif, `Piece` for an article, chips for names.
 There is one way to put an article aside for good, Keep, with the bookmark: no star, no second place.
 
 The podcasts (`web/src/podcasts/`, "In copertina", proposal A of `Proposals/podcasts`, chosen on 2026-12-27) are apart from the
@@ -109,13 +109,35 @@ pick): the first page on the episode to go on with, a podcast's on its own, an e
 from the tokens. The pictures are covers (`Cover`, an initial where there is none); buttons and lines keep the accent. The
 large play button is for one episode in a page, a row has the outlined one.
 
+The atlas (`web/src/atlas`, built on 2027-01-01 without a proposal, as the maintainer asked) is names in the reading serif on the page itself: no
+canvas, no cards. Size says how many write of a name, place says whom it appears with, a dot says what it is. A pressed name glides to the middle and the others come around
+it, so going from one to the next is one movement. In an article a name has a faint dotted line, the first time only and eight at most, and only those Read knows the kind of: links
+keep their solid one. Read joins two names only when the person says so. Its door is at the top of Explore, as is "Talked about" there; the bar stays as it is.
+
+What fits in the time one has (`web/src/time`, built on 2027-01-01 without a proposal, as the maintainer asked) is one page with three moments: how long, where one
+is, and the end. The title is the answer ("I have 15 minutes") and the slider under it changes it. The `Ribbon` is the whole of it on one line: a piece for each
+thing, as long as it takes, the accent for what is read and violet for what is heard, with the icon beside each name saying the same. It fills with what was read and heard,
+never with time: nothing counts down. Over an article it takes the place of the line of progress. Its way in is the hourglass in the row of Today in the sidebar, not a place of its own; on a
+phone a door in the library (`TimeDoor.tsx`).
+
 The galaxy (`web/src/galaxy`, built on 2026-12-24 without a proposal, as the maintainer asked) is one canvas behind a list. A
-group (a theme, a collection or a source) has one of the accent hues; what is read is faint and what is kept has a ring, so that no
+group (a theme or a collection) has one of the accent hues; what is read is faint and what is kept has a ring, so that no
 meaning is in a hue alone. Names, then smaller groups, then articles on cards show the closer one looks, and none covers another.
 Everything the canvas can choose or do is beside it too, which is how a screen reader goes through it. Since 2027-01-01 it is a
 place to work from: drawing around stars selects them and brings the `SelectionBar` of every list; an article has its `EntryBar`. On
 a phone what is beside the sky is a `SkySheet` over its foot, with three heights; the sky knows how much is covered and lands its
 flights, names and cards in the rest.
+By source (2027-01-01), the same stars move into their source (`worlds.ts`), whose arms keep the colours of the themes: with a hundred
+sources a colour each would say nothing. There what stands out is lines, rings and places: a line for sources that are alike, in the
+accent when they carry the same news; an empty ring for one that is silent; a dotted ring with a plus, out of the map, for a subject to
+begin. A name never lies over another source: it waits for a closer look. `Bulk` of the Sources page, `brief`, changes them.
+
+The tables (`web/src/tables`, change `tables`, 2027-01-01, without a proposal, as the maintainer asked) are paper on a dotted ground. An article is a
+white card with its title in the serif, a highlight has the marker under its words, a note is a coloured paper in the app's own type, a heading
+lies on the table without one. The marker's yellow is that of the highlights everywhere (`.marker-line`, `.note-hue`). From afar (`FAR`) cards keep
+their size and show only their title, larger. There is one bar at the foot: what can be added, or what can be done with what is chosen. Two panes at most
+are beside the table, what to add on the left and the text on the right, and only a wide window has both. On a phone the table is first a list,
+where nothing needs two fingers, and its tools are above the bar. Nothing is asked before it can be used: an empty table shows what could be laid on it.
 
 The reader is "Quiete" (proposal C, chosen on 2026-12-20): the list beside the sidebar, its search, pills above the list
 on phones (on a computer for one source or folder, whose read articles the sidebar has no place for), the article in large type. `web/src/Reader.tsx` holds the state; the pieces in `web/src/reader/` only draw

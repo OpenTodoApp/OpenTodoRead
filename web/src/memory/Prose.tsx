@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { Mark } from '../api'
+import type { ItemName, Mark } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, copyText, Icon } from '../ui'
+import { showNames } from '../atlas/quietNames'
 import { bring, pagesOf } from '../reader/places'
+import { useLayOn } from '../tables/laying'
 import { AskPassage, type AskAbout } from './AskPassage'
 import type { From } from './out'
 import { QuotePicture } from './QuotePicture'
@@ -38,6 +40,8 @@ export function Prose({
   cite,
   from,
   address,
+  names,
+  onName,
   onMark,
   onNote,
   onUnmark,
@@ -54,12 +58,16 @@ export function Prose({
   from?: From
   /** Where the text is on the web: a link there to a place of it stays in the text. */
   address?: string
+  /** The names in it that lead to other articles, and opening one. */
+  names?: ItemName[]
+  onName?: (e: ItemName) => void
   onMark?: (quote: string, at: number, note: string) => void
   onNote?: (id: number, note: string) => void
   onUnmark?: (id: number) => void
   /** Asks the person's AI about the words selected; absent without one. */
   onAsk?: AskAbout
 }) {
+  const layOn = useLayOn()
   const text = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const [bar, setBar] = useState<Bar | null>(null)
@@ -87,10 +95,12 @@ export function Prose({
       )
     paint(root, marks)
     writeBeside(root, marks, words.note)
+    const unnamed = names ? showNames(root, names) : undefined
     const plain = colourCode(root)
     const leave = () => {
       here = false
       plain()
+      unnamed?.()
     }
     if (!root.querySelector('[data-beside]')) return leave
     layBeside(root)
@@ -104,7 +114,7 @@ export function Prose({
       leave()
       watch.disconnect()
     }
-  }, [html, marks, words, drawn])
+  }, [html, marks, words, drawn, names])
 
   // Another text has other notes.
   const [of, setOf] = useState(html)
@@ -157,7 +167,13 @@ export function Prose({
       e.preventDefault()
       return look(img)
     }
-    if (!link) return clickMark(e)
+    if (!link) {
+      const named = on.closest<HTMLElement>('[data-name]')
+      const name = named && names?.find((n) => String(n.id) === named.dataset.name)
+      // Words being selected are not a name being pressed.
+      if (name && window.getSelection()?.isCollapsed !== false) return onName?.(name)
+      return clickMark(e)
+    }
     // With a key held a link is for the browser: another tab, another window.
     if (e.ctrlKey || e.metaKey || e.shiftKey) return
     if (link.classList.contains('video-still') && playHere(link)) return e.preventDefault()
@@ -373,6 +389,20 @@ export function Prose({
             >
               {words.unhighlight}
             </Button>
+            {layOn && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="ui-btn--icon"
+                aria-label={words.tables.lay}
+                onClick={() => {
+                  layOn({ what: { marks: [open.mark.id] } })
+                  setOpen(null)
+                }}
+              >
+                <Icon name="lamp-desk" />
+              </Button>
+            )}
             {from && (
               <Button
                 size="sm"

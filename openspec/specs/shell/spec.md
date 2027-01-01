@@ -8,13 +8,13 @@ The app's frame: the sidebar with the logo always in sight, and the drawer on a 
 ### Requirement: Sidebar
 
 On a wide screen the app SHALL show a sidebar with the logo and the app's name at its top, its places
-(Today, Podcasts, the library, the collections, the galaxy and Explore), the front pages the person made with a way to make another, what the person pinned, and the person's account
+(Today, Podcasts, the library, the collections, the galaxy, the tables and Explore), the front pages the person made with a way to make another, what the person pinned, and the person's account
 and the settings at its foot. The running version SHALL be in the settings, under About, and not in the sidebar. The logo SHALL open Today, wherever the person is, the settings
 and an open article included. On a narrow screen the person's picture or the menu SHALL open the same sidebar as a drawer,
 and choosing a place SHALL close it. None of these SHALL have a count, but for who asks for the folders with theirs (see Folders in the sidebar, and Counts beside the places). Everything
 else SHALL be reached from Explore, which SHALL then be marked as the current place. The bar at the foot of a phone SHALL have no
 galaxy: the library SHALL begin with a door to it there, and be marked as the current place while it is shown. The
-collections SHALL have no tab there either: what is kept leads to them, and the library is marked too.
+collections SHALL have no tab there either: what is kept leads to them, and the library is marked too. Nor SHALL the tables, which the drawer has.
 
 #### Scenario: The logo is in sight
 
@@ -50,6 +50,11 @@ collections SHALL have no tab there either: what is kept leads to them, and the 
 
 - **WHEN** a person opens the library on a phone
 - **THEN** a strip of stars under the search opens the galaxy
+
+#### Scenario: The tables
+
+- **WHEN** a person looks for their tables
+- **THEN** they are in the sidebar, under the galaxy, and in the drawer of a phone
 
 #### Scenario: A front page
 
@@ -304,7 +309,7 @@ nothing. It SHALL open with a line to search the web for new sites (see `sources
 the rest until the person puts it away, with a way to follow the subject on the whole web (see `watchers`). It SHALL show one unread article of the last two weeks from a source the person seldom opens, the same all day,
 when they follow four sources or more; what is talked about; two unread articles from each folder, from different sources
 when it can, with a way to the whole folder, and none that a watcher found on the web; every collection; and every watcher, with a way to a new one. Everything,
-the sources and the statistics SHALL be at its top. An article opened there SHALL have the whole
+the sources, the atlas and the statistics SHALL be at its top. An article opened there SHALL have the whole
 window, and going back SHALL give the page back where it was. The API, MCP and `otr` SHALL give the article out of the
 ordinary and the shelves.
 
@@ -337,6 +342,11 @@ ordinary and the shelves.
 
 - **WHEN** a person has searched "physics" and chooses to follow the subject on the whole web
 - **THEN** a new watcher of "physics" that looks on the web is ready to be saved
+
+#### Scenario: The atlas
+
+- **WHEN** a person looks for the atlas, on a computer or a phone
+- **THEN** it is at the top of Explore, and Explore is marked as the current place while it is shown
 
 ### Requirement: Pinned places
 

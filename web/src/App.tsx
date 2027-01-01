@@ -16,6 +16,8 @@ import { QueueContext } from './player/useQueue'
 import { PlayerContext, useShown } from './player/usePlayer'
 import { Reader } from './Reader'
 import { useRoute } from './settings/route'
+import { createSitting, forgetSitting } from './time/sitting'
+import { SittingContext } from './time/useSitting'
 import { forgetAppearance, refreshAppearance } from './theme/appearance'
 import { UpdateNotice } from './update/UpdateNotice'
 
@@ -45,6 +47,7 @@ export function App({ words, load = api.status }: { words: Words; load?: () => P
   const signedOut = useCallback(() => {
     // The reading data kept on the device for offline goes with the session.
     forgetCopy()
+    forgetSitting()
     forgetHere().catch(() => {}) // the server already stopped notifying this device
     tellApp({ v: 1, kind: 'signed-out' })
     setStatus((s) => (s ? { ...s, me: undefined } : s))
@@ -126,7 +129,8 @@ function Playing({
       appSpeaks() ? createSpeech(createAppVoice()) : 'speechSynthesis' in window ? createSpeech() : null,
     ),
   )
-  const [queue] = useState(() => createQueue(player, api))
+  const [sitting] = useState(() => createSitting(player, api))
+  const [queue] = useState(() => createQueue(player, api, sitting.over))
   const lined = useMemo(() => ({ queue, open: onQueue }), [queue, onQueue])
   useEffect(() => {
     const seen = () => {
@@ -151,11 +155,13 @@ function Playing({
   return (
     <PlayerContext value={player}>
       <QueueContext value={lined}>
-        <div className={`group/app ${now ? playerRoom : ''}`}>
-          <UpdateNotice words={words} />
-          {children}
-          {now && <PlayerBar words={words} player={player} now={now} speed={speed} onOpen={onOpen} />}
-        </div>
+        <SittingContext value={sitting}>
+          <div className={`group/app ${now ? playerRoom : ''}`}>
+            <UpdateNotice words={words} />
+            {children}
+            {now && <PlayerBar words={words} player={player} now={now} speed={speed} onOpen={onOpen} />}
+          </div>
+        </SittingContext>
       </QueueContext>
     </PlayerContext>
   )

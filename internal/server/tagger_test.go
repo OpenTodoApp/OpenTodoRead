@@ -46,10 +46,10 @@ func TestTagger(t *testing.T) {
 	}
 	item := b.must(200, "GET", fmt.Sprintf("/api/v1/items/%v", sqlite["id"]), nil)["item"].(map[string]any)
 	about := item["entities"].([]any)
-	if len(about) != 2 || about[0].(map[string]any)["name"] != "SQLite" || about[0].(map[string]any)["kind"] != "org" {
+	if len(about) != 2 || about[1].(map[string]any)["name"] != "SQLite" || about[1].(map[string]any)["kind"] != "org" {
 		t.Fatalf("about %v", about)
 	}
-	org := about[0].(map[string]any)["id"]
+	org := about[1].(map[string]any)["id"]
 	list := b.must(200, "GET", fmt.Sprintf("/api/v1/items?show=all&entity=%v", org), nil)["items"].([]any)
 	if len(list) != 1 || list[0].(map[string]any)["id"] != sqlite["id"] {
 		t.Fatalf("items about SQLite %v", list)

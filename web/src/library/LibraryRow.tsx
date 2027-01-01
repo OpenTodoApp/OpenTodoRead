@@ -25,6 +25,7 @@ export function LibraryRow({
   selected = false,
   dated = true,
   searched = false,
+  saying,
   decide,
   onOpen,
 }: {
@@ -38,6 +39,8 @@ export function LibraryRow({
   dated?: boolean
   /** Found by a search, which is under no day: it says when it came out, and the buttons where it is. */
   searched?: boolean
+  /** A sentence of it, under the title: why it is listed. */
+  saying?: string
   decide: Decide
   onOpen: (item: Item) => void
 }) {
@@ -56,6 +59,11 @@ export function LibraryRow({
         selected={selected}
         press={pressing(item, decide, onOpen)}
         picture={(look) => <Thumb item={item} className={look} />}
+        under={
+          saying && (
+            <span className="line-clamp-3 font-serif text-[0.9375rem] leading-[1.5] text-default">{saying}</span>
+          )
+        }
         tick={decide.onPick && { on: decide.picked }}
         end={
           !decide.onPick && (

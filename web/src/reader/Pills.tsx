@@ -1,23 +1,20 @@
-import type { EntityCount } from '../api'
 import type { Words } from '../i18n/words'
 import { plain, type Place } from './place'
 
-/** What to show, as a row of pills above the list: to read, all, then what is talked about. */
+/** What to show, as a row of pills above the list: to read, all, and the name the list is about when it is. */
 export function Pills({
   place,
-  talked,
   words,
   byDate = false,
   onPlace,
 }: {
   place: Place
-  talked: EntityCount[]
   words: Words
   /** Whether the plain list to read is every unread article and not the five of today. */
   byDate?: boolean
   onPlace: (p: Place) => void
 }) {
-  // Unread and all keep the source or folder chosen in the menu; what is talked about is across everything.
+  // Unread and all keep the source or folder chosen in the menu.
   const keep: Place = { show: place.show, source: place.source, folder: place.folder, label: place.label }
   const pill = (key: string, label: string, on: boolean, to: Place | (() => void)) => (
     <button
@@ -49,13 +46,7 @@ export function Pills({
       )}
       {pill('all', words.all, !place.entity && place.show === 'all', { ...keep, show: 'all' })}
       {(place.source || place.folder) && pill('read', words.readOnes, place.show === 'read', { ...keep, show: 'read' })}
-      {(plain(place) || place.entity) &&
-        talked.map((e) =>
-          pill(`e${e.id}`, e.kind === 'topic' ? `#${e.name}` : e.name, place.entity?.id === e.id, {
-            show: 'all',
-            entity: e,
-          }),
-        )}
+      {place.entity && pill('about', place.entity.name, true, place)}
     </nav>
   )
 }

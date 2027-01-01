@@ -5,7 +5,7 @@ import { ListHeader } from '../reader/ListHeader'
 import { Piece } from '../reader/Piece'
 import { Pills } from '../reader/Pills'
 import { cardsGrid } from '../reader/useLook'
-import { items, NOW, talked } from './api-fixtures'
+import { items, NOW } from './api-fixtures'
 
 // Proposal for a list as cards (OpenSpec change reader-cards): the same list of a source as rows today and as the
 // cards of Today and Explore, with the view toggle at the top of the list. Built in web/src/Reader.tsx. Shots: `make proposal-shots NAME=reader-cards`.
@@ -30,7 +30,7 @@ function List({ cards = false }: { cards?: boolean }) {
         order={{ oldest: false, onTurn: nothing }}
         look={{ at: cards ? 'cards' : 'rows', run: nothing }}
       >
-        <Pills place={{ show: 'unread' }} talked={talked} words={words} onPlace={nothing} />
+        <Pills place={{ show: 'unread' }} words={words} onPlace={nothing} />
       </ListHeader>
       <ul
         className={

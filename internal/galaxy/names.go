@@ -42,12 +42,12 @@ func (m *Map) Names(titles, starts []string, most int, meaning func(string) []fl
 			everywhere[term]++
 		}
 		v := meaning(title)
-		all = plus(all, v)
+		all = Plus(all, v)
 		for _, t := range []int{m.Theme[i], m.Part[i]} {
 			if t == None {
 				continue
 			}
-			about[t] = plus(about[t], v)
+			about[t] = Plus(about[t], v)
 			for term, form := range terms {
 				s := by[t][term]
 				if s == nil {
@@ -150,8 +150,8 @@ func repeats(name string, used map[string]bool) bool {
 	return slices.ContainsFunc(strings.Fields(name), func(w string) bool { return used[stem(w)] })
 }
 
-// plus adds v to sum, which starts as nil.
-func plus(sum, v []float32) []float32 {
+// Plus adds v to sum, which starts as nil.
+func Plus(sum, v []float32) []float32 {
 	if sum == nil {
 		sum = make([]float32, len(v))
 	}

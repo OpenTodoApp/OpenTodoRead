@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { Galaxy, GalaxyStar, Item } from '../api'
+import type { Galaxy, GalaxyStar, Item, Source, SourcesChange, Worlds } from '../api'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { MenuButton } from '../reader/MenuButton'
 import { SelectionBar, type Bulk } from '../reader/SelectionBar'
+import { Bulk as SourcesBar } from '../sources/Care'
 import { Button, Icon, Notice, SegmentedControl, type IconName } from '../ui'
 import { decidable, itemOf, LOOKED, MANY } from './entries'
-import { GroupList, GroupPanel, Section, StarPanel, Stars } from './GalaxyPanel'
+import { ByControl, GroupList, GroupPanel, Section, StarPanel, Stars } from './GalaxyPanel'
 import { colours, groupsOf, isOf, isShown, isUnread, type By, type Group, type Shown } from './sky'
-import { SkyCanvas, type SkyHandle } from './SkyCanvas'
+import { SkyCanvas, type SkyHandle, type Universe } from './SkyCanvas'
 import { SkySheet, type Detent } from './SkySheet'
+import { edgesOf, universeOf, worldGroups } from './worlds'
+import { WorldList, WorldPanel } from './WorldsPanel'
 
 /** What the person looks at on the map: what the stars are coloured by, the chosen group, and the articles they came by,
  * the one they are on last. */
@@ -24,7 +27,9 @@ const TRAIL = 12
 export function GalaxyView({
   words,
   lang,
-  galaxy,
+  galaxy: articles,
+  worlds,
+  sources = [],
   chosen,
   arriving = false,
   onChosen,
@@ -45,11 +50,19 @@ export function GalaxyView({
   onChange,
   onCopy,
   onProblem,
+  onSources,
+  onSubject,
+  onStart,
   onMenu,
+  selecting,
 }: {
   words: Words
   lang: string
   galaxy: Galaxy
+  /** The map of the sources, once it is asked for and here. */
+  worlds?: Worlds
+  /** The sources followed, as their page knows them. */
+  sources?: Source[]
   chosen: Chosen
   /** The map goes to what is chosen: the person comes from there. */
   arriving?: boolean
@@ -66,7 +79,7 @@ export function GalaxyView({
   collections: string[]
   demo?: boolean
   /** What was just done, and how to have it back. */
-  undo?: { text: string; back: () => void }
+  undo?: { text: string; back?: () => void }
   /** Why the last change was not made. */
   problem: string
   /** Those selected, while the person selects. */
@@ -81,7 +94,15 @@ export function GalaxyView({
   /** The copy in the memory of an article changed. */
   onCopy: (id: number, to: Partial<Item>) => void
   onProblem: (problem: string) => void
+  /** Makes one change to some sources: says whether it was done. */
+  onSources?: (ids: string[], what: SourcesChange, note: string) => Promise<boolean>
+  /** Searches the web for sources on a subject; absent on the demo. */
+  onSubject?: (about: string) => void
+  /** Opens Read's own selection on a subject. */
+  onStart?: (id: string) => void
   onMenu: () => void
+  /** The sources selected at first, in the workbench. */
+  selecting?: string[]
 }) {
   const w = words.galaxy
   const { by, trail } = chosen
@@ -91,9 +112,21 @@ export function GalaxyView({
   const [detent, setDetent] = useState<Detent>(arriving ? 'half' : 'low')
   const [covered, setCovered] = useState(0)
   const sky = useRef<SkyHandle>(null)
+  // By source, each star is in the world of its own.
+  const here = by === 'source' && worlds?.state === 'ready' ? worlds : undefined
+  const galaxy = useMemo(() => (here ? universeOf(articles, here) : articles), [articles, here])
   const byId = useMemo(() => new Map(galaxy.stars.map((s) => [s.id, s])), [galaxy])
-  const groups = useMemo(() => groupsOf(galaxy, by), [galaxy, by])
-  const hues = useMemo(() => colours(galaxy, by, groups), [galaxy, by, groups])
+  // The sources keep the colours of the themes: a world shows what it writes about.
+  const kind = by === 'source' ? 'theme' : by
+  const coloured = useMemo(() => groupsOf(articles, kind), [articles, kind])
+  const hues = useMemo(() => colours(articles, kind, coloured), [articles, kind, coloured])
+  const themeHues = useMemo(() => new Map(by === 'source' ? coloured.map((g) => [+g.id, g.hue]) : []), [by, coloured])
+  const groups = useMemo(
+    () => (by !== 'source' ? coloured : here ? worldGroups(galaxy, here, themeHues) : []),
+    [by, coloured, here, galaxy, themeHues],
+  )
+  const world = here?.sources.find((s) => s.id === chosen.group)
+  const [held, setHeld] = useState<ReadonlySet<string> | null>(selecting ? new Set(selecting) : null)
   const free = useMemo((): Group => {
     const some = by === 'collection' ? galaxy.stars.filter((s) => isOf(s, by, '')) : []
     return {
@@ -122,8 +155,8 @@ export function GalaxyView({
     (s: GalaxyStar) =>
       isShown(s, shown) &&
       (!foundSet || foundSet.has(s.id)) &&
-      (group === undefined || !!foundSet || isOf(s, by, group.id)),
-    [shown, foundSet, group, by],
+      (group === undefined || !!foundSet || isOf(s, by, group.id) || !!world?.like.some((l) => l.id === s.sourceId)),
+    [shown, foundSet, group, by, world],
   )
   const hints = useMemo(
     () => new Set(group && !star ? close.filter((s) => shown === 'all' || on(s)).map((s) => s.id) : []),
@@ -143,13 +176,41 @@ export function GalaxyView({
     if (star) look([star.id, ...star.near])
   }, [star, look])
 
+  /** The map goes to a source and those like it. */
+  function flyToWorld(id: string) {
+    const one = here?.sources.find((s) => s.id === id)
+    if (one)
+      sky.current?.flyTo(
+        edgesOf([one, ...one.like.map((l) => here!.sources.find((s) => s.id === l.id)).filter((s) => s !== undefined)]),
+      )
+  }
+  /** Selects sources; those named in the panel are looked at too. */
+  function hold(ids: string[], toggle = false, fly = false) {
+    const next = new Set(held)
+    for (const id of ids)
+      if (toggle && next.has(id)) next.delete(id)
+      else next.add(id)
+    setHeld(next)
+    if (fly) sky.current?.flyTo(edgesOf(here?.sources.filter((s) => next.has(s.id)) ?? []))
+  }
+  async function changeSources(ids: string[], what: SourcesChange, note: string) {
+    if (!onSources) return
+    setBusy(true)
+    const done = await onSources(ids, what, note)
+    setBusy(false)
+    if (done && held) end()
+    if (done && 'unfollow' in what) onChosen({ by, group: null, trail: [] })
+  }
+
   function chooseBy(next: By) {
+    end()
     onChosen({ by: next, group: null, trail: [] })
   }
   function chooseGroup(id: string | null) {
     onChosen({ by, group: id, trail: [] })
     if (id === null || id === '') return sky.current?.whole()
     if (detent === 'low') setDetent('half')
+    if (here) return flyToWorld(id)
     sky.current?.flyTo(galaxy.stars.filter((s) => isOf(s, by, id)))
   }
   /** One of the stars close to the last goes on with the way; any other begins a new one. */
@@ -169,7 +230,7 @@ export function GalaxyView({
     flyTo(s)
   }
   function back() {
-    if (picking) return end()
+    if (picking || held) return end()
     if (star) {
       const before = byId.get(trail.at(-2) ?? 0)
       onChosen({ ...chosen, trail: trail.slice(0, -1) })
@@ -192,10 +253,12 @@ export function GalaxyView({
     setDrawing(true)
     setDetent('low')
     onChosen({ ...chosen, trail: [] })
-    if (!picking) onPicking(new Set())
+    if (here) setHeld(held ?? new Set())
+    else if (!picking) onPicking(new Set())
   }
   function end() {
     setDrawing(false)
+    setHeld(null)
     onPicking(null)
   }
   async function decide(bulk: Bulk) {
@@ -206,6 +269,14 @@ export function GalaxyView({
     return done
   }
 
+  // The worlds come after the page: one that it was opened for is gone to then.
+  const arrived = useRef(!arriving || by !== 'source')
+  useEffect(() => {
+    if (!here || arrived.current) return
+    arrived.current = true
+    if (chosen.group) flyToWorld(chosen.group)
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [here])
   useEffect(() => {
     if (!arriving) return
     if (star) flyTo(star)
@@ -220,6 +291,38 @@ export function GalaxyView({
     if (stars.length > 0) sky.current?.flyTo(stars)
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [lit])
+
+  const universe = useMemo(
+    (): Universe | undefined =>
+      here && {
+        worlds: here.sources,
+        far: here.far,
+        picked: held,
+        onFar: (id) => onStart?.(id),
+        onDrawn: (ids) => hold(ids),
+      },
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [here, held, onStart],
+  )
+  const control = <ByControl words={words} by={by} onBy={chooseBy} />
+  const folders = [...new Set(sources.map((s) => s.folder))].filter(Boolean).sort((a, b) => a.localeCompare(b))
+  const bar = (ids: ReadonlySet<string>, onClear?: () => void) => {
+    const some = sources.filter((s) => ids.has(s.id))
+    if (some.length === 0) return null
+    return (
+      <SourcesBar
+        words={words}
+        demo={demo}
+        brief
+        busy={busy}
+        chosen={some}
+        folders={folders}
+        fetching={null}
+        onChange={(what, note) => void changeSources([...ids], what, note)}
+        onClear={onClear}
+      />
+    )
+  }
 
   const shared = {
     words,
@@ -277,9 +380,48 @@ export function GalaxyView({
         <Stars {...shared} stars={found} />
       </Section>
     )
+  } else if (here && world && group && !held?.size) {
+    top = `source ${world.id}`
+    panel = (
+      <WorldPanel
+        key={top}
+        {...shared}
+        world={world}
+        worlds={here}
+        group={group as Group}
+        galaxy={galaxy}
+        shown={shown}
+        themeHues={themeHues}
+        tools={bar(new Set([world.id]))}
+        onBack={back}
+        onWorld={chooseGroup}
+        onTheme={(id) => onChosen({ by: 'theme', group: `${id}`, trail: [] })}
+        onChange={onChange}
+        onList={() => onList('source', world.id)}
+      />
+    )
+  } else if (by === 'source') {
+    top = by
+    panel = here ? (
+      <WorldList
+        words={words}
+        lang={lang}
+        control={control}
+        worlds={here}
+        groups={groups}
+        picked={held?.size ? held : undefined}
+        shown={shown}
+        onWorld={chooseGroup}
+        onPick={(ids) => hold(ids, false, true)}
+        onFar={(id) => onStart?.(id)}
+        onSubject={onSubject}
+      />
+    ) : (
+      control
+    )
   } else if (group) {
     top = `${by} ${group.id}`
-    const list = by !== 'theme' && group.id !== '' ? { by, id: group.id } : undefined
+    const list = by === 'collection' && group.id !== '' ? { by, id: group.id } : undefined
     panel = (
       <GroupPanel
         key={top}
@@ -293,7 +435,7 @@ export function GalaxyView({
         onGroup={chooseGroup}
         onPickAll={pick}
         onChange={onChange}
-        onList={list && (by === 'collection' || sourced(galaxy, group.id)) ? () => onList(list.by, list.id) : undefined}
+        onList={list ? () => onList(list.by, list.id) : undefined}
       />
     )
   } else {
@@ -303,7 +445,7 @@ export function GalaxyView({
         words={words}
         lang={lang}
         by={by}
-        onBy={chooseBy}
+        control={control}
         groups={groups}
         free={free}
         shown={shown}
@@ -344,6 +486,7 @@ export function GalaxyView({
           <SkyCanvas
             ref={sky}
             galaxy={galaxy}
+            universe={universe}
             hues={hues}
             groups={groups}
             group={foundSet ? null : (group?.id ?? null)}
@@ -357,12 +500,12 @@ export function GalaxyView({
             drawing={drawing}
             pictures={pictures}
             covered={covered}
-            label={w.sky}
+            label={here ? w.worlds.sky : w.sky}
             onStar={(id) => {
               if (picking) return id !== null && pick([id], true)
               chooseStar(id)
             }}
-            onGroup={chooseGroup}
+            onGroup={(id) => (held ? hold([id], true) : chooseGroup(id))}
             onDrawn={(ids) => pick(ids)}
             onOpen={(id) => byId.has(id) && onOpen(byId.get(id)!)}
             onBack={back}
@@ -375,11 +518,16 @@ export function GalaxyView({
             onChange={setShown}
           />
           <div className="absolute right-3 flex flex-col overflow-hidden rounded-control border border-default bg-surface shadow-2 max-lg:top-3 lg:bottom-3">
-            <Tool name="lasso" label={w.draw} on={drawing} onClick={draw} />
+            <Tool name="lasso" label={here ? w.worlds.draw : w.draw} on={drawing} onClick={draw} />
             <Tool className="max-lg:hidden" name="plus" label={w.zoomIn} onClick={() => sky.current?.zoom(1.8)} />
             <Tool className="max-lg:hidden" name="minus" label={w.zoomOut} onClick={() => sky.current?.zoom(1 / 1.8)} />
             <Tool name="maximize" label={w.whole} onClick={() => sky.current?.whole()} />
           </div>
+          {here && held && held.size > 0 && (
+            <div className="absolute inset-x-3 bottom-3 z-bar lg:right-16 lg:mx-auto lg:max-w-2xl">
+              {bar(held, end)}
+            </div>
+          )}
           {picking && (
             <div className="lg:absolute lg:inset-x-16 lg:bottom-0 lg:mx-auto lg:max-w-3xl lg:[&_.bar-fade]:hidden">
               <SelectionBar
@@ -406,9 +554,11 @@ export function GalaxyView({
             <Notice
               tone="success"
               action={
-                <Button variant="link" size="sm" onClick={undo.back}>
-                  {words.undo}
-                </Button>
+                undo.back && (
+                  <Button variant="link" size="sm" onClick={undo.back}>
+                    {words.undo}
+                  </Button>
+                )
               }
             >
               {undo.text}
@@ -419,9 +569,6 @@ export function GalaxyView({
     </main>
   )
 }
-
-/** Whether a group of the sources is one that is followed, or was: what was kept from elsewhere has only a name. */
-const sourced = (g: Galaxy, id: string) => g.stars.some((s) => s.sourceId === id)
 
 function Filter({
   words,

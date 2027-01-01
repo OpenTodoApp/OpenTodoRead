@@ -174,7 +174,9 @@ func keepThoughts(ctx context.Context, tx *sql.Tx, title string, thoughts []stri
 }
 
 // all reads every row of a query into values, at the places into gives.
-func all[T any](ctx context.Context, tx *sql.Tx, query string, into func(*T) []any, args ...any) ([]T, error) {
+func all[T any](ctx context.Context, tx interface {
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}, query string, into func(*T) []any, args ...any) ([]T, error) {
 	rows, err := tx.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err

@@ -48,7 +48,13 @@ export const playable = (player: Player, item: Item) => {
   return isEpisode(item) ? episodes : articles || (!!item.spoken && episodes)
 }
 
-export function createQueue(player: Player, server: QueueServer): Queue {
+/** led says whether something else goes on from what was heard, as what fits in the time one has; told whether hearing was
+ * to stop there. */
+export function createQueue(
+  player: Player,
+  server: QueueServer,
+  led: (item: Item, stops: boolean) => boolean = () => false,
+): Queue {
   let shown: QueueShown = { items: [], known: false, stops: false, failed: 0 }
   const watchers = new Set<() => void>()
   let turn = 0
@@ -122,7 +128,7 @@ export function createQueue(player: Player, server: QueueServer): Queue {
     const next = [...rest.slice(Math.max(here, 0)), ...rest.slice(0, Math.max(here, 0))].find((i) =>
       playable(player, i),
     )
-    if (next && !shown.stops) queue.play(next)
+    if (!led(item, shown.stops) && next && !shown.stops) queue.play(next)
     if (shown.stops) set({ stops: false })
     if (here >= 0) queue.leave(item.id)
   })

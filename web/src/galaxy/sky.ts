@@ -132,13 +132,13 @@ export function under(
 }
 
 /** The closest star in a direction (right is 1, 0), among those that can be: the arrows go from star to star. */
-export function towards(
-  stars: GalaxyStar[],
-  from: GalaxyStar,
+export function towards<T extends { id: number | string; x: number; y: number }>(
+  stars: T[],
+  from: T,
   [dx, dy]: [number, number],
-  can: (star: GalaxyStar) => boolean,
-): GalaxyStar | undefined {
-  let best: GalaxyStar | undefined
+  can: (star: T) => boolean,
+): T | undefined {
+  let best: T | undefined
   let least = Infinity
   for (const s of stars) {
     if (s.id === from.id) continue
@@ -240,20 +240,16 @@ export type Group = {
   inside: Omit<Group, 'inside'>[]
 }
 
-/** What a star's source is known by: that of a thing kept from elsewhere has only a name. */
-const sourceOf = (s: GalaxyStar) => s.sourceId || s.source
-
 /** Whether a star is in a group. */
 export function isOf(s: GalaxyStar, by: By, id: string): boolean {
   if (by === 'theme') return s.theme === +id || s.part === +id
-  if (by === 'source') return sourceOf(s) === id
+  if (by === 'source') return s.sourceId === id
   return id === '' ? !s.collections?.length : !!s.collections?.some((c) => isIn(c, id))
 }
 
 /** Which group gives a star its colour; none for one in no theme or collection. */
-function ownerOf(s: GalaxyStar, by: By): string | undefined {
+function ownerOf(s: GalaxyStar, by: Exclude<By, 'source'>): string | undefined {
   if (by === 'theme') return s.theme < 0 ? undefined : `${s.theme}`
-  if (by === 'source') return sourceOf(s)
   return s.collections?.[0]?.split('/')[0]
 }
 
@@ -279,8 +275,8 @@ function heart(stars: GalaxyStar[]): { x: number; y: number } | undefined {
   return most * 5 >= stars.length ? { x: best.x, y: best.y } : undefined
 }
 
-/** The groups of a kind, the largest first, each with the colour of its stars and where its name goes. */
-export function groupsOf(g: Galaxy, by: By): Group[] {
+/** The themes or the collections, the largest first, each with the colour of its stars and where its name goes. */
+export function groupsOf(g: Galaxy, by: Exclude<By, 'source'>): Group[] {
   if (by === 'theme') {
     const at = middles(g)
     const hues = huesOf(g, at)
@@ -302,19 +298,12 @@ export function groupsOf(g: Galaxy, by: By): Group[] {
   const held = new Map<string, GalaxyStar[]>()
   const put = (k: string, s: GalaxyStar) => void (held.get(k)?.push(s) ?? held.set(k, [s]))
   const names = new Map<string, string>()
-  if (by === 'source')
-    for (const s of g.stars) {
-      put(sourceOf(s), s)
-      names.set(sourceOf(s), s.source)
-    }
-  else {
-    const all = [...new Set(g.stars.flatMap((s) => s.collections ?? []))]
-    // "Tecnologia" is a collection too when there is only "Tecnologia/Database".
-    const every = [...new Set(all.flatMap((c) => c.split('/').map((_, i, l) => l.slice(0, i + 1).join('/'))))]
-    for (const c of every) names.set(c, levels(c))
-    for (const s of g.stars) for (const c of every) if (s.collections?.some((x) => isIn(x, c))) put(c, s)
-  }
-  const tops = by === 'source' ? [...held.keys()] : below([...held.keys()])
+  const all = [...new Set(g.stars.flatMap((s) => s.collections ?? []))]
+  // "Tecnologia" is a collection too when there is only "Tecnologia/Database".
+  const every = [...new Set(all.flatMap((c) => c.split('/').map((_, i, l) => l.slice(0, i + 1).join('/'))))]
+  for (const c of every) names.set(c, levels(c))
+  for (const s of g.stars) for (const c of every) if (s.collections?.some((x) => isIn(x, c))) put(c, s)
+  const tops = below([...held.keys()])
   tops.sort((a, b) => held.get(b)!.length - held.get(a)!.length || a.localeCompare(b))
   const used = new Map<string, number>()
   const as = (id: string, hue: StarHue) => ({
@@ -332,8 +321,7 @@ export function groupsOf(g: Galaxy, by: By): Group[] {
     used.set(hue, (used.get(hue) ?? 0) + 1)
     return {
       ...as(id, hue),
-      inside:
-        by === 'source' ? [] : below([...held.keys()], id).map((c) => ({ ...as(c, hue), name: nameBelow(c, id) })),
+      inside: below([...held.keys()], id).map((c) => ({ ...as(c, hue), name: nameBelow(c, id) })),
     }
   })
 }
@@ -341,7 +329,7 @@ export function groupsOf(g: Galaxy, by: By): Group[] {
 const nameBelow = (c: string, of: string) => levels(c.slice(of.length + 1))
 
 /** The colour of each star, by the groups of a kind; none for one that is in none of them. */
-export function colours(g: Galaxy, by: By, groups: Group[]): Map<number, StarHue> {
+export function colours(g: Galaxy, by: Exclude<By, 'source'>, groups: Group[]): Map<number, StarHue> {
   const hues = new Map(groups.map((o) => [o.id, o.hue]))
   const out = new Map<number, StarHue>()
   for (const s of g.stars) {
@@ -381,10 +369,12 @@ export type Label = {
   h: number
   /** The group's, or the star's. */
   id: string
-  kind: 'group' | 'inside' | 'card'
+  kind: 'group' | 'inside' | 'card' | 'world' | 'far'
   /** The name of a small group, seen from afar. */
   quieter?: boolean
-  /** Where else its middle can be: a card above its star. */
+  /** The name of a source that is silent. */
+  faint?: boolean
+  /** Where else its middle can be: a card above its star, the name of a world above it. */
   or?: number
 }
 

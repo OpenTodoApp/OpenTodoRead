@@ -1,5 +1,5 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, type Ref } from 'react'
-import type { Galaxy, GalaxyStar } from '../api'
+import type { Galaxy, GalaxyStar, World, Worlds } from '../api'
 import { small } from '../podcasts/Cover'
 import {
   all,
@@ -21,6 +21,7 @@ import {
   type Size,
   type StarHue,
 } from './sky'
+import { edgesOf } from './worlds'
 
 export type SkyHandle = {
   flyTo: (stars: { x: number; y: number }[]) => void
@@ -53,7 +54,22 @@ type Paint = {
 }
 type Spot = { x: number; y: number }
 
+/** What the map has when it is of the sources. */
+export type Universe = {
+  worlds: World[]
+  far: Worlds['far']
+  /** Those selected, while the person selects. */
+  picked: ReadonlySet<string> | null
+  onFar: (id: string) => void
+  /** The worlds a line was drawn around. */
+  onDrawn: (ids: string[]) => void
+}
+
 const REACH = 14
+/** From this close, the stars of a world can be told apart, and touched. */
+const INSIDE = 2.6
+/** How long the stars take from one map to the other, in milliseconds. */
+const MOVING = 1100
 /** With this many stars in view or fewer, they open into cards. */
 const CARDED = 90
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -83,9 +99,12 @@ export function SkyCanvas({
   onOpen,
   onBack,
   onLook,
+  universe,
   ref,
 }: {
   galaxy: Galaxy
+  /** The worlds, when each star is in that of its source. */
+  universe?: Universe
   /** The colour of each star; one without is faint. */
   hues: Map<number, StarHue>
   groups: Group[]
@@ -123,6 +142,15 @@ export function SkyCanvas({
   const box = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const swatches = useRef<HTMLSpanElement>(null)
+  const worlds = universe?.worlds
+  const byWorld = useMemo(() => new Map(worlds?.map((w) => [w.id, w])), [worlds])
+  /** Those that carry the same news as another. */
+  const twinned = useMemo(() => new Set(worlds?.flatMap((w) => w.same.flatMap((s) => [w.id, s.id]))), [worlds])
+  /** What the whole of the map has to show. */
+  const edges = useMemo(
+    () => (universe ? [...edgesOf(universe.worlds), ...edgesOf(universe.far)] : galaxy.stars),
+    [galaxy, universe],
+  )
   const byId = useMemo(() => new Map(galaxy.stars.map((s) => [s.id, s])), [galaxy])
   // The faint first and the kept last, so that what matters is on top.
   const ordered = useMemo(() => {
@@ -139,7 +167,11 @@ export function SkyCanvas({
     covered,
     paint: null as Paint | null,
     dots: new Map<string, HTMLCanvasElement>(),
-    mist: null as { of: Map<number, StarHue>; drawn: HTMLCanvasElement } | null,
+    mist: null as { of: Map<number, StarHue>; on: Galaxy; drawn: HTMLCanvasElement } | null,
+    /** The map that is drawn, and where its stars come from while they move. */
+    galaxy: null as Galaxy | null,
+    moving: null as { from: Map<number, Spot>; start: number } | null,
+    overWorld: null as string | null,
     labels: [] as Label[],
     /** When each card that is shown appeared. */
     cards: new Map<string, number>(),
@@ -182,18 +214,29 @@ export function SkyCanvas({
     const o = sky.current
     const moved = o.covered !== covered
     o.covered = covered
+    if (o.galaxy !== galaxy) {
+      const was = o.galaxy && new Map(o.galaxy.stars.map((s) => [s.id, { x: s.x, y: s.y }]))
+      o.galaxy = galaxy
+      const other = galaxy.stars.some((s) => {
+        const p = was?.get(s.id)
+        return p && (Math.abs(p.x - s.x) > 1e-3 || Math.abs(p.y - s.y) > 1e-3)
+      })
+      if (was && other && entered && !still()) o.moving = { from: was, start: performance.now() }
+      o.mist = null
+    }
     o.draw = () => {
       if (!canvas.current || !swatches.current || o.size.w === 0) return
       if (!o.look) {
         if (!o.aim) o.look = lastLook
-        if (!o.look) o.look = (o.aim ??= () => framed(all)(galaxy.stars))()
+        if (!o.look) o.look = (o.aim ??= () => framed(all)(edges))()
       }
       if (!o.paint) {
         o.paint = readPaint(swatches.current)
         o.dots.clear()
         o.mist = null
       }
-      if (o.mist?.of !== hues) o.mist = { of: hues, drawn: mistOf(galaxy, hues, o.paint) }
+      if (o.mist?.of !== hues || o.mist.on !== galaxy)
+        o.mist = { of: hues, on: galaxy, drawn: mistOf(galaxy, hues, o.paint) }
       paint(canvas.current, o.look, o.size, o.paint)
     }
     // What lies over the foot moved: what was flown to is brought back in sight, unless the person went elsewhere.
@@ -213,9 +256,16 @@ export function SkyCanvas({
       const grown = o.enter
       const phone = size.w < 640
 
+      const gone = o.moving ? Math.min(1, (performance.now() - o.moving.start) / MOVING) : 1
+      const from = gone < 1 ? o.moving!.from : undefined
+
       const corner = toView(look, size, { x: -MIST, y: -MIST })
       c.globalAlpha =
-        (quiet || picked?.size ? 0.45 : 1) * (p.dark ? 1 : 0.4) * Math.max(0.35, Math.min(1, near ** -0.5)) * grown
+        (quiet || picked?.size ? 0.45 : 1) *
+        (p.dark ? 1 : 0.4) *
+        Math.max(0.35, Math.min(1, near ** -0.5)) *
+        grown *
+        gone ** 3
       c.drawImage(o.mist!.drawn, corner.x, corner.y, 2 * MIST * look.zoom, 2 * MIST * look.zoom)
 
       const chosen = star === null ? undefined : byId.get(star)
@@ -225,16 +275,26 @@ export function SkyCanvas({
       const inView: { s: GalaxyStar; x: number; y: number; on: boolean }[] = []
       let open = 0
       for (const s of ordered) {
-        const x = (s.x * pull - look.x) * look.zoom + size.w / 2
-        const y = (s.y * pull - look.y) * look.zoom + size.h / 2
+        let [sx, sy] = [s.x, s.y]
+        const was = from?.get(s.id)
+        if (was) {
+          // Not all at once, and slower as each arrives.
+          const t = Math.max(0, Math.min(1, gone * 1.35 - (Math.abs(s.id) % 8) * 0.05))
+          const done = t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2
+          sx = was.x + (sx - was.x) * done
+          sy = was.y + (sy - was.y) * done
+        }
+        const x = (sx * pull - look.x) * look.zoom + size.w / 2
+        const y = (sy * pull - look.y) * look.zoom + size.h / 2
         if (x < -20 || y < -20 || x > size.w + 20 || y > size.h + 20) continue
         const is = lit.has(s) || s === chosen || close.includes(s) || !!picked?.has(s.id)
         if (is) open++
         inView.push({ s, x, y, on: is })
       }
 
+      if (worlds) drawTies(c, look, size, p, grown * gone ** 3)
       // Close enough, each star is joined to the two most like it.
-      if (near > 2 && open <= 1500) {
+      if (!worlds && near > 2 && open <= 1500) {
         c.globalAlpha = Math.min(1, (near - 2) / 1.5) * (chosen ? 0.1 : 0.22)
         c.strokeStyle = p.muted
         c.lineWidth = 0.75
@@ -330,6 +390,7 @@ export function SkyCanvas({
       }
       ring(chosen, 2)
       ring(o.over === null ? undefined : byId.get(o.over), 1.5)
+      if (worlds) drawRims(c, look, size, p, grown * gone ** 3)
 
       if (o.line && o.line.length > 1) {
         c.beginPath()
@@ -350,7 +411,7 @@ export function SkyCanvas({
         c.setLineDash([])
       }
 
-      if (grown < 1) return
+      if (grown < 1 || gone < 1) return
       c.textAlign = 'center'
       c.textBaseline = 'middle'
       c.lineJoin = 'round'
@@ -359,7 +420,59 @@ export function SkyCanvas({
       const little = `500 12px ${family}`
       const wanted: Label[] = []
       // With an article chosen, the names are of what is around it.
-      if (!best && !chosen) {
+      if (universe) {
+        // The one chosen and those like it before the others, then the largest.
+        const like = group === null ? undefined : byWorld.get(group)?.like.map((l) => l.id)
+        const rank = (w: World) =>
+          w.id === group || w.id === o.overWorld
+            ? 2
+            : universe.picked?.has(w.id) || like?.includes(w.id) || (group === null && twinned.has(w.id))
+              ? 1
+              : 0
+        const discs = universe.worlds.map((w) => ({ ...toView(look, size, w), id: w.id, r: w.size * look.zoom }))
+        if (group === null && !best)
+          for (const f of universe.far) discs.push({ ...toView(look, size, f), id: f.id, r: 14 })
+        // A name that would lie over another source waits for a closer look.
+        const clear = (id: string, x: number, y: number, w: number) =>
+          !discs.some(
+            (d) =>
+              d.id !== id &&
+              (!like || d.id === group || like.includes(d.id)) &&
+              Math.hypot(Math.max(0, Math.abs(d.x - x) - w / 2), d.y - y) < d.r + 7,
+          )
+        for (const w of [...universe.worlds].sort((a, b) => rank(b) - rank(a) || b.articles - a.articles)) {
+          if (chosen ? w.id !== chosen.sourceId : like && rank(w) === 0) continue
+          // Among many, one that is silent says its name from close by.
+          if (rank(w) === 0 && w.articles === 0 && discs.length > 40 && near < 2) continue
+          const { x, y } = toView(look, size, w)
+          const room = w.size * look.zoom
+          if (near > INSIDE && room > size.h / 2) continue // inside it
+          const loud = rank(w) === 2 || !!universe.picked?.has(w.id) || (group === null && room > 34)
+          c.font = loud ? large : little
+          const key = `${w.id} ${loud}`
+          let text = o.lines.get(key)
+          if (!text) {
+            text = wrapped(w.name, phone ? 120 : 170, 1, (t) => c.measureText(t).width)
+            o.lines.set(key, text)
+          }
+          const off = Math.max(room, 7) + 13
+          const wide = c.measureText(text[0]).width
+          // A large one has room for it on itself.
+          const ys = [y + off, y - off, ...(room > 16 ? [y] : [])].filter(
+            (y) => rank(w) === 2 || clear(w.id, x, y, wide),
+          )
+          // Around the one chosen, each has its name.
+          if (!ys.length && like?.includes(w.id)) ys.push(y + off, y - off)
+          if (ys.length)
+            wanted.push({ text: text[0], x, y: ys[0], or: ys[1], w: wide, h: 15, id: w.id, kind: 'world', quieter: !loud, faint: w.articles === 0 }) // prettier-ignore
+        }
+        c.font = little
+        if (group === null && !chosen && !best)
+          for (const f of universe.far) {
+            const { x, y } = toView(look, size, f)
+            wanted.push({ text: f.name, x, y: y + 26, or: y - 26, w: c.measureText(f.name).width, h: 15, id: f.id, kind: 'far' }) // prettier-ignore
+          }
+      } else if (!best && !chosen) {
         for (const g of groups) {
           if (!g.at || !g.name || (group !== null && g.id !== group) || near > 9) continue
           // From afar only the large ones say all of their name, and louder.
@@ -381,7 +494,7 @@ export function SkyCanvas({
       const at = new Map(inView.map((v) => [v.s.id, v]))
       const over = o.over === null ? undefined : at.get(o.over)
       const mine = chosen && at.get(chosen.id)
-      const few = open <= CARDED
+      const few = open <= CARDED && (!worlds || near > INSIDE * 1.5)
       const some = chosen
         ? [chosen, ...close].map((s) => at.get(s.id))
         : best
@@ -442,11 +555,11 @@ export function SkyCanvas({
       let fading = false
       for (const l of placed) {
         if (l.kind !== 'card') {
-          c.font = l.kind === 'group' && !l.quieter ? large : little
+          c.font = (l.kind === 'group' || l.kind === 'world') && !l.quieter ? large : little
           c.strokeStyle = p.ground
           c.lineWidth = 4
           c.strokeText(l.text, l.x, l.y)
-          c.fillStyle = l.kind === 'group' ? p.strong : p.muted
+          c.fillStyle = (l.kind === 'group' || l.kind === 'world') && !l.faint ? p.strong : p.muted
           c.fillText(l.text, l.x, l.y)
           continue
         }
@@ -461,6 +574,79 @@ export function SkyCanvas({
       o.labels = placed.filter((l) => l.text || l.kind === 'card')
       if (fading) ask()
       tell()
+    }
+
+    /** The lines between worlds: those that write about the same and, stronger, those that carry the same news. */
+    function drawTies(c: CanvasRenderingContext2D, look: Look, size: Size, p: Paint, seen: number) {
+      for (const w of worlds!) {
+        const a = toView(look, size, w)
+        for (const l of w.like) {
+          const mine = w.id === group
+          const other = byWorld.get(l.id)
+          if (!other || (group === null ? l.close < 0.5 : !mine)) continue
+          // Each line once, from either end.
+          if (!mine && w.id > l.id && other.like.some((o) => o.id === w.id)) continue
+          const b = toView(look, size, other)
+          const twin = w.same.some((s) => s.id === l.id) || other.same.some((s) => s.id === w.id)
+          c.globalAlpha = seen * (twin ? 0.9 : (mine ? 0.7 : 0.28) * l.close)
+          c.strokeStyle = twin ? p.accent : p.muted
+          c.lineWidth = twin ? 2.5 : mine ? 1 + l.close : 1
+          const far = Math.hypot(b.x - a.x, b.y - a.y)
+          const [from, to] = [w.size * look.zoom + 4, far - other.size * look.zoom - 4]
+          if (to <= from) continue
+          const [dx, dy] = [(b.x - a.x) / far, (b.y - a.y) / far]
+          c.beginPath()
+          c.moveTo(a.x + dx * from, a.y + dy * from)
+          c.lineTo(a.x + dx * to, a.y + dy * to)
+          c.stroke()
+        }
+      }
+      c.globalAlpha = 1
+    }
+
+    /** The edges of the worlds chosen, those without a star, and the subjects out of all of them. */
+    function drawRims(c: CanvasRenderingContext2D, look: Look, size: Size, p: Paint, seen: number) {
+      const round = (at: Spot, r: number) => {
+        const { x, y } = toView(look, size, at)
+        c.beginPath()
+        c.arc(x, y, r, 0, 7)
+        c.stroke()
+      }
+      for (const w of worlds!) {
+        const on = w.id === group || universe!.picked?.has(w.id)
+        const r = w.size * look.zoom
+        if (w.articles === 0) {
+          c.globalAlpha = seen * (group === null ? 0.5 : 0.2)
+          c.strokeStyle = p.muted
+          c.lineWidth = 1
+          round(w, Math.max(5, r * 0.5))
+        }
+        // Those that carry the same news are ringed: side by side, the line between them is short.
+        const twin = group === null && !best && !universe!.picked && twinned.has(w.id)
+        if (!on && !twin && w.id !== o.overWorld) continue
+        c.globalAlpha = seen
+        c.strokeStyle = p.accent
+        c.lineWidth = on ? 2 : 1.25
+        round(w, r + 6)
+      }
+      if (group === null && !best) {
+        c.globalAlpha = seen * 0.8
+        c.strokeStyle = p.muted
+        c.lineWidth = 1.25
+        for (const f of universe!.far) {
+          c.setLineDash([2, 4])
+          round(f, 14)
+          c.setLineDash([])
+          const { x, y } = toView(look, size, f)
+          c.beginPath()
+          c.moveTo(x - 4, y)
+          c.lineTo(x + 4, y)
+          c.moveTo(x, y - 4)
+          c.lineTo(x, y + 4)
+          c.stroke()
+        }
+      }
+      c.globalAlpha = 1
     }
 
     function drawCard(
@@ -579,7 +765,11 @@ export function SkyCanvas({
       }
       o.draw()
       if (o.look) lastLook = o.look
-      if (o.flight || o.glide || o.enter < 1) ask()
+      if (o.moving && now - o.moving.start > MOVING) {
+        o.moving = null
+        ask() // once more, with the names
+      }
+      if (o.flight || o.glide || o.moving || o.enter < 1) ask()
     })
   }
 
@@ -609,13 +799,24 @@ export function SkyCanvas({
       fly({ ...o.look, x: s.x, y: s.y + o.covered / 2 / o.look.zoom })
   }
 
+  // The other map is seen whole first.
+  const ofWorlds = !!universe
+  const wasOfWorlds = useRef(ofWorlds)
+  useEffect(() => {
+    if (wasOfWorlds.current === ofWorlds) return
+    wasOfWorlds.current = ofWorlds
+    sky.current.over = sky.current.overWorld = null
+    aim(() => framed(all)(edges))
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [ofWorlds])
+
   useImperativeHandle(ref, () => ({
     flyTo: (stars) => aim(() => framed(around)(stars)),
     zoom: (times) => {
       sky.current.aim = null
       if (sky.current.look) fly(zoomed(sky.current.look, sky.current.size, times))
     },
-    whole: () => aim(() => framed(all)(galaxy.stars)),
+    whole: () => aim(() => framed(all)(edges)),
     over: (id) => {
       sky.current.over = id
       ask()
@@ -695,8 +896,32 @@ export function SkyCanvas({
   const starAt = (p: Spot, reach: number) => {
     const l = named(p)
     if (l?.kind === 'card') return byId.get(+l.id)
+    const o = sky.current
+    if (worlds && o.look && o.look.zoom < whole(o.size).zoom * INSIDE) return undefined
     const s = found(p, reach)
     return s && !(l && !found(p, 6)) ? s : undefined
+  }
+  /** The world at a point, by its stars or its name; or a subject out of them. */
+  const worldAt = (p: Spot): { world?: string; far?: string } => {
+    const o = sky.current
+    if (!universe || !o.look) return {}
+    const l = named(p)
+    if (l?.kind === 'world') return { world: l.id }
+    if (l?.kind === 'far') return { far: l.id }
+    let [world, least]: [string | undefined, number] = [undefined, Infinity]
+    for (const w of universe.worlds) {
+      const v = toView(o.look, o.size, w)
+      const d = Math.hypot(v.x - p.x, v.y - p.y)
+      if (d < Math.max(w.size * o.look.zoom + 4, 16) && d < least) [world, least] = [w.id, d]
+    }
+    if (world) return { world }
+    const far =
+      group === null &&
+      universe.far.find((f) => {
+        const v = toView(o.look!, o.size, f)
+        return Math.hypot(v.x - p.x, v.y - p.y) < 22
+      })
+    return far ? { far: far.id } : {}
   }
   function enclosed(line: Spot[]) {
     const o = sky.current
@@ -721,6 +946,7 @@ export function SkyCanvas({
           ArrowDown: [0, 1],
         }
         const way = ways[e.key]
+        const home = star === null && group !== null ? byWorld.get(group) : undefined
         const at = star === null ? undefined : byId.get(star)
         if (way && at) {
           const next = towards(galaxy.stars, at, way, can)
@@ -728,10 +954,13 @@ export function SkyCanvas({
             onStar(next.id)
             follow(next)
           }
+        } else if (way && home) {
+          const next = towards([...byWorld.values()], home, way, () => true)
+          if (next) onGroup(next.id)
         } else if (way) o.look = panned(o.look, -80 * way[0], -80 * way[1])
         else if (e.key === '+' || e.key === '=') fly(zoomed(o.look, o.size, 1.6))
         else if (e.key === '-') fly(zoomed(o.look, o.size, 1 / 1.6))
-        else if (e.key === '0') aim(() => framed(all)(galaxy.stars))
+        else if (e.key === '0') aim(() => framed(all)(edges))
         else if (e.key === 'Enter' && at) onOpen(at.id)
         else if (e.key === 'Escape') {
           if (!o.line) onBack()
@@ -763,9 +992,11 @@ export function SkyCanvas({
         if (!was) {
           if (e.pointerType !== 'mouse') return
           const over = starAt(p, REACH)?.id ?? null
-          box.current!.style.cursor = !drawing && (over !== null || named(p)) ? 'pointer' : ''
-          if (over !== o.over) {
+          const { world = null, far } = over === null ? worldAt(p) : {}
+          box.current!.style.cursor = !drawing && (over !== null || world || far || named(p)) ? 'pointer' : ''
+          if (over !== o.over || world !== o.overWorld) {
             o.over = over
+            o.overWorld = world
             ask()
           }
           return
@@ -805,6 +1036,11 @@ export function SkyCanvas({
         o.line = null
         if (down.moved) {
           if (line) {
+            if (universe) {
+              const some = universe.worlds.filter((w) => inside(line, toView(o.look!, o.size, w)))
+              if (some.length) universe.onDrawn(some.map((w) => w.id))
+              return ask()
+            }
             const ids = enclosed(line)
             if (ids.length) onDrawn(ids)
           } else if (!still() && e.timeStamp - down.at < 60) o.glide = { vx: down.vx, vy: down.vy }
@@ -817,6 +1053,16 @@ export function SkyCanvas({
         const s = starAt(p, e.pointerType === 'mouse' ? REACH : 24)
         const theirs = named(p)
         ask()
+        if (universe && !s) {
+          const { world, far } = worldAt(p)
+          const w = world === undefined ? undefined : byWorld.get(world)
+          if (w && again && !universe.picked) aim(() => framed(around)(edgesOf([w])))
+          else if (w) onGroup(w.id)
+          else if (far) universe.onFar(far)
+          else if (!again) onStar(null)
+          else if (o.look) fly(zoomed(o.look, o.size, 2.2, nearest(p)))
+          return
+        }
         if (again && o.look && !picked) return s ? onOpen(s.id) : fly(zoomed(o.look, o.size, 2.2, nearest(p)))
         if (s) onStar(s.id)
         else if (theirs && theirs.kind !== 'card') onGroup(theirs.id)
@@ -828,8 +1074,8 @@ export function SkyCanvas({
         ask()
       }}
       onPointerLeave={() => {
-        if (sky.current.over === null) return
-        sky.current.over = null
+        if (sky.current.over === null && sky.current.overWorld === null) return
+        sky.current.over = sky.current.overWorld = null
         ask()
       }}
     >
