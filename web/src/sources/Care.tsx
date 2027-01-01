@@ -5,6 +5,7 @@ import {
   type Care as CareGroup,
   type CareSummary,
   type Fetching,
+  type FolderFor,
   type Pages,
   type Source,
   type SourcesChange,
@@ -16,11 +17,13 @@ import { Button, Icon, Notice, Select, Switch, type IconName } from '../ui'
 import { Archive } from './Archive'
 import { LoginForm } from './Login'
 import { partName } from './WatchPage'
+import { Fix, Folders, type Order, orders, sorted } from './Tidy'
 import { Meter, SourceAvatar, siteOf, Spark, WeeksChart } from './parts'
 
 const groups: { id: CareGroup; icon: IconName; tone: string }[] = [
   { id: 'broken', icon: 'rotate-ccw', tone: 'bg-danger-soft text-on-danger-soft' },
   { id: 'never', icon: 'eye', tone: 'bg-warning-soft text-on-warning-soft' },
+  { id: 'noisy', icon: 'volume-x', tone: 'bg-warning-soft text-on-warning-soft' },
   { id: 'quiet', icon: 'moon', tone: 'bg-sunken text-muted' },
   { id: 'loved', icon: 'heart', tone: 'bg-success-soft text-on-success-soft' },
 ]
@@ -45,6 +48,8 @@ type Props = {
   opened?: string
   /** The care group to show first. */
   shows?: CareGroup
+  /** The folders proposed for the sources without one, instead of asking for them (the workbench). */
+  proposed?: FolderFor[]
   /** Opens the reader on one source's articles. */
   onOpenSource?: (id: string) => void
 }
@@ -63,11 +68,13 @@ export function Care({
   onChoosePart,
   opened,
   shows,
+  proposed,
   onOpenSource,
 }: Props) {
   const [q, setQ] = useState('')
   const [group, setGroup] = useState<CareGroup | null>(shows ?? null)
-  const [folder, setFolder] = useState<string | null>(null)
+  const [folder, setFolder] = useState<string | null>(proposed ? '' : null)
+  const [order, setOrder] = useState<Order>('folder')
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [open, setOpen] = useState<string | null>(opened ?? null)
   const [busy, setBusy] = useState(false)
@@ -85,9 +92,8 @@ export function Care({
         (folder === null || s.folder === folder) &&
         (!words || `${s.name} ${s.url} ${s.siteUrl} ${s.folder}`.toLowerCase().includes(words)),
     )
-    // Folders in order, the sources without one last.
-    return list.sort((a, b) => Number(a.folder === '') - Number(b.folder === ''))
-  }, [sources, q, group, folder])
+    return sorted(list, order)
+  }, [sources, q, group, folder, order])
   const current = sources.find((s) => s.id === open) ?? null
   const chosen = sources.filter((s) => selected.has(s.id))
 
@@ -111,6 +117,19 @@ export function Care({
       setBusy(false)
     }
   }
+  /** Each folder is a change of its own: what is moved stays moved when a later one fails. */
+  async function file(into: { folder: string; ids: string[] }[], n: number) {
+    setBusy(true)
+    try {
+      for (const f of into) onChanged(await api.changeSources(f.ids, { folder: f.folder }))
+      setFolder(null)
+      onNote(words.changedN(n))
+    } catch (e) {
+      onFail(e)
+    } finally {
+      setBusy(false)
+    }
+  }
   function toggle(id: string) {
     const next = new Set(selected)
     if (next.has(id)) next.delete(id)
@@ -118,6 +137,12 @@ export function Care({
     setSelected(next)
   }
 
+  // The fix of the group in sight, until some are chosen: then the bar of the chosen acts.
+  const fixing =
+    group && group !== 'loved' && shown.length > 0 && chosen.length === 0 && (group !== 'broken' || !demo)
+      ? group
+      : null
+  const ordering = sources.length > few && shown.length > 1
   // A group with nothing in it says nothing.
   const tiles = groups.filter((g) => care.groups[g.id] > 0 || group === g.id)
   const all = shown.length > 0 && shown.every((s) => selected.has(s.id))
@@ -158,7 +183,14 @@ export function Care({
               aria-label={words.folder}
               className="-mx-5 flex gap-1.5 overflow-x-auto px-5 pb-0.5 lg:mx-0 lg:flex-wrap lg:px-0"
             >
-              <Pill on={folder === null} n={sources.length} onClick={() => setFolder(null)}>
+              <Pill
+                on={folder === null && !group}
+                n={sources.length}
+                onClick={() => {
+                  setFolder(null)
+                  setGroup(null)
+                }}
+              >
                 {words.careAll}
               </Pill>
               {folders.map(([f, n]) => (
@@ -170,7 +202,11 @@ export function Care({
           </>
         )}
         {tiles.length > 0 && (
-          <div className="flex flex-wrap gap-2">
+          <div
+            role="group"
+            aria-label={words.sources}
+            className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-0.5 lg:mx-0 lg:flex-wrap lg:px-0"
+          >
             {tiles.map((g) => {
               const on = group === g.id
               return (
@@ -180,7 +216,7 @@ export function Care({
                   aria-pressed={on}
                   onClick={() => setGroup(on ? null : g.id)}
                   data-tip={words.careHint[g.id]}
-                  className={`flex min-h-9 cursor-pointer items-center gap-2 rounded-full border py-1 ps-1 pe-3.5 text-body pointer-coarse:min-h-11 pointer-coarse:ps-2 ${on ? 'border-accent bg-accent-soft text-on-accent-soft' : 'border-default text-default hover:bg-hover'}`}
+                  className={`flex min-h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full border py-1 ps-1 pe-3.5 text-body pointer-coarse:min-h-11 pointer-coarse:ps-2 ${on ? 'border-accent bg-accent-soft text-on-accent-soft' : 'border-default text-default hover:bg-hover'}`}
                 >
                   <span className={`grid size-7 shrink-0 place-items-center rounded-full ${g.tone}`}>
                     <Icon name={g.icon} size="xs" />
@@ -191,6 +227,9 @@ export function Care({
               )
             })}
           </div>
+        )}
+        {folder === '' && !group && folders.length > 1 && chosen.length === 0 && (
+          <Folders words={words} known={proposed} busy={busy} onMove={(into, n) => void file(into, n)} />
         )}
         {chosen.length > 0 && (
           <Bulk
@@ -205,6 +244,49 @@ export function Care({
           />
         )}
         {sources.length <= few && <div className="-my-2 flex justify-end">{select}</div>}
+        {(fixing || ordering) && (
+          <div className="-mb-2 flex min-h-11 flex-wrap items-center gap-2">
+            {fixing && (
+              <Fix
+                key={fixing}
+                words={words}
+                group={fixing}
+                sources={shown}
+                busy={busy}
+                onChange={(what, note) =>
+                  void change(
+                    shown.map((s) => s.id),
+                    what,
+                    note,
+                  )
+                }
+                onMended={(note) => {
+                  onNote(note)
+                  onChanged()
+                }}
+                onFail={onFail}
+              />
+            )}
+            {ordering && (
+              <span className="relative ms-auto -me-2 flex min-h-9 items-center gap-1 rounded-control px-2 text-meta text-muted hover:bg-hover hover:text-strong has-focus-visible:outline-2 has-focus-visible:outline-accent pointer-coarse:min-h-11">
+                <Icon name="arrow-up-down" size="xs" />
+                {words.tidy.orders[order]}
+                <select
+                  aria-label={words.tidy.order}
+                  className="absolute inset-0 size-full cursor-pointer opacity-0"
+                  value={order}
+                  onChange={(e) => setOrder(e.target.value as Order)}
+                >
+                  {orders.map((o) => (
+                    <option key={o} value={o}>
+                      {words.tidy.orders[o]}
+                    </option>
+                  ))}
+                </select>
+              </span>
+            )}
+          </div>
+        )}
         <div className="-mx-3">
           <label className={`flex items-center gap-3 px-3 py-2 text-meta text-muted ${boxes}`}>
             <input
@@ -250,7 +332,9 @@ export function Care({
                       {s.error ? (
                         <span className="text-danger">{`${words.sourceError}: ${whyOf(s, words)}`}</span>
                       ) : (
-                        [s.folder || words.noFolder, siteOf(s.siteUrl || s.url)].filter(Boolean).join(' · ')
+                        [s.folder || (folder === null && words.noFolder), siteOf(s.siteUrl || s.url)]
+                          .filter(Boolean)
+                          .join(' · ')
                       )}
                     </span>
                   </span>
@@ -299,9 +383,13 @@ export function Care({
   )
 }
 
+const inView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+
 function Pill({ on, n, onClick, children }: { on: boolean; n: number; onClick: () => void; children: ReactNode }) {
   return (
     <button
+      // The one chosen is in sight also when there are more than fit.
+      ref={on ? inView : undefined}
       type="button"
       aria-pressed={on}
       onClick={onClick}
@@ -474,6 +562,8 @@ const pageEvery = 180
 /** Why a source could not be fetched, in the person's language where the app knows the reason. */
 function whyOf(s: Source, words: Words): string {
   if (s.login === 'wanted' || s.login === 'refused') return words.loginWhy[s.login]
+  const code = /^the server answered (\d{3})$/.exec(s.error ?? '')?.[1]
+  if (code) return words.tidy.answered(code)
   return s.list && s.error?.includes('no longer on this page') ? words.listLost : (s.error ?? '')
 }
 

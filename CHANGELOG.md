@@ -17,6 +17,22 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Choose many of the things you kept,** and put them all in a collection or take them out of the memory, with an undo.
 - *For scripts and agents:* `GET /api/v1/tidy` and `GET /api/v1/labels/suggested`; `kept` and `forget` in `POST /api/v1/items/bulk`; `otr tidy`, and `kept:ID`
   and `forget` in `otr change`; the tool `suggest_collections`, and `kept` and `forget` in `change_articles`.
+- **Add a source with whatever you have in hand.** A video gives its channel, an article its site, a link copied from Feedly or Inoreader the feed inside
+  it, a page on GitHub the project's releases. On 109 real addresses of every kind, Read now finds the feed of 80, and before of 55. Most of the others are on
+  networks that give no feed, such as Instagram or X: Read says which, and offers to look for the name on the web.
+- **Many sources at once.** Paste a message full of links, or open or drop a file (the OPML of another reader, the bookmarks of a browser, any text): each
+  source appears as it is found, and one press follows those you leave ticked.
+- **Somewhere to start.** Ten subjects, each with a few sources chosen by hand, in Italian and English, on the first screen and where you add a source.
+- **The articles of what you just followed appear by themselves,** and a feed that does not answer right now can be followed all the same.
+- **Put right a whole group of sources in one press.** On the Sources page, those that do not work are tried again and looked for at a new address on their
+  site, keeping their articles; those gone quiet or never read are unfollowed together, after asking once more. A new group, **Too noisy**, has those
+  that write five or more articles a day of which you open hardly any, and gives them less room in your five.
+- **Folders for the sources without one.** Under **No folder**, Read proposes one of your folders for each source that fits, from what it writes.
+- **The list of sources has an order:** writes most, read least, silent longest, by name.
+- *For scripts and agents:* `POST /api/v1/sources/{id}/mend` and `GET /api/v1/sources/folders`; `otr sources -mend` and `-tidy`; the tools
+  `mend_source` and `propose_folders`. `care` of a source can now be `noisy`.
+- *For scripts and agents:* `POST /api/v1/sources/look`, `POST /api/v1/sources/many` and `GET /api/v1/sources/starters`; `otr preview` and `otr add` with
+  several addresses or `-file`, and `otr starters`; the tools `preview_sources`, `follow_sources` and `starter_sources`.
 
 ## 0.13.0 - 2027-01-01
 

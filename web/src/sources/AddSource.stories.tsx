@@ -4,6 +4,7 @@ import { it as words } from '../i18n/words'
 import { NOW } from '../proposals/api-fixtures'
 import { Dialog } from '../reader/Dialog'
 import { AddSource } from './AddSource'
+import { found, listed, starters } from './fixtures'
 import { Follows as FollowsPicker } from './Follows'
 
 // A page without a feed: what Read would follow of it, and the other parts to choose from.
@@ -153,4 +154,37 @@ export const Follows: StoryObj = {
       />
     </Dialog>
   ),
+}
+
+const add = (more: object) => (
+  <AddSource
+    words={words}
+    folders={['Mare', 'Scienza']}
+    subjects={starters}
+    onSubject={nothing}
+    onClose={nothing}
+    onAdded={nothing}
+    {...more}
+  />
+)
+
+/** Before anything is written: one field, a file, or a selection to start from. */
+export const Empty: StoryObj = { render: () => add({}) }
+
+/** The sources of a selection: a few ticked, those followed already said so. */
+export const Subject: StoryObj = { render: () => add({ subject: starters[1] }) }
+
+/** A message with several links while they are looked at, and once all are. */
+export const Several: StoryObj = { render: () => add({ many: { rows: found, total: 12 } }) }
+export const SeveralDone: StoryObj = { render: () => add({ many: { rows: found, total: found.length, left: 7 } }) }
+
+/** The OPML file of another reader, in its folders. */
+export const FromFile: StoryObj = {
+  render: () => add({ many: { rows: listed, total: listed.length, listed: true } }),
+}
+
+/** A feed that gives no articles right now can be followed all the same. */
+export const Waiting: StoryObj = {
+  render: () =>
+    add({ address: preview.url, seen: { ...preview, list: undefined, lists: [], articles: [], waiting: true } }),
 }

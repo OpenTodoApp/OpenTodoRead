@@ -20,6 +20,7 @@ import {
   type Pin,
   type State,
   type Source,
+  type Starter,
   type Arranged,
   type Suggestion,
   type Watcher,
@@ -271,7 +272,7 @@ export function Reader({
   const [moreComing, setMoreComing] = useState(false)
   // Adding a source: a site, the newsletters of the mailbox, or an address to look at at once (a shared page).
   const [saving, setSaving] = useState<Brought | null>(null)
-  const [adding, setAdding] = useState<false | 'site' | 'mail' | { address: string }>(false)
+  const [adding, setAdding] = useState<false | 'site' | 'mail' | { address: string } | { subject: Starter }>(false)
   // The subject to mute, from a search, while its dialog is open.
   const [muting, setMuting] = useState<string>()
   // The collection whose feed is open.
@@ -549,6 +550,23 @@ export function Reader({
       })
     }
   }
+
+  // Sources just followed are read in the background: their articles are looked for until they had the time to come.
+  const [arriving, setArriving] = useState(false)
+  const reloadList = useRef(list.reload)
+  useEffect(() => {
+    reloadList.current = list.reload
+  })
+
+  useEffect(() => {
+    if (!arriving) return
+    let times = 0
+    const t = setInterval(() => {
+      void Promise.all([reloadList.current(), reloadFollowed()])
+      if (++times === 8) setArriving(false)
+    }, 1500)
+    return () => clearInterval(t)
+  }, [arriving, reloadFollowed])
 
   // The watcher shown, as it is now. While it looks on the web it is asked again, and then what it found is listed.
   const watcherHere = place.watcher && (watchers.find((w) => w.id === place.watcher!.id) ?? place.watcher)
@@ -1804,6 +1822,7 @@ export function Reader({
               onMenu={() => setMenu(true)}
               onOpenSource={(id) => visit({ show: 'all', source: id })}
               onSettings={() => go({ view: 'settings', section: 'sources' })}
+              onSubject={demo ? undefined : findSites}
               onChanged={() => {
                 refreshCopy()
                 void followed.reload()
@@ -1847,7 +1866,7 @@ export function Reader({
               inputRef={addressRef}
               onLook={(address) => setAdding({ address })}
               onSubject={demo ? undefined : findSites}
-              onImport={() => go({ view: 'settings', section: 'sources' })}
+              onStart={(subject) => setAdding({ subject })}
               onMail={() => setAdding('mail')}
               onMenu={() => setMenu(true)}
             />
@@ -2073,6 +2092,7 @@ export function Reader({
                       words={words}
                       place={place}
                       noSources={sources.length === 0}
+                      arriving={arriving}
                       source={sources.find((s) => s.id === place.source)}
                       onAdd={() => setAdding('site')}
                       onImport={() => go({ view: 'settings', section: 'sources' })}
@@ -2447,7 +2467,8 @@ export function Reader({
           folders={folders}
           demo={demo}
           tab={adding === 'mail' ? 'mail' : 'site'}
-          address={typeof adding === 'object' ? adding.address : undefined}
+          address={typeof adding === 'object' && 'address' in adding ? adding.address : undefined}
+          subject={typeof adding === 'object' && 'subject' in adding ? adding.subject : undefined}
           onClose={() => setAdding(false)}
           onSubject={demo ? undefined : findSites}
           onAdded={(s) => {
@@ -2461,9 +2482,11 @@ export function Reader({
             setAdding(false)
             void Promise.all([list.reload(), followed.reload()])
           }}
-          onManyFollowed={() => {
+          onManyFollowed={(_, folder) => {
             setAdding(false)
-            void Promise.all([list.reload(), followed.reload()])
+            void followed.reload()
+            setPlace({ show: 'all', folder: folder || undefined })
+            setArriving(true)
           }}
         />
       )}

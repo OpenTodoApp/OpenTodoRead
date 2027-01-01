@@ -17381,6 +17381,9 @@
                             "never": {
                               "type": "integer"
                             },
+                            "noisy": {
+                              "type": "integer"
+                            },
                             "quiet": {
                               "type": "integer"
                             }
@@ -17389,6 +17392,7 @@
                             "broken",
                             "loved",
                             "never",
+                            "noisy",
                             "quiet"
                           ],
                           "type": "object"
@@ -17737,9 +17741,7 @@
                         "every",
                         "folder",
                         "id",
-                        "lastFetch",
                         "name",
-                        "nextFetch",
                         "opened30",
                         "pages",
                         "proxy",
@@ -17889,6 +17891,9 @@
                             "never": {
                               "type": "integer"
                             },
+                            "noisy": {
+                              "type": "integer"
+                            },
                             "quiet": {
                               "type": "integer"
                             }
@@ -17897,6 +17902,7 @@
                             "broken",
                             "loved",
                             "never",
+                            "noisy",
                             "quiet"
                           ],
                           "type": "object"
@@ -18129,6 +18135,76 @@
         ]
       }
     },
+    "/api/v1/sources/folders": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getSourcesFolders",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "folders": {
+                      "items": {
+                        "properties": {
+                          "folder": {
+                            "type": "string"
+                          },
+                          "sources": {
+                            "items": {
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "folder",
+                          "sources"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "folders"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "The folders that fit the sources without one, by what they write; nothing is moved.",
+        "tags": [
+          "Sources"
+        ]
+      }
+    },
     "/api/v1/sources/follows": {
       "get": {
         "description": "Signed in, with a session or a token. Closed on the public demo.",
@@ -18341,6 +18417,232 @@
         ]
       }
     },
+    "/api/v1/sources/look": {
+      "post": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "postSourcesLook",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "from": {
+                    "type": "integer"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "left": {
+                      "type": "integer"
+                    },
+                    "sources": {
+                      "items": {
+                        "properties": {
+                          "address": {
+                            "type": "string"
+                          },
+                          "folder": {
+                            "type": "string"
+                          },
+                          "following": {
+                            "type": "boolean"
+                          },
+                          "latest": {
+                            "type": "string"
+                          },
+                          "network": {
+                            "type": "string"
+                          },
+                          "perDay": {
+                            "type": "integer"
+                          },
+                          "problem": {
+                            "type": "string"
+                          },
+                          "siteUrl": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "waiting": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "address"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "left",
+                    "sources"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `no_addresses`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          }
+        },
+        "summary": "Looks at every address in a text, at most 50, without following any: a list, a message with links, an OPML file (whose feeds are only listed, up to 5,000). Each is a source to follow or has a `problem`: `no_feed`, `closed_site` (with the `network`), `unreachable`, `login_wanted`, `twice`. With `Accept: application/x-ndjson` each comes on a line of its own as soon as it is known, after one with their number.",
+        "tags": [
+          "Sources"
+        ]
+      }
+    },
+    "/api/v1/sources/many": {
+      "post": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "postSourcesMany",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "sources": {
+                    "items": {
+                      "properties": {
+                        "folder": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "added": {
+                      "type": "integer"
+                    },
+                    "full": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "skipped": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "added",
+                    "full",
+                    "message",
+                    "skipped"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `many`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          }
+        },
+        "summary": "Follows many sources, as /sources/look gives them, each in its folder. Their articles come in the background.",
+        "tags": [
+          "Sources"
+        ]
+      }
+    },
     "/api/v1/sources/order": {
       "put": {
         "description": "Signed in, with a session or a token.",
@@ -18400,6 +18702,9 @@
                             "never": {
                               "type": "integer"
                             },
+                            "noisy": {
+                              "type": "integer"
+                            },
                             "quiet": {
                               "type": "integer"
                             }
@@ -18408,6 +18713,7 @@
                             "broken",
                             "loved",
                             "never",
+                            "noisy",
                             "quiet"
                           ],
                           "type": "object"
@@ -18829,7 +19135,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity: `login_refused`, `login_wanted`, `no_feed`, `no_list`, `no_text`, `no_words`"
+            "description": "Unprocessable Entity: `closed_site`, `login_refused`, `login_wanted`, `no_feed`, `no_list`, `no_text`, `no_words`"
           }
         },
         "summary": "What following an address would bring, without following it: the feed, its pace, its last articles, where it fits. A page without a feed gives `lists`, the parts of it that may be its articles, the most likely first. With `watch: page` it says what can be watched of a page for changes, feed or not: `parts` are its price if it states one, all its text and, with `words`, the smallest pieces that have them, each with what it says now; 422 `no_text` when the page has none without its scripts, `no_words` when the words are not on it. `login` is the name and password of a site that asks for them (`login_wanted`).",
@@ -18873,6 +19179,100 @@
           }
         },
         "summary": "Fetches every source of the person now.",
+        "tags": [
+          "Sources"
+        ]
+      }
+    },
+    "/api/v1/sources/starters": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getSourcesStarters",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "lang",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "subjects": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "sources": {
+                            "items": {
+                              "properties": {
+                                "following": {
+                                  "type": "boolean"
+                                },
+                                "lang": {
+                                  "type": "string"
+                                },
+                                "siteUrl": {
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": "string"
+                                },
+                                "url": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "lang",
+                                "siteUrl",
+                                "title",
+                                "url"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "sources"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "subjects"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "A few sources on each of some subjects, chosen by hand, to start from.",
         "tags": [
           "Sources"
         ]
@@ -19030,6 +19430,9 @@
                             "never": {
                               "type": "integer"
                             },
+                            "noisy": {
+                              "type": "integer"
+                            },
                             "quiet": {
                               "type": "integer"
                             }
@@ -19038,6 +19441,7 @@
                             "broken",
                             "loved",
                             "never",
+                            "noisy",
                             "quiet"
                           ],
                           "type": "object"
@@ -19273,6 +19677,9 @@
                             "never": {
                               "type": "integer"
                             },
+                            "noisy": {
+                              "type": "integer"
+                            },
                             "quiet": {
                               "type": "integer"
                             }
@@ -19281,6 +19688,7 @@
                             "broken",
                             "loved",
                             "never",
+                            "noisy",
                             "quiet"
                           ],
                           "type": "object"
@@ -19524,6 +19932,9 @@
                             "never": {
                               "type": "integer"
                             },
+                            "noisy": {
+                              "type": "integer"
+                            },
                             "quiet": {
                               "type": "integer"
                             }
@@ -19532,6 +19943,7 @@
                             "broken",
                             "loved",
                             "never",
+                            "noisy",
                             "quiet"
                           ],
                           "type": "object"
@@ -19734,6 +20146,80 @@
         ]
       }
     },
+    "/api/v1/sources/{id}/mend": {
+      "post": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "postSourcesIdMend",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "outcome": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "outcome",
+                    "url"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "summary": "Tries a broken source again, and looks for its feed on its own site when it still fails.",
+        "tags": [
+          "Sources"
+        ]
+      }
+    },
     "/api/v1/sources/{id}/refresh": {
       "post": {
         "description": "Signed in, with a session or a token.",
@@ -19773,6 +20259,9 @@
                             "never": {
                               "type": "integer"
                             },
+                            "noisy": {
+                              "type": "integer"
+                            },
                             "quiet": {
                               "type": "integer"
                             }
@@ -19781,6 +20270,7 @@
                             "broken",
                             "loved",
                             "never",
+                            "noisy",
                             "quiet"
                           ],
                           "type": "object"

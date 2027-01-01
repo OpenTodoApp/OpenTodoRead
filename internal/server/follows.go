@@ -89,7 +89,7 @@ func (s *Server) followFollows(ctx context.Context, in followsWanted) (*joined, 
 			entries = append(entries, opml.Entry{URL: p.Feed, Title: p.Name, SiteURL: p.Page, Folder: strings.TrimSpace(in.Folder)})
 		}
 	}
-	return s.followAll(ctx, entries)
+	return s.followAll(ctx, entries, nil)
 }
 
 func (s *Server) getFollows(w http.ResponseWriter, r *http.Request, _ *visitor) error {

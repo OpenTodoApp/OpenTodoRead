@@ -130,11 +130,16 @@ Prefer the user's existing collections (`otr labels`: they hold articles and wha
 
 ```bash
 otr sources -json                  # with articles last week, opened in 30 days, care group
-otr sources -care broken -json     # broken, quiet, never or loved
+otr sources -care broken -json     # broken, quiet, never, noisy or loved
+otr sources -mend -json            # tries the broken ones again, or those with the ids given, also at a new address on their site
+otr sources -tidy -json            # a folder for each source without one; with -all they are moved, only after their yes
 otr preview https://example.com    # what following it would bring, without following
 otr find physics made simple -json   # new sites on the web about a subject, with the engine they set up in the app; show them, and otr add what they choose
 otr find -refuse https://example.com # never propose a site again, only when they say so
 otr add https://example.com/feed.xml -folder Tech -json
+otr preview -file links.txt -json  # many at once: an OPML file, bookmarks, any text with addresses (- reads standard input); show what was found
+otr add -file links.txt -json      # follows all of them that can be, each in the folder it fits or in -folder NAME
+otr starters -json                 # a few sources on each of some subjects, to start from; otr starters science -all follows those of one
 otr add https://example.com/news -list 'main h2 > a' -json   # a page without a feed, by a part of it from otr preview
 otr preview https://example.com/lamp -watch page -words 'Sold out' -json   # what can be watched of a page: its price, all of it, or the piece with some words
 otr add https://example.com/lamp -watch price -notify on -json   # be told when a page changes: page, price or a piece from otr preview; each change is an article, "€49 → €39"

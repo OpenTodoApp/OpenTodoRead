@@ -17,6 +17,7 @@ export function SourcesPage({
   onOpenSource,
   onSettings,
   onChanged,
+  onSubject,
 }: {
   words: Words
   /** The care group to show first. */
@@ -28,6 +29,8 @@ export function SourcesPage({
   onSettings: () => void
   /** Sources were added, moved or unfollowed: the sidebar loads them again. */
   onChanged: () => void
+  /** Searches the web for sites about a subject; absent on the demo. */
+  onSubject?: (about: string) => void
 }) {
   const [sources, setSources] = useState<Source[] | null>(null)
   const [care, setCare] = useState<CareSummary | null>(null)
@@ -144,6 +147,7 @@ export function SourcesPage({
           address={typeof adding === 'object' ? adding.address : undefined}
           watching={typeof adding === 'object' && adding.watching}
           folders={[...new Set((sources ?? []).map((s) => s.folder))].filter(Boolean)}
+          onSubject={onSubject}
           onClose={() => setAdding(false)}
           onAdded={(s) => {
             setAdding(false)

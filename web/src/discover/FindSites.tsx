@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FoundSite, Source } from '../api'
 import type { Words } from '../i18n/words'
 import { SourceAvatar, siteOf } from '../sources/parts'
+import { inHand } from '../sources/inHand'
 import { Button, Icon, Problem } from '../ui'
 import type { Discover, Proposed } from './useDiscover'
 import { problemOf } from './WebEngine'
@@ -46,6 +47,13 @@ export function FindField({
           placeholder={words.find.example}
           value={written}
           onChange={(e) => setWritten(e.target.value)}
+          onPaste={(e) => {
+            // A line has no place for a list: it is looked at as it is.
+            const text = e.clipboardData.getData('text')
+            if (!inHand(text).many) return
+            e.preventDefault()
+            onSearch(text)
+          }}
           maxLength={200}
           enterKeyHint="search"
           className="truncate [&::-webkit-search-cancel-button]:hidden"
