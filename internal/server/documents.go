@@ -28,6 +28,7 @@ var (
 	errDocumentLocked = &failure{http.StatusUnprocessableEntity, "document_locked", "This file is locked, with a password or by the shop it comes from, so it cannot be read here."}
 	errDocumentApart  = &failure{http.StatusServiceUnavailable, "document_apart", "This server cannot read PDF and Word files: its system does not let it start its own program again. Other files work."}
 	errOriginalGone   = &failure{http.StatusNotFound, "original_missing", "The original of this is not on the server any more. Bring in the same file again to put it back."}
+	errOriginalAway   = &failure{http.StatusServiceUnavailable, "original_away", "The storage that holds the original does not give it now. The text is here; try again later."}
 	errDocumentBroken = &failure{http.StatusUnprocessableEntity, "document_broken", "This file cannot be read: it may be damaged."}
 )
 
@@ -171,6 +172,9 @@ func (s *Server) itemFile(w http.ResponseWriter, r *http.Request, _ *visitor) er
 	original, err := f.Open(r.Context())
 	if errors.Is(err, store.ErrOriginalMissing) {
 		return errOriginalGone
+	} else if errors.Is(err, store.ErrOriginalAway) {
+		s.Log.Warn("an original did not come from the storage", "error", err)
+		return errOriginalAway
 	} else if err != nil {
 		return err
 	}
@@ -208,7 +212,7 @@ func (s *Server) fileImage(ctx context.Context, address string) ([]byte, error) 
 		return nil, err
 	}
 	original, err := f.Open(ctx)
-	if errors.Is(err, store.ErrOriginalMissing) {
+	if errors.Is(err, store.ErrOriginalMissing) || errors.Is(err, store.ErrOriginalAway) {
 		return nil, errNotFound
 	} else if err != nil {
 		return nil, err

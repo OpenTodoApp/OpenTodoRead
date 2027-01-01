@@ -42,6 +42,7 @@ const (
 	jobBackup    = "backup"
 	jobSweep     = "sweep"
 	jobOriginals = "originals"
+	jobStorage   = "storage"
 
 	sweepEvery = 10 * time.Minute
 	// slowRequest is when an answer is worth a line in the log whatever its level.
@@ -69,6 +70,9 @@ func (s *Server) observeSelf() {
 		s.Observe.Expect(jobWeb, webTick)
 		s.Observe.Expect(jobImported, waitingEvery)
 		s.Observe.Expect(jobOriginals, originalsEvery)
+		if s.Storage {
+			s.Observe.Expect(jobStorage, sendEvery)
+		}
 	}
 	if s.Backups != nil && !s.Demo {
 		s.Observe.Expect(jobBackup, backupLook)

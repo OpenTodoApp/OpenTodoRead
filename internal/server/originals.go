@@ -13,6 +13,7 @@ import (
 
 const (
 	originalsEvery = 24 * time.Hour
+	sendEvery      = time.Hour
 	// spareRoom is what the disk keeps free, besides the file, when an original moves.
 	spareRoom = 256 << 20
 )
@@ -29,6 +30,28 @@ func (s *Server) originalsMover(ctx context.Context) {
 			return s.moveOriginals(ctx, func() (uint64, bool) { return diskFree(s.Store.Dir()) })
 		}); err != nil && ctx.Err() == nil {
 			s.Log.Error("moving the originals of files out of the database", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
+	}
+}
+
+// originalsSender sends the originals to the owner's storage, and looks each hour for new ones, until ctx ends.
+func (s *Server) originalsSender(ctx context.Context) {
+	tick := time.NewTicker(sendEvery)
+	defer tick.Stop()
+	for {
+		if err := s.Observe.Run(ctx, jobStorage, func(ctx context.Context) error {
+			sent, err := s.Store.SendOriginals(ctx, s.Now())
+			if sent > 0 {
+				s.Log.Info("originals of files sent to the storage", "sent", sent)
+			}
+			return err
+		}); err != nil && ctx.Err() == nil {
+			s.Log.Error("sending the originals of files to the storage", "error", err)
 		}
 		select {
 		case <-ctx.Done():

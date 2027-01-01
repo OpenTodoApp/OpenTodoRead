@@ -35,7 +35,7 @@ for people who run Read and the disclosure policy.
 | Images of articles opened | `<data>/cache/images` (0700, at most 256 MB, least recently used out first; not in backups) | Shows what was read, as the database does |
 | Backups | `<data>/backups/read-*.tar.gz` (0600, folder 0700): the database and every secrets file; the originals they need are beside them | Everything above at once |
 | A server that several people shared before it became one person's: the copy made at the update | `<data>/read-before-single-user.db` (0600), only when there were others; the operator deletes it | Everyone's reading and password hashes as they were; no keys |
-| The originals of books and documents a person brought in | `<data>/originals/` and `<data>/backups/originals/` (0600 files in 0700 folders, named by their SHA-256) | What a person reads, and their own documents |
+| The originals of books and documents a person brought in | `<data>/originals/` and `<data>/backups/originals/` (0600 files in 0700 folders, named by their SHA-256); with `OTR_S3_URL`, the owner's bucket | What a person reads, and their own documents |
 | The server's network position | The machine Read runs on | A reader fetches addresses people type: the classic SSRF target |
 | Availability | One process, one SQLite file | The owner's reading; on the demo, every visitor's |
 
@@ -51,6 +51,7 @@ for people who run Read and the disclosure policy.
 | Server → the owner's OpenID Connect provider | `internal/oidc` through `outbound.ForSignIn` | The provider in `OTR_OIDC_ISSUER`, only when someone signs in with it or connects it |
 | Browser → the owner's OpenID Connect provider and back | `/api/v1/oidc/start`, `/api/v1/oidc/callback` | Anyone with an account there |
 | Server → trace collector | `internal/observe` through `outbound.ForCollector` | The collector in `OTR_OTLP_URL`, only when the owner sets it |
+| Server → the owner's S3 storage | `internal/bucket` through `outbound.ForStorage` | The storage in `OTR_S3_URL`, only when the owner sets it: the originals of files, each by its hash, and nothing else |
 | Server → AI provider | `internal/ai`, `internal/embed` through `outbound.ForModel` | The provider the owner configured; the external search model, only when the owner chose one (the built-in model makes no request) |
 | Server → search engine | `internal/discover` through `outbound.ForModel` | The engine the owner set up, when somebody searches for new sites and, every 8 hours, for each watcher told to look on the web: the words and the language |
 | Server → speech services | `internal/sound` through `outbound.ForSound` | The services the owner configured, only for an episode someone asked to have written or an article to have said |
@@ -165,6 +166,22 @@ for people who run Read and the disclosure policy.
   with `secrets/` itself. The manifest's checksums catch damage, not an attacker who rewrites both archive and
   manifest. Copies elsewhere are the owner's job. An original beside the backups is a link to the one in use where the disk makes
   links: it survives a deletion, not a program with the server's rights that writes into the file, nor a broken disk.
+
+### Originals in the owner's storage
+
+- **Defended:** a file changed or cut short in the storage or on the way; the key of the storage going elsewhere or into the log; one server
+  removing the files of another, or a file that is not an original.
+- **Mechanism:** off unless the operator sets `OTR_S3_*`; no route, token or person can set or change it. Each request is signed (Signature Version
+  4) with the SHA-256 of what it carries; a redirect to another site is refused (`outbound.ForStorage`), and the secret is in no error or log
+  line (`bucket.Config`). What comes back is given to nobody unless it matches its hash (`store.KeepOriginal`). A file leaves the disk
+  only when the storage has just listed it with its size. Read writes, lists and deletes only in a folder whose random name is in its
+  database, and deletes only names that are a hash, 30 days after the last article that had it went.
+- **Verified by:** `TestSign`, `TestBucket`, `TestConfig` (`internal/bucket/bucket_test.go`), `TestOriginalsInTheOwnersStorage`,
+  `TestEachServerHasItsPlaceInTheStorage` (`internal/backup/storage_test.go`), `TestMakeRoomKeepsWhatWasOpenedLast`
+  (`internal/store/storage_test.go`).
+- **Not defended:** whoever runs the storage reads the files, which are not encrypted, and can lose them: most have no other copy. With an `http`
+  address, so can whoever is on the way. The key is in the environment of the process, as the other secrets of the operator are. Two servers
+  started from the same backup with the same storage share a folder, and each removes what the other alone still has, after 30 days.
 
 ### Token holder (script, CLI, agent over MCP)
 

@@ -34,6 +34,9 @@ type Store struct {
 	// files is over the folder of originals and what the database says is in it; alone is since when a file there has no article.
 	files sync.Mutex
 	alone map[string]time.Time
+	// away is the owner's storage for the originals, nil without one; bringing is over what comes from it.
+	away     Storage
+	bringing sync.Mutex
 }
 
 // ErrNotFound says that there is no such row.

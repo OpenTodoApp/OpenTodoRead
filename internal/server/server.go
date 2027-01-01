@@ -39,6 +39,8 @@ type Config struct {
 	Client    *outbound.Client
 	// Backups makes and lists the archives of the data folder; nil keeps none (the demo, or OTR_BACKUPS=0).
 	Backups *backup.Backups
+	// Storage says that the originals of files go to storage of the owner's (store.KeepOriginalsIn).
+	Storage bool
 	// MailTLS overrides the TLS settings of mail servers (tests); nil verifies them against the system roots.
 	MailTLS *tls.Config
 	// ModelHTTP reaches the AI provider the owner configured (outbound.ForModel).

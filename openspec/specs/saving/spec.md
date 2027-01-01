@@ -135,8 +135,8 @@ from Read's own server, and SHALL NOT run what a PDF carries.
 
 ### Requirement: The original is kept
 
-The file SHALL be kept as it came, once, in the data folder and not in the database, and SHALL be given back to the person signed in.
-Every backup SHALL be able to give it back. The name a file came with SHALL never decide where it is written. Originals that an
+The file SHALL be kept as it came, once, in the data folder (or in the owner's storage) and not in the database, and SHALL be given back to the person signed in.
+Every backup SHALL be able to give it back, but one that is in the owner's storage. The name a file came with SHALL never decide where it is written. Originals that an
 earlier version kept in the database SHALL move by themselves while the server works, and SHALL open before, during and after the
 move. One SHALL leave the database only when its copy has been read back and is the same.
 
@@ -290,3 +290,29 @@ large they can be. Under a finger it SHALL have the button alone.
 #### Scenario: Files let go on it
 - **WHEN** a person drops three files on the window
 - **THEN** all three are saved, in the collection written there
+
+### Requirement: Originals in the owner's storage
+The operator SHALL be able to have the originals kept in S3-compatible storage of theirs, by variables that are off at first and that no person, token or request can
+change. Every original SHALL be sent there, and one SHALL leave the data folder only when the storage lists it with its size. Opened, it SHALL come back
+to the data folder, and SHALL be given only if it is the same file. What was opened last SHALL stay in the data folder, up to a limit. Each server SHALL have a folder
+of its own in the storage, and SHALL remove from it only originals that no article has had for 30 days. Nothing but the originals SHALL be sent.
+
+#### Scenario: A book read last year
+- **WHEN** a person opens the original of a book that is only in the storage
+- **THEN** they get the same bytes as they brought in
+
+#### Scenario: The storage does not answer
+- **WHEN** a person opens an article made from a file while the storage is down
+- **THEN** its text and highlights are there, and asking for the original says that the storage does not give it now
+
+#### Scenario: Changed in the storage
+- **WHEN** a file of the storage is no longer the one its name says
+- **THEN** it is given to nobody
+
+#### Scenario: A backup
+- **WHEN** a backup is made of a server whose originals are in the storage
+- **THEN** it names them without holding them, and a server restored from it opens them with the same variables
+
+#### Scenario: Half of the variables
+- **WHEN** the server starts with an address and no key
+- **THEN** it does not start, and says which variables are needed together
