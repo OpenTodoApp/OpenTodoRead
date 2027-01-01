@@ -2,7 +2,7 @@ import type { Arranged, FamilyApp, Front, Person, Pin, Source, Watcher } from '.
 import type { Words } from '../i18n/words'
 import { useKeyOf } from '../keys/useKeys'
 import { Button, Face, Icon, Logo, SidebarGroup, SidebarItem, type IconName } from '../ui'
-import { articlesIn, episodesIn } from './episodes'
+import { articlesIn, episodesIn, newIn } from './episodes'
 import { pinOf, samePin } from './pins'
 import { plain, type Place } from './place'
 import { AddMenu } from './AddMenu'
@@ -136,12 +136,11 @@ export function Sidebar({
       ))}
     </nav>
   )
-  /** What is unread of what is pinned: a folder's articles, or its episodes when it has podcasts alone. */
+  /** What is unread of what is pinned. */
   function unreadOf(p: Pin) {
     if (p.kind === 'source') return sources.find((s) => s.id === p.ref)?.unread
     if (p.kind !== 'folder') return undefined
-    const its = sources.filter((s) => s.folder === p.ref)
-    return its.every((s) => s.podcast) ? episodesIn(its) : articlesIn(its)
+    return newIn(sources.filter((s) => s.folder === p.ref))
   }
   const plus = onAdd && <AddMenu words={words} onFollow={onAdd.follow} onSave={onAdd.save} />
   function pin(p: Pin) {

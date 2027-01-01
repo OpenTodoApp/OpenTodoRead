@@ -103,7 +103,7 @@ import { CollectionPlaces, PagesIn } from './reader/CollectionParts'
 import { usePagesIn } from './reader/usePagesIn'
 import { pinOf, samePin, togglePin } from './reader/pins'
 import { useAppearance } from './theme/appearance'
-import { articlesIn, episodesIn, isEpisode } from './reader/episodes'
+import { articlesIn, episodesIn, isEpisode, podcastsAlone } from './reader/episodes'
 import { useArticle } from './reader/useArticle'
 import { cardsGrid, useLook } from './reader/useLook'
 import { CompactRow } from './reader/CompactRow'
@@ -565,12 +565,10 @@ function Reading({
     setName(id, instead)
   }
 
-  /** The podcast a list would be of; its folder's, when it holds nothing else: the first page of the podcasts. A source
-   * with no item yet (no last) says nothing of what its folder holds. */
+  /** The podcast a list would be of; its folder's, when it holds nothing else: the first page of the podcasts. */
   function podcastOf(p: Place): string | undefined {
     if (p.source) return shows.find((s) => s.id === p.source)?.id
-    const inside = p.folder ? sources.filter((s) => s.folder === p.folder && (s.podcast || s.last)) : []
-    return inside.length > 0 && inside.every((s) => s.podcast) ? '' : undefined
+    return p.folder && podcastsAlone(sources.filter((s) => s.folder === p.folder)) ? '' : undefined
   }
 
   // A podcast just followed, or named in the address, is known to be one only once the sources are read.

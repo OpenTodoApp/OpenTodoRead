@@ -397,7 +397,7 @@ Settings › Appearance, through the API, over MCP and with `otr`. It SHALL be o
 on, the sidebar and the drawer SHALL list under what is pinned every folder, then the sources in no folder. An arrow SHALL open a folder to
 its sources and close it, without leaving what is shown; the folder of the source that is shown SHALL be open unless the person closes it, and closed it SHALL be marked as the current place in its stead.
 Which folders are open SHALL be kept on the device. Choosing a folder or a source SHALL list its unread articles and mark it as the
-current place. What has nothing unread SHALL be quieter and without a number. The folders that stand in for the pins SHALL then leave
+current place. A folder of podcasts alone SHALL say how many of its episodes are not heard, in the tree and when pinned; a source in it with nothing yet SHALL not change that. A folder with articles too SHALL say how many articles are unread. What has nothing unread SHALL be quieter and without a number. The folders that stand in for the pins SHALL then leave
 Pinned; what the person pinned SHALL stay.
 
 #### Scenario: Off, as at first
@@ -409,6 +409,11 @@ Pinned; what the person pinned SHALL stay.
 
 - **WHEN** a person turns it on and opens the folder Science with its arrow
 - **THEN** each source in Science has its unread count, and the list beside the sidebar is as it was
+
+#### Scenario: A folder of podcasts
+
+- **WHEN** a person has two podcasts with 500 and 13 episodes not heard in the folder Podcasts, and a source with nothing yet
+- **THEN** Podcasts says 513, in the tree and when pinned
 
 #### Scenario: Reading
 

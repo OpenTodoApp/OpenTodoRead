@@ -33,7 +33,7 @@ Sotto i siti, **Segui questo argomento su tutto il web** crea un osservatore che
 
 **Fissa nella barra laterale**, dietro i tre puntini sopra la lista di una fonte, di una cartella, di una raccolta o di un osservatore, la mette lì, sotto **Fissati**; sceglila di nuovo per toglierla. Finché non scegli, lì ci sono i tuoi osservatori e le tue cartelle. Sul telefono la barra laterale si apre dal menu, o dalla tua foto in Oggi.
 
-Se segui molte fonti, può servirti vedere dove c’è qualcosa di nuovo. Accendi **Cartelle, fonti e non letti** in **Impostazioni › Aspetto**: anche le cartelle sono nella barra laterale, ognuna con quanti articoli non hai letto, e il numero è anche accanto a **Non letti**, ai **Podcast** e a ciò che hai fissato. La freccia la apre sulle sue fonti, e un nome ne mostra gli articoli. È spento finché non lo chiedi.
+Se segui molte fonti, può servirti vedere dove c’è qualcosa di nuovo. Accendi **Cartelle, fonti e non letti** in **Impostazioni › Aspetto**: anche le cartelle sono nella barra laterale, ognuna con quanti articoli non hai letto (una cartella di soli podcast, con quanti episodi non hai ascoltato), e il numero è anche accanto a **Non letti**, ai **Podcast** e a ciò che hai fissato. La freccia la apre sulle sue fonti, e un nome ne mostra gli articoli. È spento finché non lo chiedi.
 
 ## Da altrove
 
