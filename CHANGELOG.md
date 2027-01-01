@@ -5,6 +5,13 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Your collections, as you want them.** A new page, **Collections**, shows them all with what is in them. Make one before you have anything to put
+  there, give it another name or a colour, put it inside another, join two, drag them into your own order, or delete one: its articles stay in Read.
+  Rules, pins and shared addresses follow, and one press takes any of it back. The guide: [Collections](docs/guide/collections.md).
+- *For scripts and agents:* `POST`, `PUT`, `PATCH` and `DELETE` on `/api/v1/labels`, `covers=true` on `GET /api/v1/labels`, which now follows the person's order
+  and lists empty collections too; `otr labels -make`, `-rename`, `-merge`, `-hue`, `-arrange` and `-remove`; the tool `change_collection`.
+- **The Galaxy is back at hand.** It has its place in the sidebar, under the library, and the keys `g g`. On a phone, a strip of stars at the
+  top of the library opens it.
 - **OpenTodo Wall among your other apps.** When Wall is on the list in your OpenTodo, its icon is at the foot of the sidebar, beside the
   others.
 - **A feed cannot fill the disk of your server.** One that gave its articles a new name at every fetch left a few more names noted each

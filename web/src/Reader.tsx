@@ -69,7 +69,7 @@ import type { Got } from './player/player'
 import { useQueue } from './player/useQueue'
 import { useQueueAll } from './player/useQueueActions'
 import { usePlayer, useShown } from './player/usePlayer'
-import { Sidebar, SidebarEdge, type Spot } from './reader/Sidebar'
+import { Sidebar, type Home, SidebarEdge } from './reader/Sidebar'
 import { originalOf } from './reader/original'
 import { SavePage, type Brought } from './reader/SavePage'
 import { useBrought } from './reader/useBrought'
@@ -1282,6 +1282,7 @@ export function Reader({
     goLibrary: () => goHome('library'),
     goKept: () => openLibrary('kept'),
     goCollections: () => goHome('collections'),
+    goGalaxy: () => goHome('galaxy'),
     goExplore: () => goHome('explore'),
     goSettings: () => go({ view: 'settings' }),
     // Deciding in the list: the keys move between rows, and act on the one they are on.
@@ -1453,28 +1454,31 @@ export function Reader({
   )
   // Reading, an article has the window to itself: the sidebar and the list are gone until it is closed.
   const reading = !!open && whole && !memory && !page && !over
-  // Which of the places always at hand what is shown belongs to: the memory, the galaxy and the collections are part of
-  // the library, and whatever else is not Today is part of Explore.
-  const home: Spot | undefined = over
+  // Which of the places always at hand what is shown belongs to: the memory is part of the
+  // library, and whatever else is not Today is part of Explore.
+  const home: Home | undefined = over
     ? undefined
-    : page === '/library' || galaxyPage || memory
+    : page === '/library' || memory
       ? 'library'
       : collectionsPage
         ? 'collections'
-        : page === '/podcasts'
-          ? 'podcasts'
-          : page
-            ? 'explore'
-            : isToday(place)
-              ? 'today'
-              : place.label
-                ? 'collections'
-                : 'explore'
-  function goHome(to: Spot) {
+        : galaxyPage
+          ? 'galaxy'
+          : page === '/podcasts'
+            ? 'podcasts'
+            : page
+              ? 'explore'
+              : isToday(place)
+                ? 'today'
+                : place.label
+                  ? 'collections'
+                  : 'explore'
+  function goHome(to: Home) {
     if (to === 'collections') return openPage('/collections')
     if (to === 'library') return openLibrary()
     if (to === 'today') setPlace({ show: 'unread' })
     else if (to === 'podcasts') openPodcast()
+    else if (to === 'galaxy') openPage('/galaxy')
     else openPage('/explore')
     window.scrollTo({ top: 0 })
   }
@@ -1633,7 +1637,6 @@ export function Reader({
                     onShelf={(category) => goMemory({ category })}
                     onCollection={(label) => setPlace({ show: 'all', label })}
                     onCollections={() => openPage('/collections')}
-                    onGalaxy={() => openPage('/galaxy')}
                   />
                 }
                 onTab={(to) => {
@@ -1646,6 +1649,7 @@ export function Reader({
                 onAdd={demo ? undefined : () => (tab === 'kept' ? setKeeping(true) : setSaving({}))}
                 onWatch={(q) => void watch(q)}
                 onMute={setMuting}
+                onGalaxy={() => goHome('galaxy')}
                 onMenu={() => setMenu(true)}
                 onSelect={selectIt}
                 choosing={selectionBar}
@@ -2129,7 +2133,7 @@ export function Reader({
       {!open && !over && !selectionBar && (
         <TabBar
           words={words}
-          current={home === 'collections' ? 'library' : home}
+          current={home}
           byDate={byDate}
           onTab={goHome}
           onAsk={() => find(inLists && place.label ? { label: place.label } : undefined)}

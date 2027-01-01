@@ -27,6 +27,7 @@ export const shortcuts = [
   { id: 'goLibrary', keys: ['g l'], section: 'go' },
   { id: 'goKept', keys: ['g m'], section: 'go' },
   { id: 'goCollections', keys: ['g c'], section: 'go' },
+  { id: 'goGalaxy', keys: ['g g'], section: 'go' },
   { id: 'goExplore', keys: ['g e'], section: 'go' },
   { id: 'goSettings', keys: ['g s'], section: 'go' },
 

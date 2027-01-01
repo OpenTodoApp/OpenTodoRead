@@ -352,6 +352,7 @@ export const uk: Words = {
     goLibrary: 'Бібліотека',
     goKept: 'У пам’яті',
     goCollections: 'Колекції',
+    goGalaxy: 'Галактика',
     goExplore: 'Огляд',
     goSettings: 'Налаштування',
     next: 'Наступна',

@@ -97,7 +97,6 @@ type Go = {
   /** Opens the list of what is in no collection, '-', or of everything, ''. */
   onShelf: (which: '' | '-') => void
   onCollection: (name: string) => void
-  onGalaxy: () => void
   /** Opens the page of every collection. */
   onCollections: () => void
   demo?: boolean
@@ -117,7 +116,6 @@ export function KeptFront({
   onShelf,
   onCollection,
   onGoBackOver,
-  onGalaxy,
   onCollections,
   demo,
   onChanged,
@@ -206,9 +204,6 @@ export function KeptFront({
             )}
             <Button className="max-lg:min-h-11" onClick={onCollections}>
               <Icon name="tag" /> {words.labels}
-            </Button>
-            <Button className="max-lg:min-h-11" onClick={onGalaxy}>
-              <Icon name="orbit" /> {words.galaxy.title}
             </Button>
           </nav>
         </>

@@ -7,12 +7,9 @@ import { plain, type Place } from './place'
 import { SidebarFolders } from './SidebarFolders'
 import { YourApps } from './YourApps'
 
-/** The places always in the sidebar and in the phone's bar ("La soglia", Proposals/calm), without counts: Read is not a
- * list to empty. */
-export type Home = 'today' | 'podcasts' | 'library' | 'explore'
-
-/** A computer's sidebar has room for the collections too; on a phone they are part of the library. */
-export type Spot = Home | 'collections'
+/** The places always in the sidebar and, but the collections and the galaxy, in the phone's bar ("La soglia", Proposals/calm), without counts:
+ * Read is not a list to empty. */
+export type Home = 'today' | 'podcasts' | 'library' | 'collections' | 'galaxy' | 'explore'
 
 /** The app's sidebar, as OpenTodo's (design A, chosen by the maintainer): the logo and name at the top, the places, what
  * the person pinned, the folders for who wants them, then the person's other apps and the account at the foot. Every source, collection
@@ -43,7 +40,7 @@ export function Sidebar({
   /** What the list shows, while it is what is shown. */
   place?: Place
   /** Which of the places what is shown belongs to; none in the settings. */
-  home?: Spot
+  home?: Home
   pins: Pin[]
   /** The person's other apps of the family, as the linked OpenTodo lists them. */
   apps?: FamilyApp[]
@@ -58,7 +55,7 @@ export function Sidebar({
   onPlace: (p: Place) => void
   /** Puts the folders and the sources in an order; none is by name again. */
   onArrange: (to: Arranged[]) => void
-  onHome: (to: Spot) => void
+  onHome: (to: Home) => void
   onSearch: () => void
   /** Opens a section of the settings, or their list. */
   onSettings: (section?: string) => void
@@ -70,11 +67,12 @@ export function Sidebar({
   const at = place && !plain(place) ? pinOf(place) : undefined
   const pinned = pins.some((p) => samePin(p, at))
   const inFolders = folders && (at?.kind === 'folder' || at?.kind === 'source')
-  const homes: { id: Spot; icon: IconName; label: string }[] = [
+  const homes: { id: Home; icon: IconName; label: string }[] = [
     { id: 'today', icon: byDate ? 'inbox' : 'sparkles', label: byDate ? words.unread : words.tabToday },
     { id: 'podcasts', icon: 'headphones', label: words.podcasts },
     { id: 'library', icon: 'library', label: words.library.title },
-    ...(onClose ? [] : [{ id: 'collections' as const, icon: 'tag' as const, label: words.labels }]),
+    { id: 'collections', icon: 'tag', label: words.labels },
+    { id: 'galaxy', icon: 'orbit', label: words.galaxy.title },
     { id: 'explore', icon: 'compass', label: words.explore },
   ]
   const destinations = (
@@ -85,7 +83,7 @@ export function Sidebar({
           iconOnly={strip}
           icon={h.icon}
           label={h.label}
-          active={(onClose && home === 'collections' ? 'library' : home) === h.id && !pinned && !inFolders}
+          active={home === h.id && !pinned && !inFolders}
           onClick={() => onHome(h.id)}
         />
       ))}

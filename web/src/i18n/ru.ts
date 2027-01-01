@@ -352,6 +352,7 @@ export const ru: Words = {
     goLibrary: 'Библиотека',
     goKept: 'В памяти',
     goCollections: 'Коллекции',
+    goGalaxy: 'Галактика',
     goExplore: 'Обзор',
     goSettings: 'Настройки',
     next: 'Следующая',

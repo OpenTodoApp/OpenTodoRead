@@ -96,10 +96,10 @@ icons without names, prototype A chosen by pixari on 2026-12-27, the same in eve
 the text's colour, its greens the same in every theme. The name is a tip.
 
 The sidebar's places have no counts (`Proposals/calm`, A, chosen on 2026-12-24; before, three groups of eight with numbers):
-Today, Podcasts, Library and Explore, then what the person pinned (`pins.ts`; the pin is above each list). What cannot wait is a
+Today, Podcasts, Library, Galaxy and Explore, then what the person pinned (`pins.ts`; the pin is above each list). What cannot wait is a
 dot: a watcher that found something, a source that cannot be read. Who turns on "Folders, sources and unread counts" (Settings › Appearance, chosen on 2026-12-25 for who follows
-many sources, off at first) has them under the pins (`SidebarFolders.tsx`): the arrow opens a folder, the name lists it; no hue dots there, as a dot is for what cannot wait. The library (`LibraryPage.tsx`) has the look of Today too. The galaxy is reached from what is kept,
-everything else from Explore (`ExplorePage.tsx`), which has the look of Today: the serif, `Piece` for an article, chips for names.
+many sources, off at first) has them under the pins (`SidebarFolders.tsx`): the arrow opens a folder, the name lists it; no hue dots there, as a dot is for what cannot wait. The library (`LibraryPage.tsx`) has the look of Today too. On a phone, whose bar has
+four places, the galaxy's door is a strip of stars in the library (`galaxy/GalaxyDoor.tsx`). Everything else is reached from Explore (`ExplorePage.tsx`), which has the look of Today: the serif, `Piece` for an article, chips for names.
 There is one way to put an article aside for good, Keep, with the bookmark: no star, no second place.
 
 The podcasts (`web/src/podcasts/`, "In copertina", proposal A of `Proposals/podcasts`, chosen on 2026-12-27) are apart from the
@@ -222,6 +222,13 @@ The page of a collection leads up and to those inside it in a line of names unde
 three of its **Pages and books**, which are no article and would be lost after hundreds of them, then its articles. What Read has to ask is
 not shown there. A level is written with "›", never with the slash of its path, and a row inside a
 collection says only the rest of the name. Kept shows the collections in one line of names, without how many each holds.
+
+Shaping them (`shape-collections`, 2027-01-01, stories in `Collections/Raccolte`): the page of every collection (`collections/CollectionsPage.tsx`) is a grid of
+covers: up to three of the last pictures in it, or its last titles in the serif on its colour. Those inside one are named under it and are on
+its page. Everything about a collection is in its one menu (`useShaping`), the same there and on its page, and **Edit** is one dialog for its name,
+where it is and its colour. Dragging does what the menu does: the edges of a cover put beside, its middle puts inside. Each change is made at
+once and has an undo; only deleting asks. The colour of a collection comes from `collections/hues.ts`, and its dot is `collections/Dot.tsx`, never `hueOf`: what is inside one looks like
+it, unless it has a colour of its own.
 
 Newsletters from the mail are "Chi ti scrive" (proposal A of `Proposals/mail`, chosen on 2026-12-21,
 `web/src/sources/Mail.tsx`, stories in `Sources/Newsletter`): a "Newsletter" tab beside "Un sito" in "Aggiungi una
