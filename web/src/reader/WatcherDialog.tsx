@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api, Refusal, type Watcher } from '../api'
+import { api, Refusal, type Entity, type Watcher } from '../api'
 import { EngineDialog, problemOf } from '../discover/WebEngine'
 import { WebField } from '../discover/WebField'
 import { HelpLink } from '../help/HelpLink'
@@ -14,6 +14,7 @@ export function WatcherDialog({
   words,
   watcher,
   typed = '',
+  entity,
   web: onWeb = false,
   demo,
   onClose,
@@ -25,6 +26,8 @@ export function WatcherDialog({
   watcher?: Watcher
   /** For a new watcher: the words searched. */
   typed?: string
+  /** For a new watcher: the name it finds, by the atlas. */
+  entity?: Entity
   /** It looks on the web too, unless the person says otherwise. */
   web?: boolean
   demo: boolean
@@ -32,7 +35,7 @@ export function WatcherDialog({
   onSaved: (w: Watcher) => void
   onRemoved: () => void
 }) {
-  const [name, setName] = useState(watcher?.name ?? '')
+  const [name, setName] = useState(watcher?.name ?? entity?.name ?? '')
   const [look, setLook] = useState(watcher?.words ?? typed)
   const [hook, setHook] = useState(watcher?.hook ?? '')
   const [notify, setNotify] = useState(watcher?.notify ?? false)
@@ -82,7 +85,14 @@ export function WatcherDialog({
 
   function submit(e: FormEvent) {
     e.preventDefault()
-    const w = { name: name.trim(), words: look.trim(), entityId: watcher?.entityId, hook: hook.trim(), notify, web }
+    const w = {
+      name: name.trim(),
+      words: look.trim(),
+      entityId: watcher?.entityId ?? entity?.id,
+      hook: hook.trim(),
+      notify,
+      web,
+    }
     void run(async () => {
       if (watcher) {
         await api.changeWatcher(watcher.id, web && !watcher.web ? { ...w, lang: appLang() } : w)
@@ -116,7 +126,7 @@ export function WatcherDialog({
             onChange={(e) => setLook(e.target.value)}
             maxLength={200}
             autoFocus
-            required={!watcher?.entityId}
+            required={!watcher?.entityId && !entity}
           />
           <Field
             label={words.watcherName}

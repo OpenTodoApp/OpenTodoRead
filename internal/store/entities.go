@@ -8,9 +8,11 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/OpenTodoApp/OpenTodoRead/internal/names"
 )
 
-// Kinds of entity: who and what an article is about.
+// Kinds of entity: who and what an article is about. A name found without a model may have none.
 const (
 	Person = "person"
 	Org    = "org"
@@ -77,17 +79,15 @@ func (s *Store) SetEntities(ctx context.Context, itemID int64, model string, fou
 			return err
 		}
 		for _, e := range found {
-			key := fold(strings.TrimSpace(e.Name))
-			if key == "" {
-				continue
-			}
-			var id int64
-			err := tx.QueryRowContext(ctx, `INSERT INTO entities (kind, name, key) VALUES (?, ?, ?)
-				ON CONFLICT (kind, key) DO UPDATE SET kind = kind RETURNING id`, e.Kind, strings.TrimSpace(e.Name), key).Scan(&id)
+			id, err := nameID(ctx, tx, names.Key(e.Name), strings.TrimSpace(e.Name), e.Kind, byModel)
 			if err != nil {
 				return err
 			}
-			if _, err := tx.ExecContext(ctx, "INSERT INTO item_entities VALUES (?, ?) ON CONFLICT DO NOTHING", itemID, id); err != nil {
+			if id == 0 {
+				continue
+			}
+			if _, err := tx.ExecContext(ctx, `INSERT INTO item_names (item_id, name_id, main, told) VALUES (?, ?, 1, 1)
+				ON CONFLICT DO UPDATE SET main = 1, told = 1`, itemID, id); err != nil {
 				return err
 			}
 		}
@@ -97,57 +97,36 @@ func (s *Store) SetEntities(ctx context.Context, itemID int64, model string, fou
 	})
 }
 
-// ItemEntities lists what an article is about: people, then organisations, places and topics.
-func (s *Store) ItemEntities(ctx context.Context, itemID int64) ([]Entity, error) {
-	rows, err := s.rd.QueryContext(ctx, `SELECT e.id, e.kind, e.name FROM item_entities ie JOIN entities e ON e.id = ie.entity_id
-		WHERE ie.item_id = ? ORDER BY `+kindOrder+`, e.name COLLATE NOCASE`, itemID)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	all := []Entity{}
-	for rows.Next() {
-		var e Entity
-		if err := rows.Scan(&e.ID, &e.Kind, &e.Name); err != nil {
-			return nil, err
-		}
-		all = append(all, e)
-	}
-	return all, rows.Err()
-}
-
-const kindOrder = "CASE e.kind WHEN 'person' THEN 0 WHEN 'org' THEN 1 WHEN 'place' THEN 2 ELSE 3 END"
-
-// EntityByID reads one entity.
-func (s *Store) EntityByID(ctx context.Context, id int64) (*Entity, error) {
-	var e Entity
-	err := s.rd.QueryRowContext(ctx, "SELECT id, kind, name FROM entities WHERE id = ?", id).Scan(&e.ID, &e.Kind, &e.Name)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, ErrNotFound
-	}
-	return &e, err
-}
+const kindOrder = "CASE e.kind WHEN 'person' THEN 0 WHEN 'org' THEN 1 WHEN 'place' THEN 2 WHEN 'topic' THEN 4 ELSE 3 END"
 
 // FindEntity finds an entity by its name, of any kind; people and organisations come first.
 func (s *Store) FindEntity(ctx context.Context, name string) (*Entity, error) {
-	var e Entity
-	err := s.rd.QueryRowContext(ctx, "SELECT e.id, e.kind, e.name FROM entities e WHERE e.key = ? ORDER BY "+kindOrder+" LIMIT 1",
-		fold(strings.TrimSpace(name))).Scan(&e.ID, &e.Kind, &e.Name)
+	var id int64
+	err := s.rd.QueryRowContext(ctx, "SELECT e.id FROM names e WHERE e.key = ? AND e.hidden = 0 ORDER BY "+kindOrder+" LIMIT 1",
+		names.Key(name)).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
-	return &e, err
+	if err != nil {
+		return nil, err
+	}
+	return s.EntityByID(ctx, id)
 }
 
 // TopEntities lists what most articles a person follows, published since then, are about. kind may be empty for all.
 // An entity of one article only is left out: it says nothing about what is being talked about.
 func (s *Store) TopEntities(ctx context.Context, since time.Time, kind string, limit int) ([]EntityCount, error) {
-	rows, err := s.rd.QueryContext(ctx, `SELECT e.id, e.kind, e.name, count(*) AS n FROM item_entities ie
-		JOIN entities e ON e.id = ie.entity_id
-		JOIN items i ON i.id = ie.item_id
+	return s.entityCounts(ctx, `SELECT e.id, e.kind, e.name, count(DISTINCT i.id) AS n FROM items i
 		JOIN subscriptions sub ON sub.source_id = i.source_id
+		JOIN item_names l ON l.item_id = i.id AND l.main = 1
+		JOIN names w ON w.id = l.name_id
+		JOIN names e ON e.id = `+theOne("w")+` AND e.hidden = 0
 		WHERE i.published >= ? AND (? = '' OR e.kind = ?)
-		GROUP BY e.id HAVING n > 1 ORDER BY n DESC, e.name COLLATE NOCASE LIMIT ?`, since.Unix(), kind, kind, limit)
+		GROUP BY e.id HAVING n > 1 ORDER BY n DESC, e.name COLLATE NOCASE, e.id LIMIT ?`, since.Unix(), kind, kind, limit)
+}
+
+func (s *Store) entityCounts(ctx context.Context, query string, args ...any) ([]EntityCount, error) {
+	rows, err := s.rd.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -163,9 +142,12 @@ func (s *Store) TopEntities(ctx context.Context, since time.Time, kind string, l
 	return all, rows.Err()
 }
 
-// ForgetEntities removes entities that no article is about any more.
+// ForgetEntities removes the names that nothing has any more, but for those the person said something of and those a
+// watcher looks for.
 func (s *Store) ForgetEntities(ctx context.Context) error {
-	_, err := s.db.ExecContext(ctx, "DELETE FROM entities WHERE id NOT IN (SELECT entity_id FROM item_entities)")
+	_, err := s.db.ExecContext(ctx, `DELETE FROM names WHERE sure < 2 AND same_as = 0 AND hidden = 0
+		AND NOT EXISTS (SELECT 1 FROM item_names WHERE name_id = names.id) AND NOT EXISTS (SELECT 1 FROM kept_names WHERE name_id = names.id)
+		AND id NOT IN (SELECT same_as FROM names WHERE same_as != 0) AND id NOT IN (SELECT entity_id FROM watchers)`)
 	return err
 }
 

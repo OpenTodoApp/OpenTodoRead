@@ -685,6 +685,11 @@
   --hue-soft: var(--ot-hue-slate-soft);
   --hue-text: var(--ot-hue-slate-text);
 }
+/* A yellow note is the yellow of a marker: the palette's is for letters, and its soft side is orange. */
+.note-hue[data-hue='yellow'] {
+  --hue-soft: color-mix(in oklab, var(--ot-highlight) 55%, var(--ot-surface));
+  --hue-solid: var(--ot-highlight);
+}
 
 @layer base {
   /* Every scroller has OpenTodo's scrollbar: thin, no track, in the border colour, a little stronger while the pointer
@@ -855,6 +860,21 @@
     --ui-page: var(--color-ground);
     height: calc(1.5rem + var(--player-room, 0px) + env(safe-area-inset-bottom));
   }
+  /* Words a person highlighted, as on paper: the marker runs under the line, and the letters stay in their own colour. */
+  .marker-line {
+    background: linear-gradient(
+      transparent 64%,
+      var(--color-highlight) 64%,
+      var(--color-highlight) 96%,
+      transparent 96%
+    );
+    box-decoration-break: clone;
+  }
+  /* The ground of a table: a grid of points that moves and grows with it (src/tables/Space.tsx). */
+  .table-ground {
+    background-color: var(--color-canvas);
+    background-image: radial-gradient(circle at 1px 1px, var(--ot-line-strong) 1px, transparent 0);
+  }
   /* A plain search in a page: a quiet field with its icon (SearchField has the one with filters). */
   .search-box {
     @apply flex min-h-10 items-center gap-2 rounded-control bg-sunken px-3 py-2 text-body text-muted has-focus-visible:outline-2 has-focus-visible:outline-focus max-lg:min-h-11 max-lg:rounded-xl;
@@ -982,6 +1002,10 @@
     --groove: color-mix(in oklab, var(--hue-solid, var(--ot-accent)) 45%, transparent);
     /* --fill, when set, is how much of the track before the thumb is full. */
     --full: var(--hue-solid, var(--ot-accent));
+    /* The minutes of time/TimePage.tsx, over a line in the accent: what is left of it stays quiet. */
+    &.time-range {
+      --groove: var(--ot-border-input);
+    }
     --track:
       linear-gradient(var(--full), var(--full)) left / var(--fill, 0%) 4px no-repeat,
       linear-gradient(var(--groove), var(--groove)) center / 100% 4px no-repeat;
@@ -1669,6 +1693,33 @@
   }
 }
 /* The colours of code (rich/code.ts). */
+/* A name that leads to other articles (atlas/quietNames.ts): it stays as quiet as the words around it until it is pointed at. */
+.article [data-name] {
+  cursor: pointer;
+  text-decoration: underline dotted 1px color-mix(in oklab, var(--ot-muted) 70%, transparent);
+  text-underline-offset: 0.24em;
+}
+.article [data-name]:hover {
+  text-decoration: underline solid 1px var(--ot-accent-text);
+}
+/* The names of a map glide to their places, and the lines come once they are there (atlas/NameMap.tsx). */
+@media (prefers-reduced-motion: no-preference) {
+  .atlas-name {
+    transition:
+      translate var(--duration-moment) var(--ease-calm),
+      font-size var(--duration-moment) var(--ease-calm),
+      opacity var(--duration-ui);
+    animation: atlas-in var(--duration-moment) var(--ease-calm);
+  }
+  .atlas-lines {
+    animation: atlas-in var(--duration-moment) ease-in 150ms backwards;
+  }
+}
+@keyframes atlas-in {
+  from {
+    opacity: 0;
+  }
+}
 ::highlight(code-comment) {
   color: var(--ot-muted);
 }

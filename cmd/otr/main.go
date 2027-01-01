@@ -104,6 +104,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr later FILE…          a book or a document to read later: EPUB, PDF, Word (.docx),
                            Markdown, text, HTML or a picture, up to 50 MB
   otr halfway              what you started and left before its end, to hear or to read
+  otr sitting MINUTES [-for read|listen|both] [-speed 1.5] [-voice]   what fits in the time you have, in order: what you
+                           began, put off or lined up first. -voice lets articles be among what you listen to
   otr explore              something beyond your five: one article from a source you seldom open, and two a folder
   otr pins                 the places at hand in the app's sidebar, in their order
   otr pins -pin | -rm KIND:NAME   pin one, or take it off; KIND is source or watcher (with its ID), folder or label
@@ -194,6 +196,14 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr front -change ID …   the same flags for what changes, and -name; an empty one (-word "") empties it
   otr front -preview …     what a page would hold now, saving nothing; with -change ID, that page with the changes
   otr front -rm ID         remove a page; its articles stay where they are
+  otr table                your tables: free spaces where you lay out articles, highlights and notes
+  otr table ID [-text]     what is on one (by its id or its name), group by group; -text, your text as Markdown with its
+                           sources, or a draft of it from the table; -offers [-q WORDS] what you have that is close to it
+  otr table -new NAME [-lay ID…] [-kept ID…] [-mark ID…] [-collection NAME] [-highlights]
+                           make one, with articles, kept things, highlights or a collection on it
+  otr table ID -lay ID… [-note TEXT]… [-heading TEXT]… [-off CARD]… [-name NAME] [-arrange meaning|links]
+                           lay more on it, write on it, take a card off, or put it in order; -kept, -mark and -collection too
+  otr table -rm ID         remove a table with its notes and its text, for good
   otr keep ID|ADDRESS… [-category PATH]   keep articles, or any web page by its address, for good in your memory, in a
                            collection like Tecnologia/Database
   otr import FILE [FILE] [-preview]   bring in what you saved in Pocket or Omnivore (the .zip it gave you, or a .csv
@@ -240,9 +250,16 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            without the originals of books and documents, which are beside them on the server)
   otr backup               make a backup of the server now
   otr health               how the server is: speed, sizes, failing sources, background jobs
+  otr atlas [NAME]         everything on a person, company or place your articles name: what you kept and highlighted,
+                           the newest articles, the sources, the names beside it; without NAME, the names most have
+                           (-kind person|org|place|topic), and with the start of one, those that have it
+  otr atlas ID -is person|org|place|topic|none | -same ID | -apart | -hide | -unhide
+                           what a name is, that it is the same as another or not any more, that it is not a name
   otr galaxy [THEME]       the themes your articles make by meaning, with how many are unread and kept; with its number,
                            the articles of a theme
   otr galaxy -label NAME   articles close to that collection and not in it, to file there with otr change label
+  otr galaxy -sources      your sources by what they write about: the most alike, those that carry the same news, the
+                           subjects only one or two write about and those they hardly write about
   otr stats [-period 7|30|365|all]   what came in, what you opened and kept, your sources, memory and AI, and what
                            stands out; nothing is counted outside your server
   otr stats -prices MODEL=IN:OUT…   what a million tokens in and out of each AI model cost you, to count the cost
@@ -601,9 +618,15 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	if cmd == "front" {
 		return frontCommand(ctx, args, out)
 	}
+	if cmd == "table" {
+		return tableCommand(ctx, args, out)
+	}
 	fs := flag.NewFlagSet(cmd, flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	asJSON := fs.Bool("json", false, "")
+	forWhat := fs.String("for", "", "")
+	speed := fs.Float64("speed", 0, "")
+	voice := fs.Bool("voice", false, "")
 	all := fs.Bool("all", false, "")
 	only := fs.String("only", "", "")
 	source := fs.String("source", "", "")
@@ -640,6 +663,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	care := fs.String("care", "", "")
 	mend := fs.Bool("mend", false, "")
 	tidy := fs.Bool("tidy", false, "")
+	bySource := fs.Bool("sources", false, "")
 	unfollow := fs.Bool("unfollow", false, "")
 	var folder *string
 	var every, weight *int
@@ -718,7 +742,6 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	pauseRule := fs.String("pause", "", "")
 	resumeRule := fs.String("resume", "", "")
 	rm := fs.String("rm", "", "")
-	muteFor := fs.String("for", "week", "")
 	endMute := fs.String("end", "", "")
 	addPin := fs.String("pin", "", "")
 	suggestions := fs.Bool("suggestions", false, "")
@@ -745,6 +768,13 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	arrange := fs.Bool("arrange", false, "")
 	saidFile := fs.String("transcript", "", "")
 	mcp := fs.Bool("mcp", false, "")
+	nameKind := fs.String("kind", "", "")
+	var ofName naming
+	fs.StringVar(&ofName.kind, "is", "", "")
+	fs.Int64Var(&ofName.same, "same", 0, "")
+	fs.BoolVar(&ofName.apart, "apart", false, "")
+	fs.BoolVar(&ofName.hides, "hide", false, "")
+	fs.BoolVar(&ofName.shows, "unhide", false, "")
 	period := fs.String("period", "30", "")
 	prices := fs.Bool("prices", false, "")
 	var whole *bool
@@ -1418,6 +1448,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintf(t, "%d\t%s\t%s\t%s\n", a.ID, how, a.Source, a.Title)
 		}
 		return t.Flush()
+	case "sitting":
+		return sitting(ctx, c, words, sittingFor{*forWhat, *speed, *voice, *asJSON}, out)
 	case "queue":
 		type step struct {
 			method, path string
@@ -1861,9 +1893,24 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintln(out, show(b))
 		}
 		return nil
+	case "atlas":
+		var print func(method, path string, body any) error
+		if *asJSON {
+			print = raw
+		}
+		return atlas(ctx, c, words, *nameKind, ofName, print, out)
 	case "galaxy":
 		if len(words) > 1 {
 			return errors.New("otr galaxy takes at most the number of a theme")
+		}
+		if *bySource {
+			if len(words) > 0 || *label != "" {
+				return errors.New("otr galaxy -sources takes nothing else")
+			}
+			if *asJSON {
+				return raw("GET", "/api/v1/galaxy/sources", nil)
+			}
+			return showWorlds(ctx, c, out)
 		}
 		if *label != "" {
 			path := "/api/v1/galaxy/close?collection=" + url.QueryEscape(*label)
@@ -2441,7 +2488,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			}
 			return nil
 		case len(words) > 0:
-			body["for"] = *muteFor
+			body["for"] = cmp.Or(*forWhat, "week")
 			path := "/api/v1/mutes?lang=" + language()
 			if *asJSON {
 				return raw("POST", path, body)

@@ -28,6 +28,8 @@ export function ExplorePage({
   onOpen,
   onListen,
   onPlace,
+  onName,
+  onAtlas,
   onSources,
   onStats,
   onCollections,
@@ -52,6 +54,9 @@ export function ExplorePage({
   onOpen: (item: Item) => void
   onListen: (item: Item) => (() => void) | undefined
   onPlace: (p: Place) => void
+  /** Opens the page of a name, and the atlas of them all. */
+  onName: (e: EntityCount) => void
+  onAtlas: () => void
   onSources: () => void
   onStats: () => void
   /** Opens the page of every collection. */
@@ -74,9 +79,13 @@ export function ExplorePage({
       onListen={onListen(it)}
     />
   )
-  const chip = (key: string, name: ReactNode, to: Place, dot = false) => (
+  const chip = (key: string, name: ReactNode, to: Place | (() => void), dot = false) => (
     <li key={key}>
-      <Button size="sm" className="rounded-full max-lg:min-h-11" onClick={() => onPlace(to)}>
+      <Button
+        size="sm"
+        className="rounded-full max-lg:min-h-11"
+        onClick={() => (typeof to === 'function' ? to() : onPlace(to))}
+      >
         {name}
         {dot && <span role="img" aria-label={words.newHere} className="size-1.5 rounded-full bg-accent" />}
       </Button>
@@ -92,15 +101,22 @@ export function ExplorePage({
             <HelpLink words={words} page="explore" topic={words.explore} className="me-auto" />
             <MenuButton words={words} onMenu={onMenu} />
           </div>
-          <nav aria-label={words.exploreWays} className="-ms-3 flex flex-wrap lg:-me-3">
-            <Button variant="ghost" className="max-lg:min-h-11" onClick={() => onPlace({ show: 'all' })}>
+          <nav aria-label={words.exploreWays} className="-ms-2 flex flex-wrap lg:-ms-3 lg:-me-3">
+            <Button
+              variant="ghost"
+              className="max-lg:min-h-11 max-lg:gap-1.5 max-lg:px-2"
+              onClick={() => onPlace({ show: 'all' })}
+            >
               <Icon name="newspaper" /> {words.everything}
             </Button>
-            <Button variant="ghost" className="max-lg:min-h-11" onClick={onSources}>
+            <Button variant="ghost" className="max-lg:min-h-11 max-lg:gap-1.5 max-lg:px-2" onClick={onSources}>
               <Icon name="rss" /> {words.sources}
               {broken && <span role="img" aria-label={words.sourceError} className="size-1.5 rounded-full bg-danger" />}
             </Button>
-            <Button variant="ghost" className="max-lg:min-h-11" onClick={onStats}>
+            <Button variant="ghost" className="max-lg:min-h-11 max-lg:gap-1.5 max-lg:px-2" onClick={onAtlas}>
+              <Icon name="waypoints" /> {words.atlas.title}
+            </Button>
+            <Button variant="ghost" className="max-lg:min-h-11 max-lg:gap-1.5 max-lg:px-2" onClick={onStats}>
               <Icon name="chart-column" /> {words.stats.title}
             </Button>
           </nav>
@@ -133,9 +149,18 @@ export function ExplorePage({
             )}
             {talked.length > 0 && (
               <section className="mt-10">
-                <h2 className={heading}>{words.talkedAbout}</h2>
+                <h2 className={heading}>
+                  <button
+                    type="button"
+                    onClick={onAtlas}
+                    className="group/shelf inline-flex cursor-pointer items-center gap-1 text-left max-lg:min-h-11"
+                  >
+                    {words.talkedAbout}
+                    <Icon name="chevron-right" size="md" className="text-muted group-hover/shelf:text-strong" />
+                  </button>
+                </h2>
                 <ul className="mt-4 flex flex-wrap gap-2">
-                  {talked.map((e) => chip(`${e.id}`, e.name, { show: 'all', entity: e }))}
+                  {talked.map((e) => chip(`${e.id}`, e.name, () => onName(e)))}
                 </ul>
               </section>
             )}

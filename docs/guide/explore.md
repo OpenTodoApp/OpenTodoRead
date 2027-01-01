@@ -23,11 +23,11 @@ Under the sites, **Follow this subject on the whole web** makes a watcher that b
 ## What is there
 
 - **Out of the ordinary**: one article from a source you seldom open, another every day.
-- **Talked about**: people, places and topics of these days, when the [AI](ai.md) reads the articles for you.
+- **Talked about**: the people, organisations and places of these days. Each opens its page in the [atlas](atlas.md).
 - **Your folders**: two articles from each, from different sources. Choose the name of a folder for all of it.
 - **Collections** and **Watchers**: all of [yours](collections.md), and a way to a new [watcher](watchers.md). A dot says that it found something.
 
-**Everything**, at the top, is the whole list; **Sources** is where you add and look after [them](sources.md).
+**Everything**, at the top, is the whole list; **Sources** is where you add and look after [them](sources.md), **Atlas** has the [people, organisations and places](atlas.md).
 
 ## What you want at hand
 

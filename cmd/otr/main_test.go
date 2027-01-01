@@ -169,8 +169,16 @@ func TestCLI(t *testing.T) {
 				return
 			}
 			_, _ = io.WriteString(w, `{"preview":{"url":"https://c.test/feed","title":"Ocean Daily","perDay":2.4,"minutes":3,"articles":[{"title":"Whales sing","published":"2026-12-21T10:00:00Z"}],"folder":"Natura","alike":["Whale Notes"],"cites":[{"site":"example.org","times":6}],"following":false}}`)
+		case r.URL.Path == "/api/v1/atlas" && r.URL.Query().Get("q") == "ann":
+			_, _ = io.WriteString(w, `{"names":[{"id":4,"kind":"person","name":"Ann Whale","count":12},{"id":9,"kind":"","name":"Ann","count":2}],"ties":[],"reading":false}`)
+		case r.URL.Path == "/api/v1/atlas":
+			_, _ = io.WriteString(w, `{"names":[{"id":4,"kind":"person","name":"Ann Whale","count":12}],"ties":[],"reading":true}`)
+		case r.URL.Path == "/api/v1/atlas/9" || r.Method == "GET" && r.URL.Path == "/api/v1/atlas/4":
+			_, _ = io.WriteString(w, `{"name":{"id":4,"kind":"person","name":"Ann Whale","articles":12,"kept":1,"intro":{"text":"Ann Whale, a sailor, sang.","source":"Ocean Daily"},"beside":[{"id":7,"name":"Pacific"}],"like":[{"id":9,"name":"Ann"}],"marks":[{"quote":"Ann sang","note":"ha","title":"Whales sing"}],"items":[{"id":31,"title":"Whales sing","source":"Ocean Daily","published":"2026-12-21T10:00:00Z","saying":"Ann sang."}],"sources":[{"title":"Ocean Daily","count":9}]}}`)
 		case r.URL.Path == "/api/v1/galaxy/themes":
 			_, _ = io.WriteString(w, `{"state":"ready","themes":[{"id":4,"parent":-1,"names":["Whales","Ocean"],"articles":12,"unread":5,"kept":1},{"id":9,"parent":4,"names":["Calves"],"articles":8,"unread":2,"kept":0}]}`)
+		case r.URL.Path == "/api/v1/galaxy/sources":
+			_, _ = io.WriteString(w, `{"state":"ready","sources":[{"id":"s1","name":"Ocean Daily","articles":12,"recent":8,"themes":[{"id":4,"names":["Whales"],"articles":12}],"like":[{"id":"s2","name":"Sea Notes","close":0.9,"themes":[4]}],"same":[{"id":"s2","name":"Sea Notes","articles":6}]}],"leaning":[{"themes":[9],"names":["Calves"],"sources":[{"id":"s1","name":"Ocean Daily"}]},{"themes":[],"collection":"Bread","names":["Bread"],"sources":[]}],"far":[{"id":"space","name":"Space"}]}`)
 		case r.URL.Path == "/api/v1/galaxy/close" && r.URL.Query().Get("collection") == "Sea life":
 			_, _ = io.WriteString(w, `{"articles":[{"id":33,"title":"Whales rest","source":"Ocean Daily","published":"2026-12-20T10:00:00Z","ties":4}]}`)
 		case r.URL.Path == "/api/v1/galaxy/themes/4":
@@ -592,6 +600,20 @@ func TestCLI(t *testing.T) {
 		len(patched) != 1 || patched[0] != `PUT /api/v1/search {"use":"words"}` {
 		t.Fatalf("search: %q %v %v", out, err, patched)
 	}
+	if out, err := do("atlas"); err != nil || !strings.Contains(out, "person  Ann Whale") || !strings.Contains(out, "still to be read") {
+		t.Fatalf("atlas: %q %v", out, err)
+	}
+	if out, err := do("atlas", "ann", "whale"); err != nil || !strings.Contains(out, "12 articles, 1 kept") || !strings.Contains(out, "“Ann Whale, a sailor, sang.”") ||
+		!strings.Contains(out, "With: Pacific (7)") || !strings.Contains(out, "Not to be confused with: Ann (9)") || !strings.Contains(out, "Ocean Daily (9)") {
+		t.Fatalf("atlas ann whale: %q %v", out, err)
+	}
+	patched = nil
+	if _, err := do("atlas", "4", "-is", "none", "-same", "9"); err != nil || len(patched) != 1 || patched[0] != `/api/v1/atlas/4 {"kind":"","sameAs":9}` {
+		t.Fatalf("atlas 4 -is none -same 9: %v %v", patched, err)
+	}
+	if _, err := do("atlas", "ann", "-hide"); err == nil {
+		t.Fatal("atlas corrected a name that is not a number")
+	}
 	if out, err := do("galaxy"); err != nil || !strings.Contains(out, "Whales, Ocean") || !strings.Contains(out, "  Calves") {
 		t.Fatalf("galaxy: %q %v", out, err)
 	}
@@ -600,6 +622,15 @@ func TestCLI(t *testing.T) {
 	}
 	if out, err := do("galaxy", "-label", "Sea life"); err != nil || !strings.Contains(out, "Whales rest") {
 		t.Fatalf("galaxy -label: %q %v", out, err)
+	}
+	worlds, err := do("galaxy", "-sources")
+	for _, want := range []string{"Ocean Daily  Whales", "Sea Notes", "6 of 8 articles of Ocean Daily are in Sea Notes too", "Calves: Ocean Daily", "Bread: nobody for three months", "Space"} {
+		if err != nil || !strings.Contains(worlds, want) {
+			t.Fatalf("galaxy -sources without %q: %q %v", want, worlds, err)
+		}
+	}
+	if _, err := do("galaxy", "-sources", "4"); err == nil {
+		t.Fatal("galaxy -sources took a theme")
 	}
 	if _, err := do("galaxy", "whales"); err == nil {
 		t.Fatal("galaxy took a word for a theme")

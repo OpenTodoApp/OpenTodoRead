@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, Refusal, type Galaxy, type GalaxyStar, type Item } from '../api'
+import {
+  api,
+  Refusal,
+  type Galaxy,
+  type GalaxyStar,
+  type Item,
+  type Source,
+  type SourcesChange,
+  type Worlds,
+} from '../api'
 import { feel } from '../appShell'
 import type { Words } from '../i18n/words'
 import { HelpLink } from '../help/HelpLink'
@@ -18,7 +27,7 @@ const REGRET = 12_000
 const AGAIN = 1500
 
 /** What was on the page, for who comes back to it from an article. */
-let last: { galaxy: Galaxy; chosen: Chosen; query: string } | null = null
+let last: { galaxy: Galaxy; worlds?: Worlds; sources?: Source[]; chosen: Chosen; query: string } | null = null
 export const forgetGalaxy = () => {
   last = null
 }
@@ -40,6 +49,9 @@ export function GalaxyPage({
   onList,
   onChanged,
   onPicking,
+  followed = '',
+  onSubject,
+  onStart,
   onMenu,
   onOut,
 }: {
@@ -54,6 +66,12 @@ export function GalaxyPage({
   onChanged: () => void
   /** The person selects, or not any more: the bar of what to do takes the place of the phone's tabs. */
   onPicking: (on: boolean) => void
+  /** Another when sources were followed or left elsewhere in the app. */
+  followed?: string
+  /** Searches the web for sources on a subject; absent on the demo. */
+  onSubject?: (about: string) => void
+  /** Opens one of Read's own selections, by its id. */
+  onStart?: (id: string) => void
   onMenu: () => void
   onOut: () => void
 }) {
@@ -61,11 +79,13 @@ export function GalaxyPage({
   const [arriving] = useState(wanted !== null)
   const [chosen, setChosen] = useState<Chosen>(wanted ?? last?.chosen ?? nothingChosen)
   const [query, setQuery] = useState(wanted ? '' : (last?.query ?? ''))
+  const [worlds, setWorlds] = useState(last?.worlds)
+  const [sources, setSources] = useState(last?.sources)
   const [found, setFound] = useState<number[] | null>(null)
   const [known, setKnown] = useState(new Map<number, Item>())
   const [close, setClose] = useState<{ to: string; stars: GalaxyStar[] }>()
   const [picking, setPicking] = useState<ReadonlySet<number> | null>(null)
-  const [undo, setUndo] = useState<{ text: string; back: () => void }>()
+  const [undo, setUndo] = useState<{ text: string; back?: () => void }>()
   const [problem, setProblem] = useState('')
   const on = useRef(true)
   const asked = useRef(new Set<number>())
@@ -105,8 +125,26 @@ export function GalaxyPage({
   }, [fail])
 
   useEffect(() => {
-    if (galaxy?.state === 'ready') last = { galaxy, chosen, query }
-  }, [galaxy, chosen, query])
+    if (galaxy?.state === 'ready') last = { galaxy, worlds, sources, chosen, query }
+  }, [galaxy, worlds, sources, chosen, query])
+
+  /** Reads the map of the sources, and that of the articles again when it was drawn since. */
+  const loadWorlds = useCallback(
+    async (again = false) => {
+      const [w, { sources }] = await Promise.all([api.worlds(lang), api.sources()])
+      const g = again || w.made !== last?.galaxy.made ? await api.galaxy() : undefined
+      if (!on.current) return
+      if (g?.state === 'ready') setGalaxy(g)
+      setSources(sources)
+      setWorlds(w)
+    },
+    [lang],
+  )
+  const bySource = chosen.by === 'source' && galaxy?.state === 'ready'
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (bySource) loadWorlds().catch(fail)
+  }, [bySource, followed, loadWorlds, fail])
 
   const choosing = picking !== null
   useEffect(() => {
@@ -208,6 +246,39 @@ export function GalaxyPage({
     }
   }
 
+  /** Makes one change to some sources; what can be put back as it was is. */
+  async function changeSources(ids: string[], what: SourcesChange, note: string): Promise<boolean> {
+    setProblem('')
+    const were = (sources ?? []).filter((s) => ids.includes(s.id))
+    try {
+      await api.changeSources(ids, what)
+      await loadWorlds('unfollow' in what)
+      onChanged()
+      feel('success')
+      const before = (s: Source): SourcesChange | undefined =>
+        'folder' in what ? { folder: s.folder } : 'weight' in what ? { weight: s.weight ?? 0 } : undefined
+      setUndo({
+        text: note,
+        back: were.every(before)
+          ? async () => {
+              setUndo(undefined)
+              try {
+                for (const s of were) await api.changeSources([s.id], before(s)!)
+                await loadWorlds()
+                onChanged()
+              } catch (e) {
+                fail(e)
+              }
+            }
+          : undefined,
+      })
+      return true
+    } catch (e) {
+      fail(e)
+      return false
+    }
+  }
+
   if (!galaxy || galaxy.state !== 'ready')
     return (
       <main
@@ -244,6 +315,8 @@ export function GalaxyPage({
         words={words}
         lang={lang}
         galaxy={galaxy}
+        worlds={worlds}
+        sources={sources}
         chosen={chosen}
         arriving={arriving}
         onChosen={setChosen}
@@ -272,6 +345,9 @@ export function GalaxyPage({
           onChanged()
         }}
         onProblem={setProblem}
+        onSources={changeSources}
+        onSubject={onSubject}
+        onStart={onStart}
         onMenu={onMenu}
       />
     </>

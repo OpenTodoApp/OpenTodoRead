@@ -284,7 +284,7 @@ func setTranscript(ctx context.Context, tx *sql.Tx, id int64, address string) er
 }
 
 // chosen is the condition that the person chose the item whose id is the column named: opened it, kept it, put it in a collection
-// themselves, put it off until later and not read it yet, has it among today's five or on a front page, or sent it to OpenTodo and not
+// themselves, put it off until later and not read it yet, has it among today's five or on a front page, laid it on a table, or sent it to OpenTodo and not
 // done it yet. A chosen item outlives the KeepItems of its source and the source itself, when it is not followed any
 // more; what a rule or the AI labelled does not count, or a broad rule would keep everything.
 func chosen(id string) string {
@@ -293,12 +293,16 @@ func chosen(id string) string {
 		OR ` + filedByHand(id) + `
 		OR EXISTS (SELECT 1 FROM picks c WHERE c.item_id = ` + id + `)
 		OR EXISTS (SELECT 1 FROM front_picks c WHERE c.item_id = ` + id + `)
+		OR EXISTS (SELECT 1 FROM table_cards c WHERE c.item_id = ` + id + ` AND c.item_id > 0)
 		OR EXISTS (SELECT 1 FROM otd_tasks c WHERE c.item_id = ` + id + ` AND c.closed_at = 0))`
 }
 
 // visible is the condition that the person of the joins sub and st (itemJoins) may see item i: they follow its
-// source, opened it once, or kept it.
-const visible = "(sub.source_id IS NOT NULL OR coalesce(st.opened_at, 0) > 0 OR " + isKept + ")"
+// source, opened it once, kept it, or laid it on a table.
+const visible = "(sub.source_id IS NOT NULL OR coalesce(st.opened_at, 0) > 0 OR " + isKept + " OR " + onTable + ")"
+
+// onTable is the condition that item i is on one of the person's tables.
+const onTable = "EXISTS (SELECT 1 FROM table_cards tc WHERE tc.item_id = i.id AND tc.item_id > 0)"
 
 // expected is the condition that item i has a place among what is still to read: what was only opened, of a source not
 // followed any more, does not.
@@ -336,7 +340,7 @@ type Query struct {
 	Episodes  bool      // episodes nobody started
 	Now       time.Time // for what was put off until a time
 	Label     string    // only items in this collection, or below it
-	Entity    int64     // only items about this entity
+	Entity    int64     // only items that name this entity
 	Search    string    // what to find in the title, author or text, as words.Parse reads it
 	Fetched   time.Time // only items fetched since then
 	// Since leaves out what was published before it.
@@ -563,8 +567,8 @@ func (q Query) where() (string, []any) {
 		args = append(args, itemWithinArgs(q.Label)...)
 	}
 	if q.Entity != 0 {
-		where = append(where, "i.id IN (SELECT item_id FROM item_entities WHERE entity_id = ?)")
-		args = append(args, q.Entity)
+		where = append(where, "i.id IN (SELECT item_id FROM item_names WHERE name_id IN "+writingsOf+")")
+		args = append(args, q.Entity, q.Entity)
 	}
 	if q.apart() {
 		where = append(where, "NOT "+isAudio)

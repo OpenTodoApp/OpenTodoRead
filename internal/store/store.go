@@ -785,6 +785,95 @@ var migrations = []string{
 	   PRIMARY KEY (front_id, item_id)
 	 ) STRICT, WITHOUT ROWID;
 	 CREATE INDEX front_picks_item ON front_picks (item_id);`,
+	// 72: the tables (OpenSpec change tables): where a person lays out articles, highlights and notes, and writes of them. A card
+	// has its own copy of what it says; off_at is when it was taken off the table.
+	`CREATE TABLE tabletops (
+	   id TEXT PRIMARY KEY,
+	   name TEXT NOT NULL,
+	   page TEXT NOT NULL DEFAULT '[]', -- the person's text, as JSON: []Block
+	   page_n INTEGER NOT NULL DEFAULT 0,
+	   made_at INTEGER NOT NULL,
+	   changed_at INTEGER NOT NULL
+	 ) STRICT;
+	 CREATE TABLE table_cards (
+	   table_id TEXT NOT NULL REFERENCES tabletops(id) ON DELETE CASCADE,
+	   id TEXT NOT NULL,
+	   kind TEXT NOT NULL CHECK (kind IN ('article', 'quote', 'note', 'heading')),
+	   x INTEGER NOT NULL,
+	   y INTEGER NOT NULL,
+	   z INTEGER NOT NULL DEFAULT 0,
+	   hue TEXT NOT NULL DEFAULT '',
+	   words TEXT NOT NULL DEFAULT '',
+	   item_id INTEGER NOT NULL DEFAULT 0,
+	   memory_id INTEGER NOT NULL DEFAULT 0,
+	   mark_id INTEGER NOT NULL DEFAULT 0,
+	   title TEXT NOT NULL DEFAULT '',
+	   author TEXT NOT NULL DEFAULT '',
+	   source TEXT NOT NULL DEFAULT '',
+	   url TEXT NOT NULL DEFAULT '',
+	   published INTEGER NOT NULL DEFAULT 0,
+	   off_at INTEGER NOT NULL DEFAULT 0,
+	   PRIMARY KEY (table_id, id)
+	 ) STRICT, WITHOUT ROWID;
+	 CREATE INDEX table_cards_item ON table_cards(item_id) WHERE item_id > 0;
+	 CREATE TABLE table_links (
+	   table_id TEXT NOT NULL,
+	   a TEXT NOT NULL,
+	   b TEXT NOT NULL,
+	   says TEXT NOT NULL DEFAULT '',
+	   PRIMARY KEY (table_id, a, b),
+	   FOREIGN KEY (table_id, a) REFERENCES table_cards(table_id, id) ON DELETE CASCADE,
+	   FOREIGN KEY (table_id, b) REFERENCES table_cards(table_id, id) ON DELETE CASCADE
+	 ) STRICT, WITHOUT ROWID;`,
+	// 73: the atlas (OpenSpec change atlas): names found without a model, in articles and in what is kept, and what the person
+	// says of them. rekeyEntities then gives the names there were the keys of package names.
+	`CREATE TABLE names (
+	   id INTEGER PRIMARY KEY,
+	   kind TEXT NOT NULL CHECK (kind IN ('', 'person', 'org', 'place', 'topic')), -- empty: nothing says what it is
+	   name TEXT NOT NULL, -- as most articles write it
+	   key TEXT NOT NULL, -- what makes two writings the same (names.Key)
+	   sure INTEGER NOT NULL DEFAULT 0, -- who says what it is: 0 a guess, 1 the model, 2 the person
+	   votes INTEGER NOT NULL DEFAULT 0, -- of its writing, over the others (see vote)
+	   same_as INTEGER NOT NULL DEFAULT 0, -- the name the person says it is another writing of; 0 none
+	   hidden INTEGER NOT NULL DEFAULT 0, -- the person says it is not a name
+	   UNIQUE (key, kind)
+	 ) STRICT;
+	 INSERT INTO names (id, kind, name, key, sure) SELECT id, kind, name, key, 1 FROM entities;
+	 CREATE INDEX names_same ON names(same_as) WHERE same_as != 0;
+	 CREATE TABLE item_names (
+	   item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+	   name_id INTEGER NOT NULL REFERENCES names(id) ON DELETE CASCADE,
+	   times INTEGER NOT NULL DEFAULT 0, -- how often the text has it
+	   main INTEGER NOT NULL DEFAULT 0, -- the article is about it, rather than naming it in passing
+	   told INTEGER NOT NULL DEFAULT 0, -- the model says so
+	   PRIMARY KEY (item_id, name_id)
+	 ) STRICT, WITHOUT ROWID;
+	 INSERT INTO item_names (item_id, name_id, main, told) SELECT item_id, entity_id, 1, 1 FROM item_entities;
+	 CREATE INDEX item_names_name ON item_names(name_id, item_id);
+	 DROP TABLE item_entities;
+	 DROP TABLE entities;
+	 CREATE TABLE kept_names (
+	   memory_id INTEGER NOT NULL REFERENCES memory(id) ON DELETE CASCADE,
+	   name_id INTEGER NOT NULL REFERENCES names(id) ON DELETE CASCADE,
+	   times INTEGER NOT NULL,
+	   main INTEGER NOT NULL,
+	   PRIMARY KEY (memory_id, name_id)
+	 ) STRICT, WITHOUT ROWID;
+	 CREATE INDEX kept_names_name ON kept_names(name_id, memory_id);
+	 CREATE TABLE items_named ( -- the articles read for names
+	   item_id INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE
+	 ) STRICT;
+	 CREATE TABLE kept_named (
+	   memory_id INTEGER PRIMARY KEY REFERENCES memory(id) ON DELETE CASCADE
+	 ) STRICT;
+	 CREATE TRIGGER kept_named_again AFTER UPDATE OF title, text ON memory
+	 WHEN (old.title, old.text) IS NOT (new.title, new.text) BEGIN DELETE FROM kept_named WHERE memory_id = new.id; END;
+	 CREATE TRIGGER items_named_again AFTER UPDATE OF title, content ON items
+	 WHEN (old.title, old.content) IS NOT (new.title, new.content) BEGIN DELETE FROM items_named WHERE item_id = new.id; END;
+	 CREATE TRIGGER items_named_page AFTER INSERT ON item_pages WHEN new.content != '' BEGIN DELETE FROM items_named WHERE item_id = new.item_id; END;
+	 CREATE TRIGGER items_named_paged AFTER UPDATE OF content ON item_pages WHEN old.content IS NOT new.content
+	 BEGIN DELETE FROM items_named WHERE item_id = new.item_id; END;
+	 CREATE TRIGGER items_named_unpaged AFTER DELETE ON item_pages WHEN old.content != '' BEGIN DELETE FROM items_named WHERE item_id = old.item_id; END;`,
 }
 
 const databaseFile = "read.db"
@@ -863,6 +952,11 @@ func (s *Store) prepare(ctx context.Context) error {
 			}
 			if version+i+1 == savedVersion {
 				if err := keepSaved(ctx, tx); err != nil {
+					return err
+				}
+			}
+			if version+i+1 == atlasVersion {
+				if err := rekeyNames(ctx, tx); err != nil {
 					return err
 				}
 			}

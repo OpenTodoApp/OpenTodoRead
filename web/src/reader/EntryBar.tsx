@@ -40,7 +40,7 @@ export function actsOn(item: Item, words: Words, decide: Decide): Act[] {
       id: 'later',
       icon: 'clock',
       label: words.readLater,
-      on: putOff(item),
+      on: putOff(item) && !read,
       run: () => decide.onLater(item, 'someday'),
     },
     {

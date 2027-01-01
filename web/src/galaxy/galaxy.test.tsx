@@ -1,9 +1,11 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Galaxy } from '../api'
 import { en } from '../i18n/words'
+import { LayOn } from '../tables/laying'
 import { forgetGalaxy, GalaxyPage } from './GalaxyPage'
-import { sampleGalaxy } from './sample'
+import { sampleFollowed, sampleGalaxy, sampleWorlds } from './sample'
 import {
   around,
   between,
@@ -24,6 +26,7 @@ import {
   zoomed,
   type Label,
 } from './sky'
+import { edgesOf, twins, universeOf, worldGroups } from './worlds'
 
 const size = { w: 800, h: 600 }
 
@@ -130,7 +133,7 @@ describe('the map', () => {
     expect(inside(line, { x: 5, y: 8 })).toBe(false)
   })
 
-  it('groups and colours the stars by collection and by source', () => {
+  it('groups and colours the stars by collection', () => {
     const groups = groupsOf(g, 'collection')
     expect(groups.map((o) => o.name)).toContain('Tecnologia')
     const tech = groups.find((o) => o.id === 'Tecnologia')!
@@ -140,11 +143,6 @@ describe('the map', () => {
     const filed = g.stars.filter((s) => s.collections)
     expect(hues.size).toBe(filed.length)
     expect(hues.get(filed.find((s) => isOf(s, 'collection', 'Tecnologia'))!.id)).toBe(tech.hue)
-    expect(
-      groupsOf(g, 'source')
-        .map((o) => o.name)
-        .sort(),
-    ).toEqual(['Aeon', 'Il Post', 'Quanta'])
   })
 
   it('writes a title on two lines, and cuts the rest', () => {
@@ -156,6 +154,45 @@ describe('the map', () => {
 
   it('says which themes grow', () => {
     expect([...growing(g.themes)]).toEqual([3])
+  })
+})
+
+describe('the sources as worlds', () => {
+  const { galaxy, worlds } = sampleWorlds()
+  const sky = universeOf(galaxy, worlds)
+
+  it('puts each star in its source, and none outside it', () => {
+    expect(sky.stars).toHaveLength(galaxy.stars.length)
+    const by = new Map(worlds.sources.map((s) => [s.id, s]))
+    for (const s of sky.stars) {
+      const at = by.get(s.sourceId!)!
+      expect(Math.hypot(s.x - at.x, s.y - at.y)).toBeLessThanOrEqual(at.size)
+    }
+  })
+
+  it('leaves out what is of no source', () => {
+    const lost = { ...galaxy, stars: galaxy.stars.map((s, i) => (i ? s : { ...s, sourceId: undefined })) }
+    expect(universeOf(lost, worlds).stars).toHaveLength(galaxy.stars.length - 1)
+  })
+
+  it('lists the sources, the largest first, in the colour of what they write about most', () => {
+    const groups = worldGroups(sky, worlds, new Map([[2, 'teal']]))
+    expect(groups.map((g) => g.articles)).toEqual(groups.map((g) => g.articles).sort((a, b) => b - a))
+    expect(groups.find((g) => g.name === 'Query Weekly')!.hue).toBe('teal')
+    expect(groups.at(-1)).toMatchObject({ name: 'Diario di bordo', articles: 0, unread: 0, hue: 'slate' })
+  })
+
+  it('names a pair with the same news once, from the one with less of its own', () => {
+    const pairs = twins(worlds)
+    expect(pairs).toHaveLength(1)
+    expect(pairs[0]).toMatchObject({ of: { name: 'Orbita' }, in: { name: 'Cielo Alto' } })
+  })
+
+  it('looks at all of some worlds', () => {
+    expect(edgesOf([{ x: 1, y: 2, size: 0.5 }])).toEqual([
+      { x: 0.5, y: 1.5 },
+      { x: 1.5, y: 2.5 },
+    ])
   })
 })
 
@@ -176,7 +213,12 @@ describe('the page', () => {
     vi.unstubAllGlobals()
   })
 
-  function open(answer: () => Partial<Galaxy>, opened: number[] = []) {
+  function open(
+    answer: () => Partial<Galaxy>,
+    opened: number[] = [],
+    more: Partial<Parameters<typeof GalaxyPage>[0]> = {},
+    wrap: (page: ReactNode) => ReactNode = (page) => page,
+  ) {
     const calls: string[] = []
     vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
       calls.push(`${init.method ?? 'GET'} ${url}${init.body ? ` ${String(init.body)}` : ''}`)
@@ -185,30 +227,37 @@ describe('the page', () => {
         ? { stars: [3, 1, 999] }
         : url.endsWith('/galaxy')
           ? answer()
-          : url.includes('/articles')
-            ? { items: [] }
-            : url.includes('/close')
-              ? {
-                  articles: sampleGalaxy()
-                    .stars.filter((s) => s.theme === 6 && !s.collections)
-                    .slice(0, 2),
-                }
-              : { changed: 1, undo: 'last' }
+          : url.includes('/galaxy/sources')
+            ? sampleWorlds().worlds
+            : url.includes('/v1/sources')
+              ? { sources: sampleFollowed(sampleWorlds().worlds) }
+              : url.includes('/articles')
+                ? { items: [] }
+                : url.includes('/close')
+                  ? {
+                      articles: sampleGalaxy()
+                        .stars.filter((s) => s.theme === 6 && !s.collections)
+                        .slice(0, 2),
+                    }
+                  : { changed: 1, undo: 'last' }
       return new Response(JSON.stringify(body), { status: 200 })
     })
     render(
-      <GalaxyPage
-        words={en}
-        lang="en"
-        onOpenItem={(id) => opened.push(id)}
-        onOpenKept={(id) => opened.push(-id)}
-        collections={['Spazio']}
-        onList={() => {}}
-        onPicking={() => {}}
-        onChanged={() => {}}
-        onMenu={() => {}}
-        onOut={() => {}}
-      />,
+      wrap(
+        <GalaxyPage
+          words={en}
+          lang="en"
+          onOpenItem={(id) => opened.push(id)}
+          onOpenKept={(id) => opened.push(-id)}
+          collections={['Spazio']}
+          onList={() => {}}
+          onPicking={() => {}}
+          onChanged={() => {}}
+          onMenu={() => {}}
+          onOut={() => {}}
+          {...more}
+        />,
+      ),
     )
     return calls
   }
@@ -259,6 +308,41 @@ describe('the page', () => {
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Close to it' })).toBeNull())
   })
 
+  it('says what stands out among the sources, and where to begin', async () => {
+    const begun: string[] = []
+    open(() => sampleWorlds().galaxy, [], { onStart: (id) => begun.push(id), onSubject: (q) => begun.push(q) })
+    fireEvent.click(await screen.findByRole('radio', { name: 'Sources' }))
+    expect(await screen.findByRole('button', { name: /^Orbita · Cielo Alto/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Case\s*Only Case sul lago · 14 kept/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Search the web for sources on Case' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Storia' }))
+    expect(begun).toEqual(['Case', 'history'])
+  })
+
+  it('moves a source to a folder, and back', async () => {
+    const calls = open(() => sampleWorlds().galaxy)
+    fireEvent.click(await screen.findByRole('radio', { name: 'Sources' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Maree/ }))
+    expect(screen.getByRole('heading', { name: 'Maree' })).toBeTruthy()
+    fireEvent.change(screen.getByRole('combobox', { name: 'Move to' }), { target: { value: 'Spazio' } })
+    await sent(calls, /sources\/bulk .*"ids":\["s6"\],"folder":"Spazio"/)
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    await sent(calls, /sources\/bulk .*"ids":\["s6"\],"folder":"Natura"/)
+  })
+
+  it('unfollows the pair chosen, after asking once more', async () => {
+    const calls = open(() => sampleWorlds().galaxy)
+    fireEvent.click(await screen.findByRole('radio', { name: 'Sources' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Orbita · Cielo Alto/ }))
+    const bar = within(screen.getByRole('toolbar', { name: '2 selected' }))
+    fireEvent.click(bar.getByRole('button', { name: en.unfollowN(2) }))
+    expect(calls.some((c) => c.includes('unfollow'))).toBe(false)
+    fireEvent.click(bar.getByRole('button', { name: en.unfollowNSure(2) }))
+    await sent(calls, /sources\/bulk .*"unfollow":true/)
+    await waitFor(() => expect(screen.queryByRole('toolbar', { name: '2 selected' })).toBeNull())
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+  })
+
   it('selects a whole theme, and decides for all of it', async () => {
     const calls = open(sampleGalaxy)
     fireEvent.click(await screen.findByRole('button', { name: /^Musica/ }))
@@ -269,6 +353,15 @@ describe('the page', () => {
     fireEvent.click(screen.getByRole('button', { name: en.skip }))
     await sent(calls, /items\/bulk .*"do":"skip"/)
     await waitFor(() => expect(screen.queryByRole('toolbar', { name: en.many.bar })).toBeNull())
+  })
+
+  it('lays the stars chosen on a table', async () => {
+    const laid = vi.fn()
+    open(sampleGalaxy, [], {}, (page) => <LayOn value={laid}>{page}</LayOn>)
+    fireEvent.click(await screen.findByRole('button', { name: /^Musica/ }))
+    fireEvent.click(screen.getByRole('button', { name: en.many.all }))
+    fireEvent.click(screen.getByRole('button', { name: en.tables.lay }))
+    expect(laid.mock.calls[0][0].what.items).toHaveLength(45)
   })
 
   it('lists what a search found, best first', async () => {

@@ -33,7 +33,7 @@ Sopra un articolo tradotto scegli la sua lingua, qualunque sia quella dell’app
 
 ## Solo se lo accendi
 
-Due analisi leggono ogni nuovo articolo, e per ognuno consumano token: una trova le persone, i luoghi e i temi di cui **Se ne parla**, l’altra mette gli articoli nelle tue [raccolte](collections.md). Sono spente finché non le accendi, sotto **Quando arrivano gli articoli**; ogni interruttore vale subito.
+Due analisi leggono ogni nuovo articolo, e per ognuno consumano token: una aggiunge i temi ai nomi dell’[atlante](atlas.md) e dice che cos’è ognuno, l’altra mette gli articoli nelle tue [raccolte](collections.md). Sono spente finché non le accendi, sotto **Quando arrivano gli articoli**; ogni interruttore vale subito.
 
 ## Che cosa non può fare
 

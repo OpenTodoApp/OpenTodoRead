@@ -109,7 +109,7 @@ type itemView struct {
 	// Said is the person's thumb on it, when they gave one: true for more like this, false for less.
 	Said *bool `json:"said,omitempty"`
 	// Entities are who and what the article is about; only an article read on its own has them.
-	Entities []store.Entity `json:"entities,omitempty"`
+	Entities []itemName `json:"entities,omitempty"`
 	// Chapters is the contents a book gives of itself, when it does: At is the id of an element of content. Only a book
 	// read on its own has them.
 	Chapters []content.Chapter `json:"chapters,omitempty"`
@@ -416,7 +416,7 @@ func (s *Server) answerItem(w http.ResponseWriter, r *http.Request, it *store.It
 	} else if s.Demo && s.lacksPage(it) {
 		view.Page = "demo"
 	}
-	if view.Entities, err = s.Store.ItemEntities(r.Context(), it.ID); err != nil {
+	if view.Entities, err = s.namesOf(r.Context(), it); err != nil {
 		return err
 	}
 	if view.File == document.EPUB {

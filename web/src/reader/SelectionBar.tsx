@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { Item } from '../api'
 import type { Words } from '../i18n/words'
+import { useLayOn } from '../tables/laying'
 import { Button, Icon, Problem, type IconName } from '../ui'
 import { CollectMenu, LaterMenu, MenuItem } from './DecideMenus'
 import { Dialog } from './Dialog'
@@ -152,6 +153,7 @@ export function SelectionBar({
 }) {
   const [menu, setMenu] = useState<'all' | 'later' | 'keep' | 'collect'>()
   const w = words.many
+  const layOn = useLayOn()
   const chosen = items.filter((i) => ids.has(i.id))
   const n = ids.size
   // Of those not on the screen nothing is known: they are taken as still to read, and in no collection.
@@ -175,6 +177,19 @@ export function SelectionBar({
     },
     { icon: 'chevrons-right', label: words.skip, short: words.skip, run: () => void onDo({ do: 'skip' }) },
     { icon: 'layers', label: words.toCollection, short: w.collection, menu: true, run: () => setMenu('collect') },
+    ...(layOn
+      ? [
+          {
+            icon: 'lamp-desk' as const,
+            label: words.tables.lay,
+            short: words.tables.one,
+            menu: true,
+            // As many as a table takes at once.
+            off: n > 200,
+            run: () => layOn({ what: { items: [...ids] } }),
+          },
+        ]
+      : []),
   ]
   const titles = { all: w.allOf, later: words.readLater, keep: w.keepAsk(n), collect: words.toCollection }
   const close = () => setMenu(undefined)

@@ -33,7 +33,7 @@ Above a translated article you choose its language, whatever language the app is
 
 ## Only if you turn it on
 
-Two analyses read every new article, and cost tokens for each: one finds the people, places and topics **Talked about**, the other puts articles in your [collections](collections.md). They are off until you turn them on, under **When articles arrive**; each switch works at once.
+Two analyses read every new article, and cost tokens for each: one adds topics to the names of the [atlas](atlas.md) and says what each is, the other puts articles in your [collections](collections.md). They are off until you turn them on, under **When articles arrive**; each switch works at once.
 
 ## What it cannot do
 
