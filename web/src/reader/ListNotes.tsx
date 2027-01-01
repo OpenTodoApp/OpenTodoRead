@@ -117,6 +117,7 @@ export function EmptyList({
   place,
   noSources,
   source,
+  arriving = false,
   onAdd,
   onImport,
   onAll,
@@ -127,6 +128,8 @@ export function EmptyList({
   noSources: boolean
   /** The source whose list it is. */
   source?: Source
+  /** Sources were just followed, and their articles are on their way. */
+  arriving?: boolean
   onAdd: () => void
   /** Where an OPML file is brought in. */
   onImport: () => void
@@ -135,18 +138,20 @@ export function EmptyList({
   /** Lets the watcher look on the web too. */
   onWeb?: () => void
 }) {
-  const [title, body] = noSources
-    ? [words.noSources, words.noSourcesBody]
-    : source?.watch && !source.articles30
-      ? [words.watching.nothing, words.watching.saysNow(source.says ?? '')]
-      : place.watcher
-        ? place.watcher.entityId || readFilters(words, place.watcher.words).words
-          ? [words.watcherNothing, words.watcherNothingBody]
-          : [words.viewNothing, words.viewNothingBody]
-        : place.show === 'unread'
-          ? [words.nothingUnread, words.nothingUnreadBody]
-          : [words.viewNothing, words.viewNothingBody]
-  const icon = noSources ? 'rss' : source?.watch ? 'bell' : place.watcher ? 'eye' : 'check'
+  const [title, body] = arriving
+    ? [words.several.arriving, '']
+    : noSources
+      ? [words.noSources, words.noSourcesBody]
+      : source?.watch && !source.articles30
+        ? [words.watching.nothing, words.watching.saysNow(source.says ?? '')]
+        : place.watcher
+          ? place.watcher.entityId || readFilters(words, place.watcher.words).words
+            ? [words.watcherNothing, words.watcherNothingBody]
+            : [words.viewNothing, words.viewNothingBody]
+          : place.show === 'unread'
+            ? [words.nothingUnread, words.nothingUnreadBody]
+            : [words.viewNothing, words.viewNothingBody]
+  const icon = arriving ? 'clock' : noSources ? 'rss' : source?.watch ? 'bell' : place.watcher ? 'eye' : 'check'
   // On a phone the empty list is centred under an icon in a circle, as OpenTodo's empty views (phone-look).
   return (
     <div className="flex flex-col items-start gap-2 px-6 py-10 max-lg:items-center max-lg:py-16 max-lg:text-center">
@@ -157,7 +162,7 @@ export function EmptyList({
         <Icon name={icon} size="lg" />
       </span>
       <h2 className="part-title">{title}</h2>
-      <p className="max-w-[40ch] text-body text-muted">{body}</p>
+      {body && <p className="max-w-[40ch] text-body text-muted">{body}</p>}
       {noSources && (
         <div className="mt-2 flex flex-wrap gap-2 max-lg:justify-center">
           <Button variant="primary" onClick={onAdd}>

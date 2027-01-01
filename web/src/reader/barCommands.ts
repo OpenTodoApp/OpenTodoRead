@@ -1,4 +1,4 @@
-import type { LabelCount, Source, Watcher } from '../api'
+import type { Front, LabelCount, Source, Watcher } from '../api'
 import type { Words } from '../i18n/words'
 import type { Command } from '../keys/commands'
 import { about, groups } from '../settings/sections'
@@ -14,6 +14,7 @@ export function barCommands({
   folders,
   labels,
   watchers,
+  fronts = [],
   byDate = false,
   onHome,
   onTab,
@@ -23,6 +24,9 @@ export function barCommands({
   onAdd,
   onSave,
   onNewWatcher,
+  onFront = () => {},
+  onNewFront,
+  onNewCollection,
   onKeys,
 }: {
   words: Words
@@ -31,6 +35,8 @@ export function barCommands({
   folders: string[]
   labels: Pick<LabelCount, 'label'>[]
   watchers: Watcher[]
+  /** The pages like Today that the person made. */
+  fronts?: Front[]
   /** Whether the first place is every unread article and not the five of today. */
   byDate?: boolean
   onHome: (to: Home) => void
@@ -42,6 +48,9 @@ export function barCommands({
   onAdd: (what: 'site' | 'mail') => void
   onSave: () => void
   onNewWatcher: () => void
+  onFront?: (id: string) => void
+  onNewFront?: () => void
+  onNewCollection: () => void
   onKeys: () => void
 }): Command[] {
   const kinds = words.commandBar
@@ -58,6 +67,14 @@ export function barCommands({
       shortcut: 'goToday',
       run: () => onHome('today'),
     },
+    ...fronts.map((f): Command => ({
+      ...go,
+      id: `front:${f.id}`,
+      label: f.name,
+      kind: kinds.front,
+      icon: 'newspaper',
+      run: () => onFront(f.id),
+    })),
     {
       ...go,
       id: 'podcasts',
@@ -102,6 +119,14 @@ export function barCommands({
     },
     { ...go, id: 'all', label: words.everything, icon: 'inbox', run: () => onPlace({ show: 'all' }) },
     { ...go, id: 'sources', label: words.sources, icon: 'rss', run: () => onPage('/sources') },
+    {
+      ...go,
+      id: 'collections',
+      label: words.labels,
+      icon: 'tag',
+      shortcut: 'goCollections',
+      run: () => onPage('/collections'),
+    },
     { ...go, id: 'stats', label: words.stats.title, icon: 'chart-column', run: () => onPage('/statistics') },
     { ...go, id: 'settings', label: words.settings, icon: 'settings', shortcut: 'goSettings', run: () => onSettings() },
     ...sections.map((s): Command => ({
@@ -148,7 +173,12 @@ export function barCommands({
     { ...act, id: 'add', label: words.addSource, icon: 'plus', run: () => onAdd('site') },
     { ...act, id: 'mail', label: kinds.mail, icon: 'mail', run: () => onAdd('mail') },
     ...(demo ? [] : [{ ...act, id: 'save', label: words.savePage, icon: 'clock', run: onSave } as Command]),
+    { ...act, id: 'collection', label: words.newLabel, icon: 'tag', run: onNewCollection },
+    { ...act, id: 'tidy', label: words.loose.title, icon: 'inbox', run: () => onPage('/tidy') },
     { ...act, id: 'watch', label: words.newWatcher, icon: 'eye', run: onNewWatcher },
+    ...(onNewFront
+      ? [{ ...act, id: 'front', label: words.fronts.add, icon: 'newspaper', run: onNewFront } as Command]
+      : []),
     { ...act, id: 'keys', label: words.allKeys, icon: 'list', shortcut: 'help', run: onKeys },
   ]
 }

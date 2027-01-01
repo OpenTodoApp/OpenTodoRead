@@ -86,7 +86,7 @@ func (s *Store) Opened(ctx context.Context, itemID int64, now time.Time) error {
 		var source string
 		var before, minutes int64
 		var chosen bool
-		if err := tx.QueryRowContext(ctx, `SELECT i.source_id, max(1, length(`+itemContent+`) / 7 / 230), coalesce(st.opened_at, 0),
+		if err := tx.QueryRowContext(ctx, `SELECT i.source_id, max(1, `+readingMinutes(itemContent)+`), coalesce(st.opened_at, 0),
 			EXISTS (SELECT 1 FROM picks WHERE item_id = i.id)
 			FROM items i LEFT JOIN item_states st ON st.item_id = i.id `+itemPage+` WHERE i.id = ?`, itemID).Scan(&source, &minutes, &before, &chosen); err != nil {
 			return err

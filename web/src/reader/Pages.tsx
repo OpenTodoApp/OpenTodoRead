@@ -38,11 +38,14 @@ export function Pages({
   words,
   children,
   onTurn,
+  onPast,
 }: {
   words: Words
   children: ReactNode
   /** How much has gone by, 0 to 100, and whether the person reads on rather than looking for a tool. */
   onTurn?: (at: Turned) => void
+  /** The key for the next page was pressed on the last. */
+  onPast?: () => void
 }) {
   const look = useTextLook()
   const [{ at, all }, setShown] = useState({ at: 0, all: 1 })
@@ -195,7 +198,10 @@ export function Pages({
     const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     v.scrollTo?.({ left: to * v.clientWidth, behavior: calm ? 'instant' : 'smooth' })
   }
-  useKeys('article', { pageNext: () => turn(1), pageBack: () => turn(-1) })
+  useKeys('article', {
+    pageNext: (e) => (onPast && !e.repeat && now.current.at === now.current.all - 1 ? onPast() : turn(1)),
+    pageBack: () => turn(-1),
+  })
   // The keys that scroll a text turn its pages, unless the person gave them something else to do.
   const shortcuts = useShortcuts()
   useEffect(() => {

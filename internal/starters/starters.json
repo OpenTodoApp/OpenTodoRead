@@ -1,0 +1,580 @@
+[
+ {
+  "id": "technology",
+  "name": {
+   "en": "Technology",
+   "it": "Tecnologia",
+   "uk": "Технології",
+   "ru": "Технологии"
+  },
+  "sources": [
+   {
+    "title": "Simon Willison's Weblog",
+    "url": "https://simonwillison.net/atom/everything/",
+    "siteUrl": "https://simonwillison.net/",
+    "lang": "en"
+   },
+   {
+    "title": "Martin Fowler",
+    "url": "https://martinfowler.com/feed.atom",
+    "siteUrl": "https://martinfowler.com/",
+    "lang": "en"
+   },
+   {
+    "title": "LWN.net",
+    "url": "https://lwn.net/headlines/rss",
+    "siteUrl": "https://lwn.net/",
+    "lang": "en"
+   },
+   {
+    "title": "Ars Technica",
+    "url": "https://feeds.arstechnica.com/arstechnica/index",
+    "siteUrl": "https://arstechnica.com/",
+    "lang": "en"
+   },
+   {
+    "title": "404 Media",
+    "url": "https://www.404media.co/rss/",
+    "siteUrl": "https://www.404media.co/",
+    "lang": "en"
+   },
+   {
+    "title": "MIT Technology Review",
+    "url": "https://www.technologyreview.com/feed/",
+    "siteUrl": "https://www.technologyreview.com/",
+    "lang": "en"
+   },
+   {
+    "title": "Rest of World",
+    "url": "https://restofworld.org/feed/latest",
+    "siteUrl": "https://restofworld.org/",
+    "lang": "en"
+   },
+   {
+    "title": "Il Post · Tecnologia",
+    "url": "https://www.ilpost.it/tecnologia/feed/",
+    "siteUrl": "https://www.ilpost.it/tecnologia/",
+    "lang": "it"
+   },
+   {
+    "title": "Guerre di Rete",
+    "url": "https://www.guerredirete.it/feed/atom",
+    "siteUrl": "https://www.guerredirete.it/",
+    "lang": "it"
+   },
+   {
+    "title": "Attivissimo.me",
+    "url": "https://attivissimo.me/feed/",
+    "siteUrl": "https://attivissimo.me/",
+    "lang": "it"
+   },
+   {
+    "title": "Zeus News",
+    "url": "https://feeds.feedburner.com/ZeusNews",
+    "siteUrl": "https://www.zeusnews.it/",
+    "lang": "it"
+   }
+  ]
+ },
+ {
+  "id": "science",
+  "name": {
+   "en": "Science",
+   "it": "Scienza",
+   "uk": "Наука",
+   "ru": "Наука"
+  },
+  "sources": [
+   {
+    "title": "Quanta Magazine",
+    "url": "https://www.quantamagazine.org/feed/",
+    "siteUrl": "https://www.quantamagazine.org/",
+    "lang": "en"
+   },
+   {
+    "title": "Knowable Magazine",
+    "url": "https://knowablemagazine.org/rss",
+    "siteUrl": "https://knowablemagazine.org/",
+    "lang": "en"
+   },
+   {
+    "title": "Science News",
+    "url": "https://www.sciencenews.org/feed",
+    "siteUrl": "https://www.sciencenews.org/",
+    "lang": "en"
+   },
+   {
+    "title": "Nautilus",
+    "url": "https://nautil.us/feed",
+    "siteUrl": "https://nautil.us/",
+    "lang": "en"
+   },
+   {
+    "title": "In the Pipeline",
+    "url": "https://www.science.org/blogs/pipeline/feed/",
+    "siteUrl": "https://www.science.org/blogs/pipeline",
+    "lang": "en"
+   },
+   {
+    "title": "Scienza in rete",
+    "url": "https://www.scienzainrete.it/index.xml",
+    "siteUrl": "https://www.scienzainrete.it/",
+    "lang": "it"
+   },
+   {
+    "title": "Galileo",
+    "url": "https://www.galileonet.it/feed/",
+    "siteUrl": "https://www.galileonet.it/",
+    "lang": "it"
+   },
+   {
+    "title": "MaddMaths!",
+    "url": "https://maddmaths.simai.eu/feed/",
+    "siteUrl": "https://maddmaths.simai.eu/",
+    "lang": "it"
+   },
+   {
+    "title": "Query Online",
+    "url": "https://www.queryonline.it/feed/",
+    "siteUrl": "https://www.queryonline.it/",
+    "lang": "it"
+   }
+  ]
+ },
+ {
+  "id": "space",
+  "name": {
+   "en": "Space",
+   "it": "Spazio",
+   "uk": "Космос",
+   "ru": "Космос"
+  },
+  "sources": [
+   {
+    "title": "ESA Space News",
+    "url": "https://www.esa.int/rss/latest-news-homepage.rss",
+    "siteUrl": "https://www.esa.int/",
+    "lang": "en"
+   },
+   {
+    "title": "NASA",
+    "url": "https://www.nasa.gov/feed/",
+    "siteUrl": "https://www.nasa.gov/",
+    "lang": "en"
+   },
+   {
+    "title": "The Planetary Society",
+    "url": "https://www.planetary.org/rss/articles",
+    "siteUrl": "https://www.planetary.org/",
+    "lang": "en"
+   },
+   {
+    "title": "Universe Today",
+    "url": "https://www.universetoday.com/rss.xml",
+    "siteUrl": "https://www.universetoday.com/",
+    "lang": "en"
+   },
+   {
+    "title": "Centauri Dreams",
+    "url": "https://www.centauri-dreams.org/feed/",
+    "siteUrl": "https://www.centauri-dreams.org/",
+    "lang": "en"
+   },
+   {
+    "title": "MEDIA INAF",
+    "url": "https://www.media.inaf.it/feed/",
+    "siteUrl": "https://www.media.inaf.it/",
+    "lang": "it"
+   },
+   {
+    "title": "AstroSpace",
+    "url": "https://www.astrospace.it/feed/",
+    "siteUrl": "https://www.astrospace.it/",
+    "lang": "it"
+   },
+   {
+    "title": "AstronautiNEWS",
+    "url": "https://www.astronautinews.it/feed/",
+    "siteUrl": "https://www.astronautinews.it/",
+    "lang": "it"
+   }
+  ]
+ },
+ {
+  "id": "world",
+  "name": {
+   "en": "World",
+   "it": "Mondo",
+   "uk": "Світ",
+   "ru": "Мир"
+  },
+  "sources": [
+   {
+    "title": "The Conversation",
+    "url": "https://theconversation.com/global/home-page.atom",
+    "siteUrl": "https://theconversation.com/global",
+    "lang": "en"
+   },
+   {
+    "title": "ProPublica",
+    "url": "https://www.propublica.org/feeds/propublica/main",
+    "siteUrl": "https://www.propublica.org/",
+    "lang": "en"
+   },
+   {
+    "title": "Global Voices",
+    "url": "https://globalvoices.org/feed/",
+    "siteUrl": "https://globalvoices.org/",
+    "lang": "en"
+   },
+   {
+    "title": "BBC News · World",
+    "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+    "siteUrl": "https://www.bbc.co.uk/news/world",
+    "lang": "en"
+   },
+   {
+    "title": "The Guardian · World",
+    "url": "https://www.theguardian.com/world/rss",
+    "siteUrl": "https://www.theguardian.com/world",
+    "lang": "en"
+   },
+   {
+    "title": "Internazionale",
+    "url": "https://www.internazionale.it/sitemaps/rss.xml",
+    "siteUrl": "https://www.internazionale.it/",
+    "lang": "it"
+   },
+   {
+    "title": "Valigia Blu",
+    "url": "https://www.valigiablu.it/feed/",
+    "siteUrl": "https://www.valigiablu.it/",
+    "lang": "it"
+   },
+   {
+    "title": "Pagella Politica",
+    "url": "https://pagellapolitica.it/articoli.xml",
+    "siteUrl": "https://pagellapolitica.it/",
+    "lang": "it"
+   },
+   {
+    "title": "lavoce.info",
+    "url": "https://lavoce.info/feed/",
+    "siteUrl": "https://lavoce.info/",
+    "lang": "it"
+   }
+  ]
+ },
+ {
+  "id": "design",
+  "name": {
+   "en": "Art and design",
+   "it": "Arte e design",
+   "uk": "Мистецтво і дизайн",
+   "ru": "Искусство и дизайн"
+  },
+  "sources": [
+   {
+    "title": "Colossal",
+    "url": "https://www.thisiscolossal.com/feed/",
+    "siteUrl": "https://www.thisiscolossal.com/",
+    "lang": "en"
+   },
+   {
+    "title": "It's Nice That",
+    "url": "https://feeds2.feedburner.com/itsnicethat/SlXC",
+    "siteUrl": "https://www.itsnicethat.com/",
+    "lang": "en"
+   },
+   {
+    "title": "Dezeen",
+    "url": "https://www.dezeen.com/feed/",
+    "siteUrl": "https://www.dezeen.com/",
+    "lang": "en"
+   },
+   {
+    "title": "Booooooom",
+    "url": "https://www.booooooom.com/feed/",
+    "siteUrl": "https://www.booooooom.com/",
+    "lang": "en"
+   },
+   {
+    "title": "Smashing Magazine",
+    "url": "https://www.smashingmagazine.com/feed/",
+    "siteUrl": "https://www.smashingmagazine.com/",
+    "lang": "en"
+   },
+   {
+    "title": "Abitare",
+    "url": "https://www.abitare.it/it/feed/",
+    "siteUrl": "https://www.abitare.it/",
+    "lang": "it"
+   },
+   {
+    "title": "Artribune",
+    "url": "https://www.artribune.com/feed/",
+    "siteUrl": "https://www.artribune.com/",
+    "lang": "it"
+   }
+  ]
+ },
+ {
+  "id": "books",
+  "name": {
+   "en": "Books and ideas",
+   "it": "Libri e idee",
+   "uk": "Книги та ідеї",
+   "ru": "Книги и идеи"
+  },
+  "sources": [
+   {
+    "title": "Aeon",
+    "url": "https://aeon.co/feed.rss",
+    "siteUrl": "https://aeon.co/",
+    "lang": "en"
+   },
+   {
+    "title": "The Marginalian",
+    "url": "https://feeds.feedburner.com/brainpickings/rss",
+    "siteUrl": "https://www.themarginalian.org/",
+    "lang": "en"
+   },
+   {
+    "title": "Literary Hub",
+    "url": "https://lithub.com/feed/",
+    "siteUrl": "https://lithub.com/",
+    "lang": "en"
+   },
+   {
+    "title": "The Paris Review",
+    "url": "https://feeds.feedburner.com/TheParisReviewBlog",
+    "siteUrl": "https://www.theparisreview.org/blog/",
+    "lang": "en"
+   },
+   {
+    "title": "The Public Domain Review",
+    "url": "https://publicdomainreview.org/rss.xml",
+    "siteUrl": "https://publicdomainreview.org/",
+    "lang": "en"
+   },
+   {
+    "title": "JSTOR Daily",
+    "url": "https://daily.jstor.org/feed/",
+    "siteUrl": "https://daily.jstor.org/",
+    "lang": "en"
+   },
+   {
+    "title": "Il Tascabile",
+    "url": "https://www.iltascabile.com/feed/",
+    "siteUrl": "https://www.iltascabile.com/",
+    "lang": "it"
+   },
+   {
+    "title": "Doppiozero",
+    "url": "https://www.doppiozero.com/articoli-doppiozero/rss.xml",
+    "siteUrl": "https://www.doppiozero.com/",
+    "lang": "it"
+   },
+   {
+    "title": "Minima et Moralia",
+    "url": "https://minimaetmoralia.it/feed/",
+    "siteUrl": "https://minimaetmoralia.it/",
+    "lang": "it"
+   },
+   {
+    "title": "ilLibraio.it",
+    "url": "https://www.illibraio.it/feed/",
+    "siteUrl": "https://www.illibraio.it/",
+    "lang": "it"
+   }
+  ]
+ },
+ {
+  "id": "nature",
+  "name": {
+   "en": "Nature and climate",
+   "it": "Natura e clima",
+   "uk": "Природа і клімат",
+   "ru": "Природа и климат"
+  },
+  "sources": [
+   {
+    "title": "Yale E360",
+    "url": "https://e360.yale.edu/feed.xml",
+    "siteUrl": "https://e360.yale.edu/",
+    "lang": "en"
+   },
+   {
+    "title": "Mongabay",
+    "url": "https://news.mongabay.com/feed/",
+    "siteUrl": "https://news.mongabay.com/",
+    "lang": "en"
+   },
+   {
+    "title": "Grist",
+    "url": "https://grist.org/feed/",
+    "siteUrl": "https://grist.org/",
+    "lang": "en"
+   },
+   {
+    "title": "Carbon Brief",
+    "url": "https://www.carbonbrief.org/feed",
+    "siteUrl": "https://www.carbonbrief.org/",
+    "lang": "en"
+   },
+   {
+    "title": "Rinnovabili",
+    "url": "https://www.rinnovabili.it/feed/",
+    "siteUrl": "https://www.rinnovabili.it/",
+    "lang": "it"
+   },
+   {
+    "title": "Greenreport",
+    "url": "https://www.greenreport.it/?format=feed&type=rss",
+    "siteUrl": "https://www.greenreport.it/",
+    "lang": "it"
+   }
+  ]
+ },
+ {
+  "id": "history",
+  "name": {
+   "en": "History",
+   "it": "Storia",
+   "uk": "Історія",
+   "ru": "История"
+  },
+  "sources": [
+   {
+    "title": "Medievalists.net",
+    "url": "https://www.medievalists.net/feed/",
+    "siteUrl": "https://www.medievalists.net/",
+    "lang": "en"
+   },
+   {
+    "title": "A Collection of Unmitigated Pedantry",
+    "url": "https://acoup.blog/feed/",
+    "siteUrl": "https://acoup.blog/",
+    "lang": "en"
+   },
+   {
+    "title": "Atlas Obscura",
+    "url": "https://www.atlasobscura.com/feeds/latest",
+    "siteUrl": "https://www.atlasobscura.com/",
+    "lang": "en"
+   },
+   {
+    "title": "Novecento.org",
+    "url": "https://www.novecento.org/feed/",
+    "siteUrl": "https://www.novecento.org/",
+    "lang": "it"
+   }
+  ]
+ },
+ {
+  "id": "cooking",
+  "name": {
+   "en": "Cooking",
+   "it": "Cucina",
+   "uk": "Кухня",
+   "ru": "Кухня"
+  },
+  "sources": [
+   {
+    "title": "Budget Bytes",
+    "url": "https://www.budgetbytes.com/feed/",
+    "siteUrl": "https://www.budgetbytes.com/",
+    "lang": "en"
+   },
+   {
+    "title": "David Lebovitz",
+    "url": "https://www.davidlebovitz.com/feed/",
+    "siteUrl": "https://www.davidlebovitz.com/",
+    "lang": "en"
+   },
+   {
+    "title": "101 Cookbooks",
+    "url": "https://www.101cookbooks.com/feed",
+    "siteUrl": "https://www.101cookbooks.com/",
+    "lang": "en"
+   },
+   {
+    "title": "Bon Appétit",
+    "url": "https://www.bonappetit.com/feed/rss",
+    "siteUrl": "https://www.bonappetit.com/",
+    "lang": "en"
+   },
+   {
+    "title": "Ricette di Misya",
+    "url": "https://www.misya.info/feed",
+    "siteUrl": "https://www.misya.info/",
+    "lang": "it"
+   },
+   {
+    "title": "Dissapore",
+    "url": "https://www.dissapore.com/feed/rss_home",
+    "siteUrl": "https://www.dissapore.com/",
+    "lang": "it"
+   },
+   {
+    "title": "Scatti di Gusto",
+    "url": "https://www.scattidigusto.it/feed",
+    "siteUrl": "https://www.scattidigusto.it/",
+    "lang": "it"
+   },
+   {
+    "title": "Agrodolce",
+    "url": "https://www.agrodolce.it/feed",
+    "siteUrl": "https://www.agrodolce.it/",
+    "lang": "it"
+   }
+  ]
+ },
+ {
+  "id": "podcasts",
+  "name": {
+   "en": "Podcasts",
+   "it": "Podcast",
+   "uk": "Подкасти",
+   "ru": "Подкасты"
+  },
+  "sources": [
+   {
+    "title": "99% Invisible",
+    "url": "https://99percentinvisible.org/feed/",
+    "siteUrl": "https://99percentinvisible.org/",
+    "lang": "en"
+   },
+   {
+    "title": "Radiolab",
+    "url": "https://feeds.simplecast.com/EmVW7VGp",
+    "siteUrl": "https://radiolab.org/",
+    "lang": "en"
+   },
+   {
+    "title": "In Our Time",
+    "url": "https://podcasts.files.bbci.co.uk/b006qykl.rss",
+    "siteUrl": "https://www.bbc.co.uk/programmes/b006qykl",
+    "lang": "en"
+   },
+   {
+    "title": "Hidden Brain",
+    "url": "https://feeds.simplecast.com/kwWc0lhf",
+    "siteUrl": "https://hiddenbrain.org/",
+    "lang": "en"
+   },
+   {
+    "title": "Planet Money",
+    "url": "https://feeds.npr.org/510289/podcast.xml",
+    "siteUrl": "https://www.npr.org/podcasts/510289/planet-money",
+    "lang": "en"
+   },
+   {
+    "title": "This American Life",
+    "url": "https://www.thisamericanlife.org/podcast/rss.xml",
+    "siteUrl": "https://www.thisamericanlife.org/",
+    "lang": "en"
+   }
+  ]
+ }
+]

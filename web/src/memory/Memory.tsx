@@ -8,6 +8,8 @@ import { isIn, levels } from '../reader/collections'
 import { startDrag } from '../reader/drag'
 import { file } from '../reader/KeptMenu'
 import { ListMenu, type ListAct } from '../reader/ListMenu'
+import { useSelection } from '../reader/useSelection'
+import { KeptBar } from './KeptBar'
 import { MenuButton } from '../reader/MenuButton'
 import { memoryAddress, stepBack, type MemoryAt } from '../reader/route'
 import { Places } from './MemoryList'
@@ -16,6 +18,9 @@ import { GoBackOver } from './GoBackOver'
 import { KeepPage } from './KeepPage'
 import { KeptView } from './KeptView'
 import { TextsWaiting } from './TextsWaiting'
+
+/** How many kept things are chosen at once at most. */
+const most = 2000
 
 /** What is kept, beyond its first page, which is part of the library: all of it, or what is in no collection. On a
  * computer the collections stand beside the list, each a page of its own. A kept article opens as the article it is, over
@@ -33,6 +38,8 @@ export function Memory({
   onOut,
   onCollections,
   onOpenItem,
+  onUndo,
+  onChoosing,
 }: {
   words: Words
   lang: string
@@ -52,6 +59,10 @@ export function Memory({
   onCollections: () => void
   /** Opens an article over the memory, which goes to `under` first when given; says whether it could. */
   onOpenItem: (id: number, under?: MemoryAt) => Promise<boolean>
+  /** Says what was done to many, which can be taken back for a while. */
+  onUndo: (undo: { text: string; stay: number; run: () => void } | null) => void
+  /** The bar for those chosen is at the foot of the screen, or no longer. */
+  onChoosing: (on: boolean) => void
 }) {
   const category = at.category ?? ''
   const asking = at.about
@@ -287,6 +298,67 @@ export function Memory({
     }
   }
 
+  // Deciding on many at once.
+  const selection = useSelection(JSON.stringify([category, q, !!at.kept, asking]))
+  const choosing = selection.on && !at.kept && !asking
+  const [changing, setChanging] = useState(false)
+  useEffect(() => {
+    onChoosing(choosing)
+    return () => onChoosing(false)
+  }, [choosing, onChoosing])
+  const pick = (id: number, range: boolean) =>
+    selection.on
+      ? selection.press(
+          id,
+          list.map((k) => k.id),
+          range,
+        )
+      : selection.start(id)
+  /** Chooses everything there is in the list, also what is not on the screen. */
+  async function pickAll() {
+    setChanging(true)
+    try {
+      const all = [...list]
+      for (let from = next; from && all.length < most;) {
+        const r = await api.memory({ q, category, before: from })
+        all.push(...r.kept)
+        from = r.next
+      }
+      selection.add(all.map((k) => k.id))
+    } catch (e) {
+      failed(e)
+    } finally {
+      setChanging(false)
+    }
+  }
+  async function changeMany(what: { do: 'label' | 'unlabel'; label: string } | { do: 'forget' }): Promise<boolean> {
+    setChanging(true)
+    try {
+      const { changed, undo } = await api.bulk({ kept: [...selection.ids], ...what })
+      selection.end()
+      await Promise.all([load(), refiled()])
+      const w = words.many
+      if (undo)
+        onUndo({
+          text:
+            what.do === 'forget'
+              ? w.forgot(changed)
+              : (what.do === 'label' ? w.filed : w.unfiled)(changed, levels(what.label)),
+          stay: 12_000,
+          run: () => {
+            onUndo(null)
+            api.undoBulk(undo).then(() => void Promise.all([load(), refiled()]), failed)
+          },
+        })
+      return true
+    } catch (e) {
+      failed(e)
+      return false
+    } finally {
+      setChanging(false)
+    }
+  }
+
   const name = category === '-' ? words.unplaced : levels(category) || words.memoryAll
   const acts: ListAct[] = [
     ...(category !== '-' && list.some((k) => k.markCount > 0)
@@ -294,6 +366,16 @@ export function Memory({
       : []),
     ...(unplaced > 0 && !ordering
       ? [{ icon: 'sparkles' as const, label: words.orderMemory, run: () => void order() }]
+      : []),
+    ...(list.length > 0 && !at.kept
+      ? [
+          {
+            icon: 'square-check' as const,
+            label: words.many.select,
+            on: selection.on,
+            run: () => (selection.on ? selection.end() : selection.start()),
+          },
+        ]
       : []),
   ]
   const pill = (key: '' | '-', label: string) => (
@@ -333,6 +415,8 @@ export function Memory({
       active={at.kept === k.id}
       marked
       demo={demo}
+      tick={choosing ? { on: selection.ids.has(k.id) } : undefined}
+      onPick={at.kept ? undefined : pick}
       onOpen={() => void show(k.id, !!at.kept)}
       onChanged={() => void Promise.all([load(), refiled()]).catch(failed)}
       onGrab={(e) => startDrag(e, k.title, { onDrop: (c) => !k.collections.includes(c) && void move(k, c) })}
@@ -488,6 +572,18 @@ export function Memory({
                       </>
                     )}
                   </div>
+                )}
+                {choosing && (
+                  <KeptBar
+                    words={words}
+                    ids={selection.ids}
+                    shown={list}
+                    collections={collections}
+                    busy={changing}
+                    onAll={() => void pickAll()}
+                    onDo={changeMany}
+                    onDone={selection.end}
+                  />
                 )}
               </section>
               <article

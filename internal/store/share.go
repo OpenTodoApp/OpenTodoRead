@@ -109,7 +109,7 @@ func (s *Store) ShareLabel(ctx context.Context, label string, whole *bool, now t
 		var there bool
 		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM `+used+` WHERE label = ?1 OR (label > ?1 || '/' AND label < ?1 || '0'))
 			OR EXISTS (SELECT 1 FROM rules, json_each(rules.actions) a WHERE a.value ->> 'do' = 'label' AND a.value ->> 'label' = ?1)
-			OR EXISTS (SELECT 1 FROM shared_labels WHERE label = ?1)`, label).Scan(&there); err != nil {
+			OR EXISTS (SELECT 1 FROM shared_labels WHERE label = ?1) OR EXISTS (SELECT 1 FROM collections WHERE label = ?1)`, label).Scan(&there); err != nil {
 			return err
 		}
 		if !there {

@@ -11,13 +11,22 @@ import (
 // none to tell. Only platforms that do not name it in the page, or often refuse the page, are here: a site that names
 // its feed needs no rule.
 func Known(u *url.URL) string {
-	host := strings.TrimPrefix(strings.TrimPrefix(strings.ToLower(u.Hostname()), "www."), "m.")
+	host := strings.TrimPrefix(strings.TrimPrefix(strings.TrimPrefix(strings.ToLower(u.Hostname()), "www."), "m."), "old.")
 	path := "/" + strings.Trim(u.Path, "/")
 	if host == "youtube.com" && path == "/playlist" && youtubeList.MatchString(u.Query().Get("list")) {
 		return "https://www.youtube.com/feeds/videos.xml?playlist_id=" + u.Query().Get("list")
 	}
 	if at := newspapers[host+strings.TrimSuffix(path, "/")]; at != "" {
 		return at
+	}
+	if name, ok := strings.CutSuffix(host, ".medium.com"); ok && name != "" {
+		return "https://" + host + "/feed"
+	}
+	if m := timesSection.FindStringSubmatch(path); host == "nytimes.com" && m != nil {
+		return "https://rss.nytimes.com/services/xml/rss/nyt/" + strings.ToUpper(m[1][:1]) + m[1][1:] + ".xml"
+	}
+	if tagPage.MatchString(path) { // Mastodon, on any server
+		return "https://" + u.Host + path + ".rss"
 	}
 	for _, k := range known {
 		if k.host == host {
@@ -29,6 +38,10 @@ func Known(u *url.URL) string {
 	return ""
 }
 
+var timesSection = regexp.MustCompile(`^/section/(arts|books|business|health|movies|politics|science|sports|technology|travel|world)$`)
+
+var tagPage = regexp.MustCompile(`^/tags/\w+$`)
+
 var youtubeList = regexp.MustCompile(`^[\w-]{10,60}$`)
 
 var known = []struct {
@@ -37,15 +50,25 @@ var known = []struct {
 	feed string
 }{
 	{"youtube.com", regexp.MustCompile(`^/channel/(UC[\w-]{22})(/.*)?$`), "https://www.youtube.com/feeds/videos.xml?channel_id=$1"},
-	{"reddit.com", regexp.MustCompile(`^/(r|u|user)/([\w-]+)$`), "https://www.reddit.com/$1/$2/.rss"},
+	{"reddit.com", regexp.MustCompile(`^/(r|u|user)/([\w-]+)(/.*)?$`), "https://www.reddit.com/$1/$2/.rss"},
 	{"github.com", regexp.MustCompile(`^/([\w.-]+)/([\w.-]+)(/releases)?$`), "https://github.com/$1/$2/releases.atom"},
 	{"github.com", regexp.MustCompile(`^/([\w.-]+)/([\w.-]+)/(tags|commits)(/.*)?$`), "https://github.com/$1/$2/$3$4.atom"},
+	{"github.com", regexp.MustCompile(`^/([\w.-]+)/([\w.-]+)/(?:releases|blob|tree|issues|pulls?|discussions|wiki|actions|security)(?:/.*)?$`), "https://github.com/$1/$2/releases.atom"},
 	{"github.com", regexp.MustCompile(`^/([\w-]+)$`), "https://github.com/$1.atom"},
+	{"codeberg.org", regexp.MustCompile(`^/([\w.-]+)/([\w.-]+)(?:/releases)?$`), "https://codeberg.org/$1/$2/releases.rss"},
 	{"gitlab.com", regexp.MustCompile(`^/([\w.-]+(?:/[\w.-]+)+?)(?:/-/releases)?$`), "https://gitlab.com/$1/-/releases.atom"},
 	{"medium.com", regexp.MustCompile(`^/(@?[\w.-]+)$`), "https://medium.com/feed/$1"},
 	{"stackoverflow.com", regexp.MustCompile(`^/questions/tagged/([\w.+#-]+)$`), "https://stackoverflow.com/feeds/tag/$1"},
 	{"store.steampowered.com", regexp.MustCompile(`^/(?:app|news/app)/(\d+)(/.*)?$`), "https://store.steampowered.com/feeds/news/app/$1"},
 	{"steamcommunity.com", regexp.MustCompile(`^/(?:app|games)/(\d+)(/.*)?$`), "https://store.steampowered.com/feeds/news/app/$1"},
+	{"substack.com", regexp.MustCompile(`^/@(\w+)$`), "https://$1.substack.com/feed"},
+	{"dev.to", regexp.MustCompile(`^/t/(\w+)$`), "https://dev.to/feed/tag/$1"},
+	{"dailymotion.com", regexp.MustCompile(`^/(\w[\w.-]*)$`), "https://www.dailymotion.com/rss/user/$1"},
+	{"bbc.com", regexp.MustCompile(`^/news/(business|entertainment_and_arts|health|politics|science_and_environment|technology|uk|world)$`), "https://feeds.bbci.co.uk/news/$1/rss.xml"},
+	{"bbc.co.uk", regexp.MustCompile(`^/news/(business|entertainment_and_arts|health|politics|science_and_environment|technology|uk|world)$`), "https://feeds.bbci.co.uk/news/$1/rss.xml"},
+	{"spiegel.de", regexp.MustCompile(`^/([a-z]+(?:/[a-z]+)?)$`), "https://www.spiegel.de/$1/index.rss"},
+	{"ansa.it", regexp.MustCompile(`^/sito/notizie/([a-z]+)(?:/[a-z]+\.shtml)?$`), "https://www.ansa.it/sito/notizie/$1/${1}_rss.xml"},
+	{"ilpost.it", regexp.MustCompile(`^/(cultura|economia|internet|italia|libri|mondo|moda|politica|scienza|sport|tecnologia)$`), "https://www.ilpost.it/$1/feed/"},
 	{"pypi.org", regexp.MustCompile(`^/project/([\w.-]+)$`), "https://pypi.org/rss/project/$1/releases.xml"},
 	{"arxiv.org", regexp.MustCompile(`^/list/([\w.-]+)/\w+$`), "https://rss.arxiv.org/rss/$1"},
 	{"vimeo.com", regexp.MustCompile(`^/(?:channels/)?([A-Za-z][\w-]*)$`), "https://vimeo.com/$1/videos/rss"},
@@ -57,6 +80,7 @@ var known = []struct {
 // newspapers are widely read sites that keep a feed and do not name it where it can be found, or refuse the page that
 // does. Each was asked on 2026-12-23; TestFindOnRealSites (internal/fetch) tells when one is gone.
 var newspapers = map[string]string{
+	"corriere.it/tecnologia":              "https://www.corriere.it/dynamic-feed/rss/section/Tecnologia.xml",
 	"bloomberg.com":                       "https://feeds.bloomberg.com/news.rss",
 	"corriere.it":                         "https://www.corriere.it/feed-hp/homepage.xml",
 	"ec.europa.eu/commission/presscorner": "https://ec.europa.eu/commission/presscorner/api/rss",
@@ -86,16 +110,24 @@ var newspapers = map[string]string{
 // ApplePodcast is where Apple tells the feed of the podcast at u, which its page never names; empty for other
 // addresses. PodcastFeed reads the answer.
 func ApplePodcast(u *url.URL) string {
-	if h := strings.ToLower(u.Hostname()); h != "podcasts.apple.com" && h != "itunes.apple.com" {
+	id := appleID
+	switch strings.ToLower(u.Hostname()) {
+	case "podcasts.apple.com", "itunes.apple.com":
+	case "overcast.fm": // its pages are named by Apple's number
+		id = overcastID
+	default:
 		return ""
 	}
-	if m := appleID.FindStringSubmatch(u.Path); m != nil {
+	if m := id.FindStringSubmatch(u.Path); m != nil {
 		return "https://itunes.apple.com/lookup?entity=podcast&id=" + m[1]
 	}
 	return ""
 }
 
-var appleID = regexp.MustCompile(`/id(\d{5,12})$`)
+var (
+	appleID    = regexp.MustCompile(`/id(\d{5,12})$`)
+	overcastID = regexp.MustCompile(`^/itunes(\d{5,12})(?:/|$)`)
+)
 
 // Account is the page of an account written as its network writes it, and where its server says which page is the right
 // one, when it says: `@name@server` on Mastodon and what speaks with it, `@name.bsky.social` on Bluesky. Both are empty

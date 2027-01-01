@@ -8,6 +8,33 @@ Una raccolta è un nome che dai ad articoli che per te stanno insieme, come Week
 - Con una [regola](rules.md), che ci mette ogni nuovo articolo con certe parole.
 - Con [la AI](ai.md), se accendi **Metti i nuovi articoli nelle tue raccolte** in **Impostazioni › AI**. Legge l’inizio di ogni nuovo articolo e lo mette nelle raccolte adatte, o in nessuna.
 
+## Le tue raccolte
+
+**Raccolte**, nella barra laterale, le mostra tutte, ognuna con le ultime immagini o gli ultimi titoli che contiene. Sul telefono è sotto ciò che hai conservato, nella [libreria](library.md), e nel menu. **Nuova raccolta** ne crea una vuota, da riempire quando vuoi.
+
+I tre puntini accanto al nome, o in cima alla sua pagina, la cambiano:
+
+- **Modifica** ha il nome, la raccolta in cui sta e il colore. Quelle al suo interno hanno lo stesso colore, a meno che tu non ne dia loro uno.
+- **Nuova raccolta qui dentro** e **Unisci a un’altra**, che di due ne fa una. Anche dare a una raccolta il nome di un’altra le unisce, e il pulsante lo dice.
+- **Sposta** la mette nell’ordine che vuoi, qui e in ogni menu. Con il mouse, trascinala tra altre due, o sopra una per metterla dentro.
+- **Elimina** toglie la raccolta e quelle al suo interno. Quello che contenevano resta in Read, e nelle altre tue raccolte.
+
+Con una raccolta va tutto il resto: gli articoli, le tue [regole](rules.md), il suo posto nella barra laterale e l’indirizzo a cui è condivisa. **Annulla**, in fondo alla pagina, torna indietro.
+
+## Dove va una cosa
+
+Quando scegli una raccolta, per prime vengono quelle con una piccola stella: contengono già cose simili. Scrivi qualche lettera per vedere solo quelle con quel nome, o un nome nuovo per crearne una. Con la tastiera, `c` apre la scelta per l’articolo su cui sei.
+
+**Riordina**, in cima alle Raccolte, ha ciò che hai conservato o rimandato e non hai mai messo in una raccolta. Le cose che stanno bene insieme sono in gruppi, ognuno con la raccolta dove ci sono cose simili, o con il nome di una nuova, che puoi cambiare.
+
+- **Metti qui** mette a posto il gruppo, e **Crea raccolta** crea quella nuova e ce lo mette. Togli la spunta a ciò che non c’entra.
+- I tre puntini lo mettono in un’altra raccolta, e **Metti a posto tutto** fa tutti i gruppi insieme.
+- **Per conto loro** è ciò che non somiglia a niente: spuntane alcuni e scegli dove vanno.
+
+Niente si sposta finché non premi. **Annulla**, o il tasto `z`, torna indietro. Non serve la AI: Read confronta gli argomenti dei testi sul tuo server.
+
+Per mettere in ordine molte cose conservate, scegli **Seleziona** dietro i tre puntini di un elenco di ciò che hai [conservato](memory.md): tutte quelle scelte vanno in una raccolta, o escono dalla memoria, e si può annullare.
+
 ## Una dentro l’altra
 
 Un nome può avere dei livelli: `Tecnologia/Database` è la raccolta Database dentro Tecnologia. Tecnologia mostra anche ciò che è in Database, e la sua pagina ci porta e riporta.
@@ -42,4 +69,4 @@ Nelle versioni precedenti ciò che conservavi aveva una categoria, a parte dalle
 
 ## Da altre parti
 
-`otr labels`, `otr label`, `otr collect` e `otr share`, l’API e un agente via MCP fanno lo stesso.
+`otr labels`, `otr label`, `otr tidy`, `otr collect` e `otr share`, l’API e un agente via MCP fanno lo stesso.

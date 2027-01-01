@@ -3,6 +3,7 @@ import { LINKS } from '../links'
 /** The pages of the guide, in its order: docs/guide/<page>.md and docs/guide/it/<page>.md. */
 export const PAGES = [
   'five',
+  'fronts',
   'deciding',
   'listen',
   'explore',

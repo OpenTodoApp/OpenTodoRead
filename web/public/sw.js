@@ -9,7 +9,7 @@ const DATA = 'otr-data-1'
 const IMAGES = 'otr-images-1'
 // The sounds made of articles: the app puts and plays them (web/src/offline/sounds.ts).
 const SOUNDS = 'otr-sounds-1'
-const READING = /^\/api\/v1\/(status|today|items|memory|routes|sources|pins|labels|watchers|entities)(\/|$)/
+const READING = /^\/api\/v1\/(status|today|fronts|items|memory|routes|sources|pins|labels|watchers|entities)(\/|$)/
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(['/', '/appearance.js', '/manifest.json', '/icon.svg'])))

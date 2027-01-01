@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { en } from '../i18n/words'
 import { SourcesPage } from './SourcesPage'
@@ -31,7 +31,7 @@ const go = {
 const care = {
   all: 1,
   folders: 1,
-  groups: { broken: 0, quiet: 0, never: 0, loved: 1 },
+  groups: { broken: 0, quiet: 0, never: 0, noisy: 0, loved: 1 },
   week: { articles: 7, opened: 3, few: 1 },
 }
 const preview = {
@@ -166,6 +166,114 @@ describe('SourcesPage', () => {
     expect(screen.queryByRole('checkbox', { name: en.selectSource('Source 3') })).toBeNull()
   })
 
+  it('mends the broken sources in one press, and says what became of them', async () => {
+    const list = ['a', 'b', 'c'].map((id) => ({ ...go, id, name: `Site ${id}`, care: 'broken', error: 'not there' }))
+    const calls: string[] = []
+    const groups = { broken: 3, quiet: 0, never: 0, noisy: 0, loved: 0 }
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+      calls.push(`${init.method ?? 'GET'} ${url}`)
+      const ends: Record<string, string> = { a: 'works', b: 'moved', c: 'still' }
+      const id = /sources\/(.)\/mend/.exec(url)?.[1]
+      if (id) return new Response(JSON.stringify({ outcome: ends[id], url: '' }))
+      return new Response(JSON.stringify({ sources: list, care: { ...care, groups } }))
+    })
+    render(
+      <SourcesPage
+        words={en}
+        demo={false}
+        group="broken"
+        onMenu={nothing}
+        onOpenSource={opened}
+        onSettings={nothing}
+        onChanged={nothing}
+      />,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: en.tidy.mend(3) }))
+    expect(await screen.findByText(en.tidy.mended(1, 1, 1))).toBeTruthy()
+    expect(calls.filter((c) => c.endsWith('/mend'))).toHaveLength(3)
+  })
+
+  it('unfollows a whole group only once the person is sure, and gives noisy ones less room', async () => {
+    const list = [
+      { ...go, id: 'q', name: 'Quiet', care: 'quiet' },
+      { ...go, id: 'n', name: 'Noise', care: 'noisy' },
+    ]
+    const calls: string[] = []
+    const groups = { broken: 0, quiet: 1, never: 0, noisy: 1, loved: 0 }
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+      if (init.body) calls.push(`${url} ${String(init.body)}`)
+      return new Response(JSON.stringify({ sources: list, care: { ...care, groups } }))
+    })
+    render(
+      <SourcesPage
+        words={en}
+        demo={false}
+        onMenu={nothing}
+        onOpenSource={opened}
+        onSettings={nothing}
+        onChanged={nothing}
+      />,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: /Gone quiet/ }))
+    fireEvent.click(screen.getByRole('button', { name: en.unfollowN(1) }))
+    expect(calls).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: en.unfollowNSure(1) }))
+    await waitFor(() => expect(calls).toEqual(['/api/v1/sources/bulk {"ids":["q"],"unfollow":true}']))
+    fireEvent.click(screen.getByRole('button', { name: /Too noisy/ }))
+    await waitFor(() =>
+      expect((screen.getByRole('button', { name: en.tidy.lessRoom(1) }) as HTMLButtonElement).disabled).toBe(false),
+    )
+    fireEvent.click(screen.getByRole('button', { name: en.tidy.lessRoom(1) }))
+    await waitFor(() => expect(calls[1]).toBe('/api/v1/sources/bulk {"ids":["n"],"weight":-1}'))
+  })
+
+  it('proposes folders for the sources without one, and moves those not left out', async () => {
+    const list = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({
+      ...go,
+      id,
+      name: `Site ${id}`,
+      folder: id < 'c' ? '' : 'Sea',
+      articles30: id === 'f' ? 90 : 20,
+    }))
+    const calls: string[] = []
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+      if (init.body) calls.push(`${url} ${String(init.body)}`)
+      if (url === '/api/v1/sources/folders')
+        return new Response(
+          JSON.stringify({
+            folders: [
+              {
+                folder: 'Sea',
+                sources: [
+                  { id: 'a', name: 'Site a' },
+                  { id: 'b', name: 'Site b' },
+                ],
+              },
+            ],
+          }),
+        )
+      return new Response(JSON.stringify({ sources: list, care }))
+    })
+    render(
+      <SourcesPage
+        words={en}
+        demo={false}
+        onMenu={nothing}
+        onOpenSource={opened}
+        onSettings={nothing}
+        onChanged={nothing}
+      />,
+    )
+    // The order the person asks for.
+    fireEvent.change(await screen.findByRole('combobox', { name: en.tidy.order }), { target: { value: 'writes' } })
+    expect(screen.getAllByRole('listitem')[0]!.textContent).toContain('Site f')
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${en.noFolder}\\s*2$`) }))
+    const box = await screen.findByRole('region', { name: en.tidy.folders })
+    fireEvent.click(within(box).getByRole('button', { name: 'Site b' }))
+    fireEvent.click(within(box).getByRole('button', { name: en.tidy.move(1) }))
+    await waitFor(() => expect(calls).toEqual(['/api/v1/sources/bulk {"ids":["a"],"folder":"Sea"}']))
+  })
+
   it('does not say a source that writes little writes nothing', async () => {
     const few = { ...go, weeks: [0, 0, 0, 0, 0, 0, 0, 2], articles30: 2, opened30: 2 }
     server([few])
@@ -260,10 +368,10 @@ describe('SourcesPage', () => {
     )
     fireEvent.click(await screen.findByRole('button', { name: en.addSource }))
     // What is not an address says what to write, in the app's words.
-    fireEvent.change(screen.getByLabelText(en.address), { target: { value: 'nothing here' } })
+    fireEvent.change(screen.getByLabelText(en.several.fieldPlain), { target: { value: 'nothing here' } })
     fireEvent.click(screen.getByRole('button', { name: en.look }))
     expect(await screen.findByText(en.sourceRefused.address)).toBeTruthy()
-    fireEvent.change(screen.getByLabelText(en.address), { target: { value: 'sea.test' } })
+    fireEvent.change(screen.getByLabelText(en.several.fieldPlain), { target: { value: 'sea.test' } })
     fireEvent.click(screen.getByRole('button', { name: en.look }))
     expect(await screen.findByText(en.previewWrites(2.4, 3))).toBeTruthy()
     expect(screen.getByText('Whales sing')).toBeTruthy()
@@ -294,7 +402,7 @@ describe('SourcesPage', () => {
       />,
     )
     fireEvent.click(await screen.findByRole('button', { name: en.addSource }))
-    fireEvent.change(screen.getByLabelText(en.address), { target: { value: 'sea.test' } })
+    fireEvent.change(screen.getByLabelText(en.several.fieldPlain), { target: { value: 'sea.test' } })
     expect(screen.queryByLabelText(en.loginPassword)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: en.look }))
     // The site that asks is named: it is not the address written.
@@ -462,7 +570,7 @@ describe('SourcesPage', () => {
     )
     render(page)
     fireEvent.click(await screen.findByRole('button', { name: en.addSource }))
-    fireEvent.change(screen.getByLabelText(en.address), { target: { value: 'shop.test/lamp' } })
+    fireEvent.change(screen.getByLabelText(en.several.fieldPlain), { target: { value: 'shop.test/lamp' } })
     fireEvent.click(screen.getByRole('button', { name: en.look }))
     // A page with nothing to follow is offered for its changes, its price first.
     expect(await screen.findByText(en.watching.noFeed)).toBeTruthy()

@@ -72,6 +72,11 @@ func (s *Server) correct(ctx context.Context, v *visitor, id int64, more bool, l
 	if err := s.Store.SetFeedback(ctx, it, more, why, s.Now()); err != nil {
 		return todayView{}, err
 	}
+	if !more {
+		if err := s.Store.DropFrontPick(ctx, id); err != nil {
+			return todayView{}, err
+		}
+	}
 	if !more && at >= 0 {
 		all, err := s.candidates(ctx, l)
 		if err != nil {

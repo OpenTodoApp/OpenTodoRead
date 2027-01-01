@@ -107,6 +107,7 @@ export function CardSheet({
               words={words}
               collections={decide.collections}
               chosen={item.labels}
+              about={{ ids: [item.id] }}
               onChoose={(c, on) => decide.onCollect(item, c, on)}
               onClose={onClose}
             />

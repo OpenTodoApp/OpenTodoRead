@@ -13,14 +13,17 @@ import (
 // Hints is what a web page says of the feeds of its site, each in the page's order.
 type Hints struct {
 	Title string
-	// Named are the feeds it names in <link rel="alternate">, those of comments last.
-	Named []string
+	// Named are the feeds it names in <link rel="alternate">: first that of this part of the site, such as the one of a
+	// category on the category's page. Comments are those of comments, which stand for no site.
+	Named, Comments []string
 	// Linked are the links that seem to lead to a feed, or to a page that lists some, such as an "RSS" at its foot. On
 	// a page that lists many, those of the whole site come first: Whole is how many they are.
 	Linked []string
 	Whole  int
 	// Moved is the address the page sends a browser to at once, as one that only chooses a language.
 	Moved string
+	// Article says that the page is one article, not where a site lists them.
+	Article bool
 	// Sections are the links to where the site publishes, such as "Blog" or "News".
 	Sections []string
 }
@@ -33,7 +36,7 @@ func Discover(page []byte, base *url.URL) Hints {
 	if err != nil {
 		return h
 	}
-	var comments, whole []string
+	var whole []string
 	add := func(to *[]string, href string) {
 		// feed: is how some sites tell a browser to open their feed in a reader.
 		if rest, ok := strings.CutPrefix(strings.TrimSpace(href), "feed:"); ok {
@@ -55,6 +58,9 @@ func Discover(page []byte, base *url.URL) Hints {
 				h.Title = strings.TrimSpace(n.FirstChild.Data)
 			}
 		case "meta":
+			if p := strings.ToLower(attr(n, "property")); p == "article:published_time" || p == "og:type" && strings.EqualFold(attr(n, "content"), "article") {
+				h.Article = true
+			}
 			if m := refresh.FindStringSubmatch(attr(n, "content")); m != nil && h.Moved == "" && strings.EqualFold(attr(n, "http-equiv"), "refresh") {
 				if u := resolve(base, m[1]); u != base.String() {
 					h.Moved = u
@@ -65,7 +71,7 @@ func Discover(page []byte, base *url.URL) Hints {
 				continue
 			}
 			if commentFeed.MatchString(attr(n, "href")) || commentFeed.MatchString(attr(n, "title")) {
-				add(&comments, attr(n, "href"))
+				add(&h.Comments, attr(n, "href"))
 			} else {
 				add(&h.Named, attr(n, "href"))
 			}
@@ -90,9 +96,20 @@ func Discover(page []byte, base *url.URL) Hints {
 			}
 		}
 	}
-	h.Named = append(h.Named, comments...)
+	if part := strings.Trim(base.Path, "/"); part != "" {
+		slices.SortStableFunc(h.Named, func(a, b string) int { return ofPart(b, part) - ofPart(a, part) })
+	}
 	h.Linked, h.Whole = append(whole, h.Linked...), len(whole)
 	return h
+}
+
+// ofPart is 1 when a feed's address lies under this part of the site, and 0 when it does not.
+func ofPart(address, part string) int {
+	u, err := url.Parse(address)
+	if err != nil || !strings.HasPrefix(strings.Trim(u.Path, "/"), part) {
+		return 0
+	}
+	return 1
 }
 
 var feedTypes = map[string]bool{"application/rss+xml": true, "application/atom+xml": true, "application/feed+json": true,

@@ -54,19 +54,38 @@ func showThemes(ctx context.Context, c *client, path string, out io.Writer) erro
 func showTheme(ctx context.Context, c *client, path string, out io.Writer) error {
 	var v struct {
 		Theme    skyTheme
-		Articles []struct {
-			ID                       int64
-			Title, Source, Published string
-			Read                     bool
-			Kept                     int64
-		}
+		Articles []skyArticle
 	}
 	if err := c.call(ctx, "GET", path, nil, &v); err != nil {
 		return err
 	}
 	fmt.Fprintf(out, "%s: %d articles, %d unread, %d kept\n\n", v.Theme.name(), v.Theme.Articles, v.Theme.Unread, v.Theme.Kept)
+	return showStars(v.Articles, out)
+}
+
+// showClose prints the articles close to a collection that are not in it.
+func showClose(ctx context.Context, c *client, path string, out io.Writer) error {
+	var v struct{ Articles []skyArticle }
+	if err := c.call(ctx, "GET", path, nil, &v); err != nil {
+		return err
+	}
+	if len(v.Articles) == 0 {
+		fmt.Fprintln(out, "Nothing close to it is out of it.")
+		return nil
+	}
+	return showStars(v.Articles, out)
+}
+
+type skyArticle struct {
+	ID                       int64
+	Title, Source, Published string
+	Read                     bool
+	Kept                     int64
+}
+
+func showStars(articles []skyArticle, out io.Writer) error {
 	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
-	for _, a := range v.Articles {
+	for _, a := range articles {
 		mark := "•"
 		if a.Kept > 0 {
 			mark = "kept"

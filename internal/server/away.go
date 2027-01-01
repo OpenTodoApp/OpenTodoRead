@@ -230,7 +230,7 @@ func (s *Server) skipRest(ctx context.Context) (out itemsChanged, err error) {
 	if err != nil {
 		return out, err
 	}
-	out = itemsChanged{Changed: n, Undo: s.canUndo(undo)}
+	out = itemsChanged{Changed: n, Undo: s.canUndo(s.restoring(undo))}
 	s.changedMany(store.DoSkip)
 	return out, nil
 }

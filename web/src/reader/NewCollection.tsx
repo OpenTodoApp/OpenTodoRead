@@ -3,17 +3,20 @@ import type { Words } from '../i18n/words'
 import { Button, Field } from '../ui'
 import { Dialog } from './Dialog'
 
-/** The name of a collection to make, for the article just dropped on "New collection". */
+/** The name of a collection to make, for the article just dropped on "New collection" or a theme of the galaxy. */
 export function NewCollection({
   words,
+  name: first = '',
   onName,
   onClose,
 }: {
   words: Words
+  /** What it is called until the person says otherwise. */
+  name?: string
   onName: (name: string) => void
   onClose: () => void
 }) {
-  const [name, setName] = useState('')
+  const [name, setName] = useState(first)
   function add(e: FormEvent) {
     e.preventDefault()
     if (name.trim()) onName(name.trim())
@@ -25,7 +28,7 @@ export function NewCollection({
           label={words.collectionName}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          maxLength={40}
+          maxLength={200}
           data-focus
         />
         <Button variant="primary" type="submit" className="self-end" disabled={!name.trim()}>

@@ -10,6 +10,7 @@ import {
   type SummaryChoice,
   type TranslationChoice,
 } from './languages'
+import { placeOf } from '../offline/reads'
 import { articleOpened, closeArticle, useArticleBack } from './route'
 
 /** Something that belongs to one article, so that it is never shown beside another. */
@@ -59,9 +60,21 @@ export function useArticle(words: Words, lang: string) {
     setMarks({ id: itemId, value: kept.marks })
   }
 
+  // The next article, read ahead of its turn so that going on to it waits for nothing.
+  const ahead = useRef<Item>(undefined)
+  function comeNext(item: Item) {
+    if (ahead.current?.id === item.id || !navigator.onLine) return
+    api.itemAhead(item.id).then(
+      (r) => (ahead.current = r.item),
+      () => {},
+    )
+  }
+
   /** Opens an article at once, as the list knows it, and makes a step in the history. */
   function show(item: Item) {
-    setOpen(item)
+    const had = ahead.current?.id === item.id ? ahead.current : undefined
+    // One left halfway goes back to its place once its text comes, from the top of the page.
+    setOpen(had && placeOf(had) <= 0 ? { ...had, ...item, content: had.content } : item)
     setSeen({ id: item.id, value: item.state === 'new' ? undefined : item.touched })
     articleOpened(item.id)
     api.otdItem(item.id).then(
@@ -227,6 +240,7 @@ export function useArticle(words: Words, lang: string) {
   }
 
   return {
+    comeNext,
     open,
     setOpen,
     show,

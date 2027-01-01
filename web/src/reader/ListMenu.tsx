@@ -14,6 +14,8 @@ export type ListAct = {
   /** Only on a phone: a computer has a button for it. */
   narrow?: boolean
   keys?: string
+  /** A line comes before it: it takes something away. */
+  apart?: boolean
   run: () => void
 }
 
@@ -50,7 +52,10 @@ export function ListMenu({
         <Dialog title={title} words={words} onClose={() => setOpen(false)} menu>
           <ul className="-mx-2">
             {acts.map((a) => (
-              <li key={a.label} className={a.wide ? 'max-lg:hidden' : a.narrow ? 'lg:hidden' : ''}>
+              <li
+                key={a.label}
+                className={`${a.wide ? 'max-lg:hidden' : a.narrow ? 'lg:hidden' : ''} ${a.apart ? 'mt-1 border-t border-soft pt-1' : ''}`}
+              >
                 <button
                   type="button"
                   aria-pressed={a.on}

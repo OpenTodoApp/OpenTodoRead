@@ -1,0 +1,3 @@
+- [x] 1.1 The group noisy, `POST /api/v1/sources/{id}/mend` and `GET /api/v1/sources/folders`, with tests, OpenAPI, MCP and `otr`
+- [x] 1.2 The Sources page: the fix of each group, proposed folders, the order; stories and tests
+- [x] 1.3 The guide in two languages, the threat model, the changelog

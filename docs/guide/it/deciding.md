@@ -47,6 +47,10 @@ Scegli anche il carattere: quello del dispositivo, **Literata**, fatto per i lib
 
 **Pagine**, nello stesso menu, fa girare il testo una pagina alla volta, come in un libro, invece di farlo scorrere. In una finestra larga le pagine sono due, affiancate; con la colonna **Largo** è una sola. Sul telefono scorri con il dito di lato, o tocca lo schermo a destra e a sinistra; un tocco al centro fa tornare i pulsanti. Sul computer premi `→` e `←`, la barra spaziatrice, gira la rotella, o usa le due frecce in fondo, accanto al numero della pagina. Nelle pagine le righe lunghe di codice vanno a capo. Se ascolti l’articolo, la pagina gira insieme alla voce. I podcast, i video e le pagine originali di un PDF restano come sono.
 
+Il numero di una nota apre la nota lì dove sei: accanto, sul computer, dove basta fermarci sopra il puntatore, e in fondo allo schermo sul telefono. **Vai alla nota nel testo** ti porta fin lì, e **Torna dov’eri** ti riporta alla tua riga. Il codice ha un pulsante che lo copia, le formule sono disegnate, e una tabella larga scorre di lato da sola.
+
+Premi un’immagine per vederla grande quanto lo schermo. Le frecce, o uno scorrimento di lato, passano da un’immagine dell’articolo all’altra; due tocchi, due dita o la rotella la avvicinano; `Esc`, o uno scorrimento verso il basso, ti riporta al testo.
+
 Se lasci un articolo a metà, la volta dopo si apre allo stesso paragrafo, anche sugli altri tuoi dispositivi. Quando sei arrivato in fondo riparte dall’inizio.
 
 ## Che cosa è cambiato in un articolo
@@ -85,6 +89,8 @@ L’estensione per il browser salva la pagina come la vedi, anche dietro un acce
 
 La pagina di un video di YouTube, di un canale che segui o salvata nella libreria, è un articolo con il suo lettore video. YouTube non sa nulla finché non lo premi. Salva il video con l’estensione per il browser e arriva anche la trascrizione: leggila, sottolineala, ritrovane le parole più avanti. Premi un paragrafo per guardare da lì; mentre il video va, il testo lo segue. È lo stesso per un video della tua [memoria](memory.md), e per quelli di una [libreria di Readwise Reader](memory.md). YouTube mostra la trascrizione solo a chi è sulla pagina, quindi un video aggiunto dal suo indirizzo non ce l’ha, e alcuni video non ne hanno affatto. Spesso le parole le scrive una macchina, e possono essere sbagliate.
 
+Un video di YouTube dentro un articolo parte al suo posto quando lo premi; fino ad allora è solo un’immagine che arriva dal tuo server.
+
 ## Libri e documenti
 
 **+** nella libreria prende anche un file: un libro (EPUB), un PDF, un documento Word (.docx), Markdown, testo, una pagina web salvata o un’immagine, fino a 50 MB. Si legge come ogni articolo: Read ricorda dove sei, ne trova le parole e tiene le tue sottolineature. In un libro, premi una riga dell’indice per andare al suo capitolo, o il numero di una nota per andare alla nota; il link della nota ti riporta indietro. Un PDF diventa testo che si adatta allo schermo, quindi figure e formule non ci sono: scegli **Pagine** in alto per vedere le pagine come sono, con il numero e lo zoom, e **Testo** per tornare dov’eri. Selezionare, sottolineare e seguire i link si fa nel testo. Le pagine hanno bisogno della connessione; l’originale si apre con `v` o dalla fine del testo. Il file resta come l’hai dato, anche nei tuoi backup. Un libro bloccato dal negozio, o un PDF con una password, non si può leggere; un PDF fatto di immagini di pagine non ha testo da cercare o sottolineare, e si apre sulle sue pagine.
@@ -111,11 +117,19 @@ Spegni **Apri sui cinque di oggi** in **Impostazioni › Aspetto** (`otr theme -
 
 Un libro o un articolo di almeno dieci minuti, con tre capitoli o titoli o più, ha in alto un bottone con una lista: **Indice**. Mostra i capitoli, i minuti di ognuno e quello in cui sei; premine uno per andarci. **Ascolta** è allora dietro i tre puntini. Un EPUB mostra il proprio indice, quando ce l’ha. Tutto il resto, e un libro aggiunto prima che Read sapesse farlo, mostra i titoli del testo.
 
+Quando l’articolo è da solo in una finestra larga l’indice resta accanto al testo, nel margine, e dice quanti minuti mancano. Dopo che sei andato a un capitolo, **Torna dov’eri** ti riporta indietro.
+
+## Da un articolo al successivo
+
+La fine di un articolo offre il prossimo da leggere, già pronto quando ci vai. Sul telefono tira la pagina in su oltre la fine e lascia. Con la tastiera premi ancora una volta la barra spaziatrice.
+
 ## Con la tastiera
 
 In un elenco `j` e `k`, o le frecce, si spostano; `Invio` o `→` apre, `d` rimanda, `x` salta, `m` segna letto o da leggere. `Ctrl+↓` segna letto un articolo e va al successivo, `Maiusc+↓` lo lascia da leggere e va al successivo. `v` comincia a sceglierne molti: poi `v` o `Invio` mette la spunta alla riga in cui sei, `d`, `x` e `m` decidono per tutti quelli scelti, ed `Esc` finisce.
 
 In un articolo `j` e `k` vanno al successivo e al precedente, e le frecce scorrono il testo o, con le pagine, le girano, come la barra spaziatrice. `n` lo segna letto e va al successivo, `u` lo lascia da leggere e va al successivo, `m` lo segna letto o da leggere. `f` legge il testo intero dalla sua pagina, o torna a quello del feed. `s` lo conserva, `v` apre l’originale ed `Esc` torna indietro.
+
+Puoi evidenziare senza il mouse. `.` e `,` vanno da un paragrafo all’altro, avanti e indietro: una linea accanto mostra quale. `h` lo evidenzia, e di nuovo toglie l’evidenziazione; `a` ci scrive una nota. Con delle parole selezionate, `h` e `a` valgono per quelle.
 
 Da ogni posto `/` cerca, e `g` seguito da una lettera va in un posto: `t` Oggi, `h` Podcast, `l` Libreria, `m` ciò che hai conservato, `g` la Galassia, `e` Esplora, `s` Impostazioni. `?` mostra tutti i tasti, prima quelli della schermata in cui sei.
 

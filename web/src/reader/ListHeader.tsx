@@ -35,6 +35,7 @@ export function ListHeader({
   onShare,
   pin,
   more = [],
+  last,
   look,
   help,
   phone = {},
@@ -78,6 +79,8 @@ export function ListHeader({
   pin?: { on: boolean; run: () => void }
   /** What else can be done with what is shown. */
   more?: ListAct[]
+  /** What ends it, apart from the rest: the foot of the menu. */
+  last?: ListAct
   /** How the list shows its articles, and changing it. */
   look?: { at: Look; run: (look: Look) => void }
   /** The page of the guide about what is shown. */
@@ -147,6 +150,7 @@ export function ListHeader({
           },
         ]
       : []),
+    ...(last ? [last] : []),
   ]
   return (
     <header

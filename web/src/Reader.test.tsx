@@ -57,11 +57,13 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     calls.push({ method: init.method ?? 'GET', url, body: init.body as string | undefined })
     const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200 })
+    if (url.startsWith('/api/v1/sources/starters')) return json({ subjects: [] })
     if (url.startsWith('/api/v1/galaxy')) return json({ state: 'few', needs: 30, themes: [], stars: [] })
     if (url.startsWith('/api/v1/sources'))
       return json({ sources: [{ id: 's1', url: '', name: 'Go', title: '', siteUrl: '', folder: '', unread: many }] })
     if (url === '/api/v1/labels/Space/keep') return json({})
     if (url.endsWith('/ai-labels')) return json({ removed: 1 })
+    if (url.startsWith('/api/v1/labels/suggested')) return json({ labels: [] })
     if (url.startsWith('/api/v1/labels'))
       return json({
         labels: [
@@ -1453,7 +1455,7 @@ describe('Reader', () => {
     expect(await screen.findByRole('dialog', { name: en.newWatcher })).toBeTruthy()
   })
 
-  it('has five places without a count, and what is pinned', async () => {
+  it('has its places without a count, and what is pinned', async () => {
     const calls = server(12, true, 2)
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     const places = within(await sidebar().findByRole('navigation', { name: en.show }))
@@ -1461,6 +1463,7 @@ describe('Reader', () => {
       en.tabToday,
       en.podcasts,
       en.library.title,
+      en.labels,
       en.galaxy.title,
       en.explore,
     ])
@@ -2198,6 +2201,49 @@ describe('Reader', () => {
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     await inList()
     expect(await screen.findByText(en.echoOf('Kept Go'))).toBeTruthy()
+  })
+
+  it('chooses among what is kept, takes it out of the memory after asking, and brings it back', async () => {
+    const calls = server()
+    const answer = fetch
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+      const r = await answer(url, init)
+      if (url === '/api/v1/items/bulk') return new Response(JSON.stringify({ changed: 1, undo: 'back' }))
+      if (url === '/api/v1/items/bulk/undo') return new Response(null, { status: 204 })
+      return r
+    })
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await openLibrary('kept')
+    fireEvent.click(await screen.findByRole('button', { name: en.memoryAll }))
+    await screen.findByRole('button', { name: /Kept Go/ })
+    fireEvent.click(screen.getByRole('button', { name: en.listOptions }))
+    fireEvent.click(await screen.findByRole('button', { name: en.many.select }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Kept Go/ }))
+    const bar = within(screen.getByRole('toolbar', { name: en.many.bar }))
+    fireEvent.click(bar.getByRole('button', { name: en.forget }))
+    const ask = await screen.findByRole('dialog', { name: en.many.forgetAsk(1) })
+    expect(calls.some((c) => c.url === '/api/v1/items/bulk')).toBe(false)
+    fireEvent.click(within(ask).getByRole('button', { name: en.forget }))
+    fireEvent.click(await screen.findByRole('button', { name: en.undo }))
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items/bulk/undo')).toBe(true))
+    const sent = JSON.parse(calls.find((c) => c.url === '/api/v1/items/bulk')!.body!)
+    expect(sent).toMatchObject({ do: 'forget' })
+    expect(sent.kept).toHaveLength(1)
+  })
+
+  it('files the article the keys are on with c', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await inList()
+    await screen.findByText('Go 2')
+    fireEvent.keyDown(document.body, { key: 'j' })
+    fireEvent.keyDown(document.body, { key: 'c' })
+    const sheet = within(await screen.findByRole('dialog', { name: en.toCollection }))
+    fireEvent.change(sheet.getByLabelText(en.newLabel), { target: { value: 'Weekend' } })
+    fireEvent.click(sheet.getByRole('button', { name: en.add }))
+    await waitFor(() =>
+      expect(calls.some((c) => c.method === 'PUT' && /\/items\/\d+\/labels\/Weekend$/.test(c.url))).toBe(true),
+    )
   })
 
   it('opens an article that follows up something kept, from its kept page', async () => {

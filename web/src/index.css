@@ -13,6 +13,18 @@
   font-display: swap;
 }
 
+/* Formulas need a typeface made for them: the one of the device, or this, fetched the first time a text has a formula and the
+   device has none (392 kB). SIL Open Font License. */
+@font-face {
+  font-family: 'OpenTodo Math';
+  src:
+    local('STIX Two Math'),
+    local('STIXTwoMath-Regular'),
+    local('Cambria Math'),
+    url('./assets/fonts/STIXTwoMath.woff2') format('woff2');
+  font-display: swap;
+}
+
 /* Typefaces to read in, one of which a person may choose (reader/textLook.ts): loaded only then. SIL Open Font License. */
 @font-face {
   font-family: 'OpenTodo Literata';
@@ -1002,6 +1014,7 @@
   font: 400 calc(1.875rem * (0.5 + var(--read-scale, 1) / 2)) / 1.12 var(--read-font, var(--read-usual));
   letter-spacing: -0.015em;
   overflow-wrap: anywhere;
+  text-wrap: balance;
   @media (min-width: 64rem) {
     font-size: calc(2.375rem * (0.5 + var(--read-scale, 1) / 2));
     line-height: 1.1;
@@ -1033,23 +1046,50 @@
   & * + :is(p, div, section, article, ul, ol, dl, figure, blockquote, pre, table, hr) {
     margin-top: 1em;
   }
+  text-wrap: pretty;
+  font-kerning: normal;
+  & > :first-child {
+    margin-top: 0;
+  }
   & h1,
   & h2,
   & h3,
-  & h4 {
+  & h4,
+  & h5,
+  & h6 {
     font-family: var(--font-sans);
     font-weight: 650;
     line-height: 1.3;
-    margin-top: 1.6em;
+    margin-top: 1.8em;
+    color: var(--ot-text-strong);
+    text-wrap: balance;
+  }
+  & :is(h1, h2, h3, h4, h5, h6) + * {
+    margin-top: 0.6em;
   }
   & h1,
   & h2 {
     /* At the title's pace, or at the largest size a heading would stand above it. */
     font-size: calc(1.35em * (0.5 + var(--read-scale, 1) / 2) / var(--read-scale, 1));
+    letter-spacing: -0.012em;
   }
-  & h3,
-  & h4 {
+  & h3 {
     font-size: 1.1em;
+  }
+  & h4,
+  & h5,
+  & h6 {
+    font-size: 0.95em;
+  }
+  /* A number above the line does not push the lines apart, and a note's number is quiet: it is not for who reads on. */
+  & sup,
+  & sub {
+    font-size: 0.7em;
+    line-height: 0;
+  }
+  & sup a {
+    text-decoration: none;
+    white-space: nowrap;
   }
   /* What is said in an episode: each paragraph says when, and the one being said stands out. */
   & [data-clock]::before {
@@ -1142,9 +1182,21 @@
     margin-top: 0;
   }
   & a {
+    color: var(--ot-text-strong);
+    text-decoration: underline 1px color-mix(in oklab, var(--ot-accent-text) 70%, transparent);
+    text-underline-offset: 0.2em;
+    transition:
+      color var(--duration-ui),
+      text-decoration-color var(--duration-ui);
+    @media (hover: hover) {
+      &:hover {
+        color: var(--ot-accent-text);
+        text-decoration-color: currentColor;
+      }
+    }
+  }
+  & sup a {
     color: var(--ot-accent-text);
-    text-decoration: underline;
-    text-underline-offset: 2px;
   }
   & img,
   & video,
@@ -1153,54 +1205,488 @@
     height: auto;
     border-radius: 0.5rem;
   }
+  & img.look {
+    cursor: zoom-in;
+    /* A drawing without a ground of its own was made for a white page. */
+    background: var(--ot-paper);
+    &:focus-visible {
+      outline: 2px solid var(--ot-focus);
+      outline-offset: 2px;
+    }
+  }
+  /* One that did not come: its words, quietly, or nothing. */
+  & img.broken {
+    display: inline-block;
+    padding: 0.5em 0.75em;
+    font: 0.75em / 1.5 var(--font-sans);
+    color: var(--ot-muted);
+    background: var(--ot-sunken);
+    max-height: 7.5em;
+    overflow: hidden;
+    &:not([alt]),
+    &[alt=''] {
+      display: none;
+    }
+  }
+  /* A group of pictures, side by side and as tall as each other; whole when one is looked at. */
+  & [data-gallery] {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 45%), 1fr));
+    gap: 1rem 0.75rem;
+    margin-block: 1.5em;
+    & figure {
+      margin: 0;
+    }
+    & a {
+      display: block;
+    }
+    & img {
+      width: 100%;
+      aspect-ratio: 4/3;
+      object-fit: cover;
+      background: var(--ot-sunken);
+    }
+    & img.broken {
+      display: block;
+      max-height: none;
+      visibility: hidden;
+    }
+    & a:has(> img.broken) {
+      border-radius: 0.5rem;
+      background: var(--ot-sunken);
+    }
+    & figcaption {
+      margin-top: 0.4em;
+      font-size: 0.7em;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      overflow: hidden;
+      text-wrap: wrap;
+    }
+  }
+  & figure,
+  & .code,
+  & table {
+    margin-block: 1.5em;
+  }
   & figcaption {
     font-family: var(--font-sans);
-    font-size: 0.8em;
+    font-size: 0.75em;
+    line-height: 1.5;
     color: var(--ot-muted);
-    margin-top: 0.4em;
+    margin-top: 0.7em;
+    text-wrap: balance;
+  }
+  /* A reference to a work is upright, with its title in italics as its page wrote it. */
+  & li cite,
+  & cite:has(a, i, em) {
+    font-style: normal;
+  }
+  /* Arabic and Hebrew have no italics. */
+  &[dir='rtl'] :is(em, i, cite) {
+    font-style: normal;
+  }
+  & .way-back {
+    color: var(--ot-muted);
+    text-decoration: none;
+  }
+  /* The note one went to, lit for a moment among the others. */
+  /* The paragraph the keys are on (memory/useHand.ts). */
+  & .at-hand {
+    position: relative;
+    outline: none;
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block: 0.15em;
+      inset-inline-start: -0.9rem;
+      width: 3px;
+      border-radius: 2px;
+      background: var(--ot-accent);
+    }
+  }
+  & .at-hand[data-noting] {
+    background: color-mix(in oklab, var(--color-highlight) 35%, transparent);
+  }
+  & pre.at-hand {
+    outline: 3px solid var(--ot-accent);
+  }
+  & .landed {
+    animation: landed 2.4s ease-out;
   }
   & blockquote {
-    border-left: 3px solid var(--ot-border);
-    padding-left: 1em;
-    color: var(--ot-muted);
+    border-inline-start: 2px solid var(--ot-line-strong);
+    padding-inline-start: 1.1em;
   }
   & ul {
     list-style: disc;
-    padding-left: 1.4em;
+    padding-inline-start: 1.4em;
   }
   & ol {
     list-style: decimal;
-    padding-left: 1.4em;
+    padding-inline-start: 1.4em;
+  }
+  & li::marker {
+    color: var(--ot-muted);
+  }
+  & li + li {
+    margin-top: 0.4em;
+  }
+  & dt {
+    font-weight: 600;
+    color: var(--ot-text-strong);
+  }
+  & dd {
+    padding-inline-start: 1.4em;
+  }
+  & dd + dt {
+    margin-top: 0.8em;
+  }
+  & summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  & .code {
+    position: relative;
   }
   & pre {
-    font-size: 0.8em;
+    direction: ltr;
+    text-align: left;
+    font-size: 0.72em;
+    line-height: 1.6;
+    tab-size: 4;
+    font-variant-ligatures: none;
     background: var(--ot-sunken);
-    padding: 0.8em 1em;
+    padding: 1em 1.2em;
     border-radius: 0.5rem;
     overflow-x: auto;
+    overflow-wrap: normal;
+  }
+  & .code-copy {
+    position: absolute;
+    inset-block-start: 0.375rem;
+    right: 0.375rem;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.375rem;
+    background: var(--ot-sunken);
+    color: var(--ot-muted);
+    cursor: pointer;
+    transition: opacity var(--duration-ui);
+    &:hover {
+      color: var(--ot-text-strong);
+    }
+    @media (hover: hover) and (min-width: 64rem) {
+      opacity: 0;
+      .code:hover > &,
+      &:focus-visible {
+        opacity: 1;
+      }
+    }
+    @media (pointer: coarse) {
+      width: 2.75rem;
+      height: 2.75rem;
+      inset-block-start: 0;
+      right: 0;
+      background: none;
+    }
   }
   & code {
     font-size: 0.85em;
+  }
+  & pre code {
+    font-size: inherit;
   }
   & :not(pre) > code {
     background: var(--ot-sunken);
     padding: 0.1em 0.3em;
     border-radius: 0.25rem;
   }
+  /* Its words stay whole: a table wider than the page scrolls sideways. */
   & table {
     font-family: var(--font-sans);
-    font-size: 0.85em;
+    font-size: 0.75em;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
     display: block;
+    width: fit-content;
+    max-width: 100%;
     overflow-x: auto;
+    overflow-wrap: normal;
+    text-wrap: wrap;
   }
   & td,
   & th {
-    border: 1px solid var(--ot-border);
-    padding: 0.3em 0.6em;
+    border-bottom: 1px solid var(--ot-border);
+    padding-block: 0.55em;
+    padding-inline: 0 1em;
+    vertical-align: top;
+    &:last-child {
+      padding-inline-end: 0;
+    }
+    /* A figure keeps its unit, and a column of figures its units under each other (rich/dress.ts). */
+    &.num {
+      text-align: end;
+      white-space: nowrap;
+    }
+  }
+  & th {
+    font-weight: 600;
+    color: var(--ot-text-strong);
+    text-align: start;
+  }
+  & caption {
+    font-weight: 600;
+    text-align: start;
+    padding-bottom: 0.5em;
   }
   & hr {
-    border-color: var(--ot-border);
+    width: 5rem;
+    margin: 2.5em auto;
+    border-color: var(--ot-line-strong);
   }
+  & .video-still {
+    position: relative;
+    display: block;
+    & img {
+      width: 100%;
+      aspect-ratio: 16/9;
+      object-fit: cover;
+    }
+    & > span {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      display: grid;
+      place-items: center;
+      width: 4rem;
+      height: 4rem;
+      border-radius: 999px;
+      background: color-mix(in oklab, var(--ot-surface) 90%, transparent);
+      color: var(--ot-accent-text);
+      box-shadow: var(--shadow-2);
+    }
+    & svg {
+      width: 1.25rem;
+      height: 1.25rem;
+      fill: currentColor;
+      translate: 0.125rem;
+    }
+  }
+  & iframe {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16/9;
+    border-radius: 0.5rem;
+    background: var(--ot-sunken);
+  }
+  /* Formulas: MathML, drawn by the browser. */
+  & math {
+    font-family: 'OpenTodo Math', math;
+    font-size: 1.05em;
+    direction: ltr;
+    line-height: normal;
+    overflow-wrap: normal;
+    &[display='block'] {
+      display: block math;
+      max-width: 100%;
+      margin-block: 1em;
+      padding-block: 0.25em;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+  }
+  /* The steps of a long formula stand under each other at their signs. Pages say so with an attribute browsers no longer
+     read, Temml with a class. */
+  & mtable[columnalign^='right left'] > mtr > mtd {
+    padding-inline: 0;
+    padding-block: 0.35em;
+    text-align: -webkit-right;
+    text-align: right;
+    &:nth-child(even) {
+      text-align: -webkit-left;
+      text-align: left;
+    }
+  }
+  & mtable[columnalign^='left'] > mtr > mtd,
+  & .tml-left {
+    text-align: -webkit-left;
+    text-align: left;
+  }
+  & .tml-right {
+    text-align: -webkit-right;
+    text-align: right;
+  }
+  & mtd:is(.tml-left, .tml-right) {
+    padding-block: 0.35em;
+  }
+  & .tml-fbox {
+    padding: 3pt;
+    border: 1px solid;
+  }
+  & .menclose,
+  & menclose {
+    position: relative;
+    display: inline-block;
+    padding: 0.5ex 0;
+  }
+  & .tml-cancel {
+    position: absolute;
+    inset: 0;
+    background: currentColor;
+  }
+  & .upstrike {
+    clip-path: polygon(0.05em 100%, 0 calc(100% - 0.05em), calc(100% - 0.05em) 0, 100% 0.05em);
+  }
+  & .downstrike {
+    clip-path: polygon(0 0.05em, 0.05em 0, 100% calc(100% - 0.05em), calc(100% - 0.05em) 100%);
+  }
+  /* A table that only puts a formula and its number in line. */
+  & table:has(math[display='block']) {
+    width: 100%;
+    margin-block: 0;
+    font-family: inherit;
+    font-size: 1em;
+    & > tbody {
+      display: table;
+      min-width: 100%;
+    }
+    & td {
+      border: 0;
+      padding: 0;
+      &:last-child:not(:first-child) {
+        padding-inline-start: 0.5em;
+      }
+      vertical-align: middle;
+    }
+  }
+  /* What a formula says in TeX stays in the page for the highlights, out of sight (rich/tex.ts). */
+  & .tex {
+    position: relative;
+  }
+  & .tex-words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  & .tex:has(mark[data-mark]) math {
+    background: var(--color-highlight);
+    color: var(--ot-highlight-text);
+  }
+}
+/* The pictures of an article, over everything and on black in every theme (rich/PictureViewer.tsx). */
+.picture-viewer {
+  background: black;
+  color: white;
+  border: 0;
+  padding: 0;
+  &::backdrop {
+    background: black;
+  }
+  &[open] {
+    animation: arrive var(--duration-ui) ease-out;
+  }
+  & img {
+    background: var(--ot-paper);
+    will-change: transform;
+  }
+  & .picture-above {
+    background: linear-gradient(to bottom, rgb(0 0 0 / 0.6), transparent);
+  }
+  & .picture-below {
+    background: linear-gradient(to top, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.55) 60%, transparent);
+  }
+}
+.picture-tool {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  color: white;
+  background: rgb(0 0 0 / 0.4);
+  cursor: pointer;
+  transition: background var(--duration-ui);
+  &:hover {
+    background: rgb(255 255 255 / 0.2);
+  }
+  &:focus-visible {
+    outline: 2px solid white;
+  }
+  &:disabled {
+    visibility: hidden;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+/* The outline comes once its margin is measured. */
+@media (prefers-reduced-motion: no-preference) {
+  .outline-in {
+    animation: outline-in var(--duration-emphasis) ease-out;
+  }
+}
+@keyframes outline-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes landed {
+  0%,
+  40% {
+    background: var(--ot-accent-soft);
+    box-shadow: 0 0 0 0.35rem var(--ot-accent-soft);
+  }
+}
+/* What is wider than the page fades at the edge until it was scrolled to its end. */
+@property --more {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes more {
+  0%,
+  90% {
+    --more: 2.5rem;
+  }
+  100% {
+    --more: 0px;
+  }
+}
+@supports (animation-timeline: scroll()) {
+  .article:not([dir='rtl']) :is(table, math[display='block']) {
+    animation: more linear;
+    animation-timeline: scroll(self inline);
+    mask-image: linear-gradient(to right, black calc(100% - var(--more)), transparent);
+  }
+}
+/* The colours of code (rich/code.ts). */
+::highlight(code-comment) {
+  color: var(--ot-muted);
+}
+::highlight(code-string) {
+  color: var(--ot-hue-green-text);
+}
+::highlight(code-number) {
+  color: var(--ot-hue-orange-text);
+}
+::highlight(code-word) {
+  color: var(--ot-hue-violet-text);
+}
+::highlight(code-name) {
+  color: var(--ot-hue-blue-text);
+}
+.note-card .article {
+  font-size: calc(1rem * var(--read-scale, 1));
+  line-height: 1.55;
 }
 
 /* A text in pages (reader/Pages.tsx): columns as tall as the page, one after the other. What scrolls inside a text cannot go
@@ -1226,6 +1712,9 @@
     white-space: pre-wrap;
     overflow: visible;
     box-decoration-break: clone;
+  }
+  & .article .code {
+    break-inside: auto;
   }
   & .article table {
     max-height: calc(var(--page-height) - 2rem);

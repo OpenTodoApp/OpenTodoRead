@@ -54,7 +54,7 @@ for people who run Read and the disclosure policy.
 | Server → search engine | `internal/discover` through `outbound.ForModel` | The engine the owner set up, when somebody searches for new sites and, every 8 hours, for each watcher told to look on the web: the words and the language |
 | Server → speech services | `internal/sound` through `outbound.ForSound` | The services the owner configured, only for an episode someone asked to have written or an article to have said |
 | Fetched text → browser | Article HTML, letters, titles, summaries | Whoever wrote the feed or the newsletter |
-| Fetched text → AI | Questions, summaries, passages, translations, tags, collections, rules on what articles are about, the five, ordering the memory | Whoever wrote the feed, trying to steer the model |
+| Fetched text → AI | Questions, summaries, passages, translations, tags, collections, rules on what articles are about, the five, front pages, ordering the memory | Whoever wrote the feed, trying to steer the model |
 | Host → data | `/data` volume | The operator, a backup, a stolen disk |
 | Page → phone app | The bridge (`web/src/appShell.ts`): today's five, sign-out, notifications on and off | The saved server's own page only: Android's web message listener and iOS's message handler accept the saved origin's main frame; an article's embedded page of another origin is not heard |
 | Phone app → server | `/api/v1/widget/today` and `/api/v1/widget/news`, with the widget's own key (`internal/server/widget.go`) | Whoever holds the key reads the titles, sources and reading state of today's five, and the notifications of the last days once the person allowed that phone, and nothing else |
@@ -197,12 +197,14 @@ for people who run Read and the disclosure policy.
 - **Mechanism:** the still picture comes through the image proxy, and the frame is made only by a press (`web/src/reader/Video.tsx`), at an
   address the server builds from an identifier of eleven letters (`content.VideoID`), for an article and for something kept. It is another site's frame, the only one the
   policy allows (`frame-src https://www.youtube-nocookie.com`, `internal/server/server.go`); no script of YouTube's runs in the app, and
-  an article cannot bring a frame of its own (`content.Clean`). A transcript is read into plain paragraphs and escaped
+  an article cannot bring a frame of its own (`content.Clean`): a YouTube frame in its page becomes a still picture through the image proxy and a
+  link, written from the eleven letters alone (`internal/content/tidy.go`), and a press on it makes the same frame (`playHere`,
+  `web/src/rich/dress.ts`). A transcript is read into plain paragraphs and escaped
   (`internal/transcript`), that of a Reader library too. A video added by its address asks YouTube for its title alone, from the server. To follow the video, the app
   hears the messages of that frame alone, from YouTube's address alone, and takes from them a number of seconds and whether it plays; it
   sends the frame one fixed message, that it listens.
 - **Verified by:** `TestSaveAVideo` (`internal/server/save_test.go`), `TestImportLibraryVideos` (`internal/server/library_test.go`),
-  `TestVideoID` (`internal/content/video_test.go`), `web/src/reader/Video.test.tsx`, `web/src/memory/KeptView.test.tsx`.
+  `TestVideoID` (`internal/content/video_test.go`), `TestTidy` (`internal/content/tidy_test.go`), `web/src/rich/rich.test.ts`, `web/src/reader/Video.test.tsx`, `web/src/memory/KeptView.test.tsx`.
 - **Not defended:** once pressed, YouTube sees the person's address, their browser, the video, and the address of this server, without
   which it does not play. It may keep something in the browser from then on.
 
@@ -235,7 +237,7 @@ A feed, a site, or whoever controls its DNS.
   non-http(s) schemes and user info, follows at most 5 redirects and checks each, ignores the environment's proxies, and limits time and
   size, before and after unpacking gzip (`internal/outbound/gzip.go`: only data that passes its checksum is read, and a broken
   answer is asked for once more, without compression); `internal/content` sanitises with bluemonday's user-content policy and rewrites images to the signed image
-  route (as are the picture a feed names beside an article and a podcast's cover); the image route serves only `image/*` and an SVG opened alone runs in a sandbox;
+  route (as are the picture a feed names beside an article and a podcast's cover); the larger copy of a picture that the viewer asks for is signed the same way (`data-large`), and an image is at most 25 MB; the image route serves only `image/*` and an SVG opened alone runs in a sandbox;
   with `w=640` it draws a large JPEG or PNG again, smaller (`internal/server/covers.go`): one at a time, its size read before
   its pixels and none over 3000 by 3000, by Go's own decoders, only for an address the server signed; the AI gets fetched text only
   inside `<material>`, which it cannot close, each article written by `ai.Article` (every value escaped), with
@@ -247,6 +249,11 @@ A feed, a site, or whoever controls its DNS.
   through the same client (`Client.Check` first, then the dialer's check), 20 seconds, 4 MB, HTML only, at most 60,000
   elements, three tries, never on the demo. The article found in it (`content.Article`) passes through `content.Clean`
   like a feed's HTML: same allow-list, images through the signed route; it reaches the AI as material like any article.
+  Formulas that come as MathML keep only the elements of MathML Core and a few attributes of size and spacing: no link, no style, no
+  `annotation-xml`, where HTML could hide (`mathElements`). Those written in TeX are drawn in the app by Temml, without its
+  commands that make links, pictures or attributes (`trust` off), at most 4000 characters each and 200 expansions; what it draws is MathML alone
+  (`web/src/rich/rich.test.ts`). Of the names a page gives its parts only those its own links lead to stay, each renamed `in-1`, `in-2`…, so none can pass for a part of the
+  app.
   The page is asked for once more, by the same way, a day after for an article the person chose, or when its feed changes
   (`lookAgain`); one that gives much less than before is not taken. What an article said before an edit is kept as plain
   text, at most ten versions of 200,000 characters, and compared in bounded time (`internal/diff`, `TestLongTexts`); the app
@@ -333,6 +340,15 @@ A feed, a site, or whoever controls its DNS.
 - **Defended, too:** a list of feeds that would turn the server into a fetcher of thousands of addresses, or keep
   private addresses as sources: an OPML import checks each address as the fetcher will (`Client.Check`) and skips the
   refused ones, and the server follows at most `store.MaxSources` (2,000) sources, by hand or by import.
+  Of a text with many addresses, `POST /api/v1/sources/look` asks at most 50, four at a time and 40 seconds each, through the same
+  fetcher, redirects included; the feeds of a file are only listed, not asked. A password in an address is not given back. What
+  sites say comes back as titles, shown as text. Closed on the demo. Verified by `TestManySourcesAtOnce`,
+  `TestManyReachesNoPrivateAddress`, `TestManyIsClosedOnTheDemo` (`internal/server/many_test.go`).
+- **Mending a broken source** (`POST /api/v1/sources/{id}/mend`) asks the address the source has and its own site, through the same fetcher, one
+  request of the person for each source. The page of the site may name a feed anywhere: only one on the same host, or on a host below or above
+  it, takes the place of the old address, so a domain that changed hands cannot slip another site into what the person reads through
+  this. A source with a name and password is only tried again, never looked for elsewhere. Closed on the demo. Verified by `TestMendASource`
+  (`internal/server/tidy_test.go`). Not defended: a new owner who serves a feed on the very same host.
 - **A source's name and password** (HTTP Basic) go to the site they were given for and nowhere else: same host and port,
   never from https to http; not to a subdomain, a redirect elsewhere, or a feed that moved to another site, which has to be
   given them anew. `outbound.Login` decides it for the first request and every redirect (`signIn`), whatever the caller asks.
@@ -379,7 +395,8 @@ A feed, a site, or whoever controls its DNS.
   shows in the memory, but the request has gone. Prompt injection is reduced, not
   removed: a convincing article can still bias a summary, a tag, the collection it is put in (or the name of a new one: at most
   two a day, 40 bytes, temporary, taken off with one button; `placeIn` in `internal/server/collect.go`, `TestPlaceIn`),
-  the five of today, where a kept article goes, or whether a rule on what articles are about takes it: the model answers only with the
+  the five of today, the articles of a front page (the model answers with numbers of those it was given, anything else is dropped;
+  `chooseFrontByAI` in `internal/server/fronts.go`, `TestFrontPageAboutSomething`), where a kept article goes, or whether a rule on what articles are about takes it: the model answers only with the
   numbers of the articles of its batch, anything else takes none, and what is done to them is the rule the person wrote
   (`about` in `internal/server/rulewords.go`, `TestRulesOnWhatArticlesAreAbout`). Those
   are all things the person sees and can change; no AI action reaches accounts, tokens, settings or the network.
@@ -442,7 +459,9 @@ A feed, a site, or whoever controls its DNS.
   mail sources, and has no enclosure and no feed address. A collection has what is kept in it and in those inside it: a feed
   shared before that was so (`shared_labels.all_in` = 0) goes on with only the articles put there, so an update shares nothing new.
   Web pages, books and documents kept are never in it. `X-Robots-Tag: noindex`. `demoDenied()` throughout.
-- **Verified by:** `TestShareACollection`, `TestSharedFeedIsNotGuessed`, `TestTheDemoSharesNothing`
+  A collection that is renamed keeps its address. Joined to another, its own address ends, so that whoever had it does not get the
+  articles of the other; the app says it before one is put inside, or joined to, a shared one, whose readers then have it too.
+- **Verified by:** `TestShareACollection`, `TestSharedFeedIsNotGuessed`, `TestTheDemoSharesNothing`, `TestJoinSharedCollections`
   (`internal/server/share_test.go`), `TestShareNeedsTheKey`, `TestShareFromBeforeStaysAsItWas` (`internal/store/share_test.go`).
 - **Not defended:** the address is the only lock: whoever gets it, from the person, a reader's export or a proxy's log, reads
   the feed until it is renewed or ended, and keeps what they copied. A rule or the AI adds to a shared collection what it

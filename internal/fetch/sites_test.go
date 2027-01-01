@@ -78,6 +78,10 @@ func TestFindOnRealSites(t *testing.T) {
 				k.page++
 				all.page++
 				lines = append(lines, fmt.Sprintf("PAGE\t%s\t%s\t%q %d\t%v", kind, address, found.Title, len(found.Feed.Items), took))
+			case found.Silent:
+				k.feed++
+				all.feed++
+				lines = append(lines, fmt.Sprintf("WAIT\t%s\t%s\t%s %q\t%v", kind, address, found.URL, found.Title, took))
 			default:
 				k.feed++
 				all.feed++

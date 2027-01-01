@@ -26,15 +26,23 @@ func (s *Server) bulkRoutes() {
 // keepMost is how many articles are kept at once, each a whole copy that is then read, placed and sent on.
 const keepMost = 500
 
-// lastBulk is the last change made to many articles, to take it back.
-type lastBulk struct {
+// undos are the last changes made to many articles or to collections, to take them back: the last one first, as each
+// was made on what the one before it left.
+type undos struct {
 	sync.Mutex
-	name string
-	undo *store.Undo
+	last []undoable
 }
 
+type undoable struct {
+	name string
+	back func(context.Context) error
+}
+
+// undoMost is how many changes can be taken back, one after the other.
+const undoMost = 20
+
 var (
-	errBulkItems = &failure{http.StatusBadRequest, "bulk", "Give 1 to 5000 article ids and what to do: read, new, later, skip, keep, label or unlabel."}
+	errBulkItems = &failure{http.StatusBadRequest, "bulk", "Give 1 to 5000 article ids and what to do: read, new, later, skip, keep, label or unlabel. What is kept is named by its own ids in kept, for label, unlabel and forget."}
 	errKeepMost  = &failure{http.StatusBadRequest, "keep", fmt.Sprintf("At most %d articles can be kept at once.", keepMost)}
 	errUndoOver  = &failure{http.StatusNotFound, "undo", "This can no longer be undone."}
 )
@@ -42,7 +50,9 @@ var (
 // itemsChange is one change to many articles.
 type itemsChange struct {
 	IDs []int64 `json:"ids"`
-	Do  string  `json:"do"`
+	// Kept are kept things by their own id, for label, unlabel and forget.
+	Kept []int64 `json:"kept"`
+	Do   string  `json:"do"`
 	// Until is for later: a time, or "someday", also when left out.
 	Until    string `json:"until"`
 	Label    string `json:"label"`
@@ -91,7 +101,12 @@ func (s *Server) changeItems(ctx context.Context, in itemsChange) (out itemsChan
 			seen[id], b.IDs = true, append(b.IDs, id)
 		}
 	}
-	if len(b.IDs) == 0 || len(b.IDs) > markMost {
+	b.Kept = slices.Compact(slices.Sorted(slices.Values(in.Kept)))
+	if n := len(b.IDs) + len(b.Kept); n == 0 || n > markMost {
+		return out, errBulkItems
+	}
+	files := in.Do == store.DoLabel || in.Do == store.DoUnlabel
+	if len(b.Kept) > 0 && !files && in.Do != store.DoForget || len(b.IDs) > 0 && in.Do == store.DoForget {
 		return out, errBulkItems
 	}
 	now := s.Now()
@@ -101,6 +116,9 @@ func (s *Server) changeItems(ctx context.Context, in itemsChange) (out itemsChan
 			return out, err
 		}
 	case store.DoLabel, store.DoUnlabel:
+		if clean, err := store.CleanLabel(b.Label); len(b.Kept) > 0 && (err != nil || clean != b.Label) {
+			return out, errLabelName
+		}
 		if b.Label == "" || utf8.RuneCountInString(b.Label) > labelMost {
 			return out, errLabel
 		}
@@ -114,7 +132,7 @@ func (s *Server) changeItems(ctx context.Context, in itemsChange) (out itemsChan
 	}
 	n, kept, undo, err := s.Store.ChangeItems(ctx, b, now)
 	if undo != nil && n > 0 {
-		out = itemsChanged{Changed: n, Kept: kept, Undo: s.canUndo(undo)}
+		out = itemsChanged{Changed: n, Kept: kept, Undo: s.canUndo(s.restoring(undo))}
 	}
 	switch {
 	case errors.Is(err, store.ErrState):
@@ -128,12 +146,21 @@ func (s *Server) changeItems(ctx context.Context, in itemsChange) (out itemsChan
 	return out, nil
 }
 
-// canUndo keeps how to take the last change back, and gives the name that does it.
-func (s *Server) canUndo(undo *store.Undo) string {
-	s.lastBulk.Lock()
-	defer s.lastBulk.Unlock()
-	s.lastBulk.name, s.lastBulk.undo = rand.Text(), undo
-	return s.lastBulk.name
+// restoring takes back a change of many articles.
+func (s *Server) restoring(undo *store.Undo) func(context.Context) error {
+	return func(ctx context.Context) error { return s.Store.Restore(ctx, undo) }
+}
+
+// canUndo keeps how to take a change back, and gives the name that does it.
+func (s *Server) canUndo(back func(context.Context) error) string {
+	s.undos.Lock()
+	defer s.undos.Unlock()
+	u := undoable{rand.Text(), back}
+	s.undos.last = append(s.undos.last, u)
+	if more := len(s.undos.last) - undoMost; more > 0 {
+		s.undos.last = slices.Delete(s.undos.last, 0, more)
+	}
+	return u.name
 }
 
 // changedMany has done what follows a change of many articles, as after one.
@@ -162,17 +189,18 @@ func (s *Server) bulkItems(w http.ResponseWriter, r *http.Request, _ *visitor) e
 	return nil
 }
 
-// takeBack undoes the last change of many articles, once.
+// takeBack undoes the last change of many articles or of collections, once; then the one before it can be.
 func (s *Server) takeBack(ctx context.Context, name string) error {
-	s.lastBulk.Lock()
-	defer s.lastBulk.Unlock()
-	if name == "" || s.lastBulk.undo == nil || s.lastBulk.name != name {
+	s.undos.Lock()
+	defer s.undos.Unlock()
+	at := len(s.undos.last) - 1
+	if at < 0 || s.undos.last[at].name != name {
 		return errUndoOver
 	}
-	if err := s.Store.Restore(ctx, s.lastBulk.undo); err != nil {
+	if err := s.undos.last[at].back(ctx); err != nil {
 		return err
 	}
-	s.lastBulk.undo = nil
+	s.undos.last = slices.Delete(s.undos.last, at, at+1)
 	s.wakeLinker()
 	return nil
 }
@@ -221,6 +249,7 @@ var errNoArticles = &failure{http.StatusBadRequest, "ids", "Give ids, or a list 
 func (s *Server) toolChange(ctx context.Context, decode func(any) error) (any, error) {
 	var in struct {
 		IDs     []int64
+		Kept    []int64
 		In      *listArgs
 		Except  []int64
 		Preview bool
@@ -238,6 +267,12 @@ func (s *Server) toolChange(ctx context.Context, decode func(any) error) (any, e
 			return nil, err
 		}
 		return map[string]any{"undone": true}, nil
+	}
+	if len(in.Kept) > 0 && len(in.IDs) == 0 && in.In == nil {
+		if in.Preview {
+			return map[string]any{"articles": len(in.Kept)}, nil
+		}
+		return s.changeItems(ctx, itemsChange{Kept: in.Kept, Do: in.Do, Label: in.To})
 	}
 	if (len(in.IDs) == 0) == (in.In == nil || *in.In == listArgs{}) {
 		return nil, errNoArticles
@@ -259,5 +294,5 @@ func (s *Server) toolChange(ctx context.Context, decode func(any) error) (any, e
 	if len(ids) == 0 {
 		return itemsChanged{}, nil
 	}
-	return s.changeItems(ctx, itemsChange{IDs: ids, Do: in.Do, Until: in.Until, Label: in.To, Category: in.To})
+	return s.changeItems(ctx, itemsChange{IDs: ids, Kept: in.Kept, Do: in.Do, Until: in.Until, Label: in.To, Category: in.To})
 }

@@ -1,5 +1,6 @@
 import { useId, useMemo, useState, type PointerEvent } from 'react'
 import type { Item } from '../api'
+import { useCollectionHue } from '../collections/hues'
 import type { Words } from '../i18n/words'
 import { Chip, hueOf, Icon } from '../ui'
 import { levels, nameIn } from './collections'
@@ -95,6 +96,7 @@ export function ItemRow({
   /** The person's thumb on it: more or less like this. */
   onCorrect?: (item: Item, more: boolean) => void
 }) {
+  const collectionHue = useCollectionHue()
   const [sheet, setSheet] = useState<'later' | true | false>(false)
   const [spread, setSpread] = useState(false)
   const versions = useId()
@@ -222,7 +224,7 @@ export function ItemRow({
                   {chips.length > 0 && (
                     <span className="flex shrink-0 items-center gap-1 max-lg:hidden @2xl:order-1">
                       <Chip
-                        hue={hueOf(chips[0])}
+                        hue={collectionHue(chips[0])}
                         temporary={temporary.has(chips[0])}
                         title={temporary.has(chips[0]) ? words.temporaryLabel : undefined}
                       >

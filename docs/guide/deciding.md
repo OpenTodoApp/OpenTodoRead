@@ -47,6 +47,10 @@ You also choose the typeface: the one of your device, **Literata**, made for boo
 
 **Pages**, in the same menu, turns the text a page at a time, as in a book, instead of scrolling it. On a wide window two pages stand side by side; with the **Wide** column there is one. On a phone swipe, or tap at the right and at the left of the screen; a tap in the middle brings the buttons back. On a computer press `→` and `←`, the space bar, turn the wheel, or use the two arrows at the foot, beside the number of the page. In pages long lines of code wrap. If you listen to the article the page turns with the voice. Podcasts, videos and the original pages of a PDF stay as they are.
 
+The number of a note opens the note right there: beside it on a computer, where resting the pointer is enough, and at the foot of the screen on a phone. **Go to it in the text** takes you to it, and **Back to where you were** returns you to your line. Code has a button that copies it, formulas are drawn, and a wide table scrolls sideways on its own.
+
+Press a picture to see it as large as your screen. The arrows, or a swipe, go through the pictures of the article; two taps, two fingers or the wheel bring one closer; `Esc`, or a swipe down, takes you back to the text.
+
 Leave an article half read and it opens at the same paragraph the next time, on your other devices too. Once you have reached its end it opens from the top.
 
 ## What changed in an article
@@ -85,6 +89,8 @@ The browser extension saves the page as you see it, also behind a sign-in, and t
 
 The page of a YouTube video, from a channel you follow or saved in the library, is an article with its player. YouTube is told nothing until you press it. Save the video with the browser extension and its transcript comes too: read it, highlight it, find its words later. Press a paragraph to watch from there; while the video plays, the text follows. It is the same for a video in your [memory](memory.md), and for one from a [Readwise Reader library](memory.md). YouTube shows a transcript only to who is on the page, so a video added by its address has none, and some videos have none at all. The words are often written by a machine, and can be wrong.
 
+A YouTube video inside an article plays in its place when you press it; until then it is only a picture from your server.
+
 ## Books and documents
 
 **+** in the library also takes a file: a book (EPUB), a PDF, a Word document (.docx), Markdown, text, a saved web page or a picture, up to 50 MB. It is read like any article: Read remembers where you are, finds its words and keeps your highlights. In a book, press a line of the contents to go to its chapter, or the number of a note to go to the note; the note’s own link takes you back. A PDF becomes text that fits your screen, so its figures and formulas are not there: choose **Pages** above it to see the pages as they are, with their number and a zoom, and **Text** to go back to where you were. Selecting, highlighting and following links are in the text. The pages need the connection; the original opens with `v` or from the end of the text. The file is kept as you gave it, also in your backups. A book locked by its shop, or a PDF with a password, cannot be read; a PDF made of pictures of pages has no text to search or highlight, and opens on its pages.
@@ -111,11 +117,19 @@ Turn off **Open on the five of today** in **Settings › Appearance** (`otr them
 
 A book, or an article, of ten minutes or more with at least three chapters or headings has a list button above it: **Contents**. It shows the chapters, the minutes each takes and the one you are in; press one to go there. **Listen** is then behind the three dots. An EPUB shows its own list of chapters when it has one. Everything else, and a book you added before Read could do this, shows the headings of its text.
 
+When the article is alone in a wide window the contents stay beside the text, in the margin, and say how many minutes are left. After you go to a chapter, **Back to where you were** takes you back.
+
+## From one article to the next
+
+The end of an article offers the next one to read, which is there already when you go to it. On a phone, pull the page up past its end and let go. With the keyboard, press the space bar once more.
+
 ## With the keyboard
 
 In a list, `j` and `k`, or the arrows, move; `Enter` or `→` opens, `d` puts off, `x` skips, `m` marks read or unread. `Ctrl+↓` marks an article read and goes to the next, `Shift+↓` leaves it unread and goes to the next. `v` begins choosing many: then `v` or `Enter` ticks the row you are on, `d`, `x` and `m` decide for all those chosen, and `Esc` ends it.
 
 In an article, `j` and `k` go to the next and the previous one, and the arrows scroll the text or, in pages, turn it, as the space bar does. `n` marks it read and goes to the next, `u` leaves it unread and goes to the next, `m` marks it read or unread. `f` reads the whole text from its page, or goes back to the feed's. `s` keeps it, `v` opens the original and `Esc` goes back.
+
+You can highlight without the mouse. `.` and `,` go from one paragraph to the next and back: a line beside it shows which. `h` highlights it, and again takes the highlight away; `a` writes a note on it. With some words selected, `h` and `a` are for those.
 
 From anywhere, `/` searches, and `g` followed by a letter goes to a place: `t` Today, `h` Podcasts, `l` Library, `m` what you kept, `g` the Galaxy, `e` Explore, `s` Settings. `?` shows all the keys, those of the screen you are on first.
 

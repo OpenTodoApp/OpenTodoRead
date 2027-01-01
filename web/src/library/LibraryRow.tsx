@@ -121,6 +121,8 @@ export function KeptLine({
   onOpen,
   onChanged,
   onGrab,
+  tick,
+  onPick,
 }: {
   kept: Kept
   words: Words
@@ -138,6 +140,10 @@ export function KeptLine({
   onChanged: () => void
   /** A press on it, which may become a drag to a collection. */
   onGrab?: (e: PointerEvent<HTMLElement>) => void
+  /** The person is choosing: whether this one is chosen, and how it is pressed. */
+  tick?: { on: boolean }
+  /** Chooses it or lets it go, with range all those up to it; held with a key, a press begins choosing. */
+  onPick?: (id: number, range: boolean) => void
 }) {
   const mark = marked ? k.marks[0] : undefined
   const places = k.collections.filter((c) => c !== within).map((c) => nameIn(c, within))
@@ -146,8 +152,13 @@ export function KeptLine({
       title={k.title}
       source={k.source}
       open={active}
-      press={{ onClick: () => onOpen(k.id) }}
-      onGrab={onGrab}
+      press={
+        tick
+          ? { role: 'checkbox', 'aria-checked': tick.on, onClick: (e) => onPick?.(k.id, e.shiftKey) }
+          : { onClick: (e) => (onPick && (e.metaKey || e.ctrlKey || e.shiftKey) ? onPick(k.id, false) : onOpen(k.id)) }
+      }
+      tick={tick}
+      onGrab={tick ? undefined : onGrab}
       beside
       under={
         mark && (
@@ -162,7 +173,7 @@ export function KeptLine({
           </span>
         )
       }
-      end={<KeptAct kept={k} words={words} demo={demo} onOpen={() => onOpen(k.id)} onChanged={onChanged} />}
+      end={!tick && <KeptAct kept={k} words={words} demo={demo} onOpen={() => onOpen(k.id)} onChanged={onChanged} />}
     >
       {places.length > 0 && (
         <>

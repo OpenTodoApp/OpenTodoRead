@@ -86,8 +86,8 @@ type Server struct {
 	vecs    vectors
 	// soundSizes are the sizes of the episodes whose hosts do not say them, by address (audio_part.go).
 	soundSizes sync.Map
-	// lastBulk is the last change of many articles, until it is taken back (bulk.go).
-	lastBulk lastBulk
+	// undos are the last changes of many articles, until they are taken back (bulk.go).
+	undos undos
 	// images are the images the image route fetched, kept on disk.
 	images *imageCache
 	// documents is held while a file is read.
@@ -221,6 +221,8 @@ func New(c Config) *Server {
 	s.speakingRoutes()
 	s.offlineRoutes()
 	s.collectRoutes()
+	s.shapeRoutes()
+	s.looseRoutes()
 	s.shareRoutes()
 	s.aiRoutes()
 	s.searchModelRoutes()
@@ -234,6 +236,7 @@ func New(c Config) *Server {
 	s.importRoutes()
 	s.askRoutes()
 	s.todayRoutes()
+	s.frontRoutes()
 	s.widgetRoutes()
 	s.correctRoutes()
 	s.orderRoutes()
@@ -351,7 +354,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			limit = maxSaved
 		case r.URL.Path == "/api/v1/files":
 			limit = maxDocument
-		case r.URL.Path == "/api/v1/opml":
+		case r.URL.Path == "/api/v1/opml", r.URL.Path == "/api/v1/sources/look", r.URL.Path == "/api/v1/sources/many":
 			limit = maxOPML
 		case r.URL.Path == partsPath:
 			limit = maxPart
@@ -406,10 +409,11 @@ type failure struct {
 
 func (f *failure) Error() string { return f.Code }
 
-// failureAt is a failure about an address that may not be the one asked for: the answer says which.
+// failureAt is a failure about an address that may not be the one asked for, or about a network: the answer says which.
 type failureAt struct {
 	*failure
-	url string
+	url     string
+	network string
 }
 
 func (f *failureAt) Unwrap() error { return f.failure }
@@ -442,7 +446,12 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	}
 	said := map[string]string{"code": f.Code, "message": f.Message}
 	if at := (*failureAt)(nil); errors.As(err, &at) {
-		said["url"] = at.url
+		if at.url != "" {
+			said["url"] = at.url
+		}
+		if at.network != "" {
+			said["network"] = at.network
+		}
 	}
 	s.answer(w, f.status, map[string]any{"error": said})
 }
@@ -482,12 +491,12 @@ func (s *Server) app(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 		return errNotFound
 	}
 	name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
-	// The app's own addresses (the reader, the sources page, the galaxy, Explore, the podcasts, the library, the memory, the settings and their sections) are its page.
+	// The app's own addresses (the reader, the sources page, the galaxy, Explore, the podcasts, the library, the collections, what is to be filed, the front pages, the memory, the settings and their sections) are its page.
 	// /share is where the phone's share menu sends a page (the manifest's share target); /theme is where a theme link opens.
 	switch top, _, below := strings.Cut(name, "/"); {
-	case name == "", name == "sources", name == "statistics", name == "share", name == "settings", name == "library", name == "galaxy", name == "explore", name == "podcasts", name == "memory", name == "theme",
+	case name == "", name == "sources", name == "statistics", name == "share", name == "settings", name == "library", name == "galaxy", name == "collections", name == "tidy", name == "explore", name == "podcasts", name == "memory", name == "theme",
 		name == "listen", // where the podcasts were
-		below && (top == "settings" || top == "podcasts"):
+		below && (top == "settings" || top == "podcasts" || top == "fronts"):
 		name = "index.html"
 	}
 	info, err := fs.Stat(s.App, name)
