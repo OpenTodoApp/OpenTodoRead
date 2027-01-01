@@ -139,6 +139,7 @@ func (s *Store) OrderLabels(ctx context.Context, labels []string, now time.Time)
 				return ErrNotFound
 			}
 			// One the AI made has no place until the person keeps it: it goes by itself once it is empty.
+			// #nosec G202 -- a fixed condition
 			if _, err := tx.ExecContext(ctx, `INSERT INTO collections (label, place, made_at) SELECT ?1, ?2, ?3 WHERE NOT `+temporary("?1")+`
 				ON CONFLICT DO UPDATE SET place = excluded.place`, l, i+1, now.Unix()); err != nil {
 				return err

@@ -139,7 +139,7 @@ export function KeptFront({
         <button
           type="button"
           onClick={onCollections}
-          className="inline-flex cursor-pointer items-center gap-1 text-meta font-semibold text-muted hover:text-strong max-lg:min-h-11"
+          className="inline-flex min-h-6 cursor-pointer items-center gap-1 text-meta font-semibold text-muted hover:text-strong max-lg:min-h-11"
         >
           {w.shelves} <Icon name="chevron-right" size="xs" />
         </button>
