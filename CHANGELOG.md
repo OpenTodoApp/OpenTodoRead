@@ -10,6 +10,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **From the demo to your own server, in the phone apps.** The demo has **Use your own server**, and the sign-in page **Change server**, so
   the app need not be installed again. It needs the next version of the apps
   ([#321](https://github.com/OpenTodoApp/OpenTodoRead/issues/321)).
+- **Mark all heard, for every podcast or a whole folder,** behind the three dots of the podcasts, and of a folder that has articles too.
+  *For scripts:* `episodes` in `POST /api/v1/items/read`
+  ([#324](https://github.com/OpenTodoApp/OpenTodoRead/issues/324)).
 
 ## 0.13.0 - 2027-01-01
 

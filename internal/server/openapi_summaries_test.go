@@ -114,7 +114,7 @@ var apiDocs = map[string]apiDoc{
 	"GET /api/v1/items/{id}/audio":             {"Articles", "The sound of a podcast's episode, through the server, so that no source sees who listens, or the one made of an article; with `Range`, a part of it. Not on the demo."},
 	"GET /api/v1/items/{id}/changes":           {"Articles", "What changed in an article since it came out, or since another of its old versions (from)."},
 	"GET /api/v1/items/{id}/similar":           {"Articles", "Articles similar to one, by their vectors."},
-	"POST /api/v1/items/read":                  {"Articles", "Marks many articles read at once: those of a list (`source`, `folder`, up to the number `upTo`), or up to 5000 by their `ids`, which `read: false` marks unread again."},
+	"POST /api/v1/items/read":                  {"Articles", "Marks many articles read at once: those of a list (`source`, `folder`, up to the number `upTo`; with `episodes` the episodes there, or those of every podcast, in place of the articles), or up to 5000 by their `ids`, which `read: false` marks unread again."},
 	"GET /api/v1/image":                        {"Articles", "An image of an article or the cover of a podcast, through the server, so that no source sees who reads it; `w=640` gives a large one no larger than that."},
 	"PUT /api/v1/items/{id}/labels/{label}":    {"Articles", "Puts a label (a collection) on an article."},
 	"DELETE /api/v1/items/{id}/labels/{label}": {"Articles", "Takes a label off an article."},

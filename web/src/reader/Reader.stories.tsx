@@ -402,7 +402,7 @@ export const ShareOn: StoryObj = {
 export const MarkAll: StoryObj = {
   render: () => (
     <div className="h-dvh bg-canvas">
-      <MarkAllDialog words={words} title={words.everything} count={42} onYes={nothing} onClose={nothing} />
+      <MarkAllDialog words={words} of={[{ title: words.everything, count: 42 }]} onYes={nothing} onClose={nothing} />
     </div>
   ),
 }

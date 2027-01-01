@@ -27,6 +27,7 @@ export function ListHeader({
   onNotify,
   onQueue,
   onMarkAll,
+  onMarkHeard,
   onSelect,
   onEdit,
   columns,
@@ -60,6 +61,8 @@ export function ListHeader({
   onQueue?: () => void
   /** Absent when there is nothing to mark read here. */
   onMarkAll?: () => void
+  /** Marks the episodes of a folder that has articles too heard. */
+  onMarkHeard?: () => void
   /** Choosing many articles, to decide on them at once; absent when there are none. */
   onSelect?: { on: boolean; run: () => void }
   /** Edits what is shown (a watcher); absent when there is nothing to edit. */
@@ -108,6 +111,7 @@ export function ListHeader({
       : []),
     ...more,
     ...(onMarkAll ? [{ icon: 'list-checks' as const, label: words.markAllRead, run: onMarkAll }] : []),
+    ...(onMarkHeard ? [{ icon: 'headphones' as const, label: words.markAllHeard, run: onMarkHeard }] : []),
     ...(onQueue ? [{ icon: 'list-end' as const, label: words.allToQueue, run: onQueue }] : []),
     ...(order
       ? [{ icon: 'arrow-up-down' as const, label: words.oldestFirst, on: order.oldest, run: order.onTurn }]

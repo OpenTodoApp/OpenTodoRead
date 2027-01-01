@@ -14,6 +14,8 @@ The first episode has the whole player: drag the line, go back or ahead, change 
 
 **Mark heard** sends away an episode you are done with, also halfway: it leaves the page, the player and **Up next**. It is the tick, the first of the buttons that every episode has, here and on its own page. **Undo** brings it back. The others put it off, keep it or skip it, and the dots put it in a collection. The magnifier looks among the episodes alone.
 
+After weeks away, **Mark all heard**, behind the three dots at the top, starts again from nothing: the new episodes of every podcast, or of one folder. A folder that has articles too has it in its own menu, beside **Mark all read**, which leaves the episodes alone.
+
 ## The page of a podcast
 
 It has what the podcast says of itself and all its episodes. **Listen** plays the first you have not heard. The rest is behind the three dots at the top: **Oldest first**, for a story told in order, **Pin to the sidebar**, **Notify new episodes**, **Mark all heard**.

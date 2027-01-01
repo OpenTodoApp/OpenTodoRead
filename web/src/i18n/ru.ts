@@ -1027,6 +1027,8 @@ export const ru: Words = {
   markAllHeard: 'Отметить всё прослушанным',
   markAllHeardAsk: (n) => `Отметить прослушанными ${n} ${p(n, 'выпуск', 'выпуска', 'выпусков')}?`,
   markAllHeardBody: (podcast) => `Все новые выпуски «${podcast}». Отменить это нельзя.`,
+  markEveryHeardBody: 'Все новые выпуски ваших подкастов. Отменить это нельзя.',
+  markWhich: 'Какие подкасты',
   markAllHeardSure: (n) => `Отметить прослушанными: ${n}`,
   nothingToHear: 'Здесь будут подкасты, на которые вы подписаны.',
   shelves: 'Полки',

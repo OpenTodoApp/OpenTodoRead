@@ -1133,7 +1133,8 @@ export const api = {
   ) => call<void>('PATCH', `/api/v1/items/${id}`, state),
   /** Tells where the person is in an episode, also while the page closes. */
   hear: (id: number, heard: Heard) => call<void>('PATCH', `/api/v1/items/${id}`, heard, undefined, undefined, true),
-  markRead: (p: { source?: string; folder?: string; upTo: number }) =>
+  /** Marks every article read, or with episodes every episode heard, of what is given. */
+  markRead: (p: { source?: string; folder?: string; episodes?: boolean; upTo: number }) =>
     call<{ marked: number }>('POST', '/api/v1/items/read', p),
   label: (id: number, label: string, on: boolean) =>
     call<void>(on ? 'PUT' : 'DELETE', `/api/v1/items/${id}/labels/${encodeURIComponent(label)}`),

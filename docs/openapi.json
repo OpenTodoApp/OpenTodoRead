@@ -4695,6 +4695,9 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "episodes": {
+                    "type": "boolean"
+                  },
                   "folder": {
                     "type": "string"
                   },
@@ -4760,7 +4763,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "Marks many articles read at once: those of a list (`source`, `folder`, up to the number `upTo`), or up to 5000 by their `ids`, which `read: false` marks unread again.",
+        "summary": "Marks many articles read at once: those of a list (`source`, `folder`, up to the number `upTo`; with `episodes` the episodes there, or those of every podcast, in place of the articles), or up to 5000 by their `ids`, which `read: false` marks unread again.",
         "tags": [
           "Articles"
         ]

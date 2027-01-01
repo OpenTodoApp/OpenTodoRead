@@ -1722,6 +1722,41 @@ describe('Reader', () => {
     await waitFor(() => expect(location.pathname).toBe('/podcasts'))
   })
 
+  it('marks the episodes of every podcast heard, or those of one folder', async () => {
+    const calls = server()
+    const answer = globalThis.fetch
+    const source = { url: '', title: '', siteUrl: '', last: '2026-12-20T10:00:00Z' }
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url !== '/api/v1/sources') return answer(url, init)
+      const sources = [
+        { ...source, id: 'p1', name: 'Low Tide', podcast: true, folder: 'Sea', unread: 3, episodes: 3 },
+        { ...source, id: 'p2', name: 'High Tide', podcast: true, folder: '', unread: 2, episodes: 2 },
+        { ...source, id: 's1', name: 'Harbour news', folder: 'Sea', unread: 4 },
+      ]
+      return new Response(JSON.stringify({ sources }))
+    })
+    const marked = () =>
+      calls.filter((c) => c.url === '/api/v1/items/read').map((c) => JSON.parse(c.body!) as Record<string, unknown>)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await sidebar().findByRole('button', { name: en.podcasts }))
+    const page = within(await screen.findByRole('main', { name: en.podcasts }))
+    const ask = async () => {
+      fireEvent.click(await page.findByRole('button', { name: en.listOptions }))
+      fireEvent.click(await screen.findByRole('button', { name: en.markAllHeard }))
+      return within(await screen.findByRole('dialog', { name: en.markAllHeardAsk(5) }))
+    }
+    fireEvent.click((await ask()).getByRole('button', { name: en.markAllHeardSure(5) }))
+    await waitFor(() => expect(marked()).toHaveLength(1))
+    expect(marked()[0]).toMatchObject({ episodes: true })
+    expect(marked()[0].folder).toBeUndefined()
+
+    const dialog = await ask()
+    fireEvent.change(dialog.getByRole('combobox', { name: en.markWhich }), { target: { value: '1' } })
+    fireEvent.click(screen.getByRole('button', { name: en.markAllHeardSure(3) }))
+    await waitFor(() => expect(marked()).toHaveLength(2))
+    expect(marked()[1]).toMatchObject({ episodes: true, folder: 'Sea' })
+  })
+
   const low = { id: 's1', name: 'Low Tide', podcast: true, last: '2026-12-20T10:00:00Z' }
   it.each([
     ['a podcast and a source with nothing yet', [low, { id: 's2', name: 'New' }], true],

@@ -1053,6 +1053,8 @@ export const en = {
   markAllHeard: 'Mark all heard',
   markAllHeardAsk: (n: number) => (n === 1 ? 'Mark 1 episode heard?' : `Mark ${n} episodes heard?`),
   markAllHeardBody: (podcast: string) => `Every new episode of “${podcast}”. This cannot be undone.`,
+  markEveryHeardBody: 'Every new episode of your podcasts. This cannot be undone.',
+  markWhich: 'Which podcasts',
   markAllHeardSure: (n: number) => `Mark ${n} heard`,
   nothingToHear: 'The podcasts you follow will be here.',
   shelves: 'Shelves',
@@ -2979,6 +2981,8 @@ export const it: Words = {
   markAllHeardAsk: (n: number) =>
     n === 1 ? 'Segnare 1 episodio come ascoltato?' : `Segnare ${n} episodi come ascoltati?`,
   markAllHeardBody: (podcast: string) => `Tutti i nuovi episodi di «${podcast}». Non si può annullare.`,
+  markEveryHeardBody: 'Tutti i nuovi episodi dei tuoi podcast. Non si può annullare.',
+  markWhich: 'Quali podcast',
   markAllHeardSure: (n: number) => (n === 1 ? 'Segna 1 come ascoltato' : `Segna ${n} come ascoltati`),
   nothingToHear: 'Qui trovi i podcast che segui.',
   shelves: 'Scaffali',

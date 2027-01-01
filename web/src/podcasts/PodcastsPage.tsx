@@ -9,6 +9,7 @@ import { useQueue } from '../player/useQueue'
 import { useQueueAll } from '../player/useQueueActions'
 import { Episode } from '../reader/Episode'
 import { EntryBar } from '../reader/EntryBar'
+import { ListMenu } from '../reader/ListMenu'
 import { Button, Icon, Problem } from '../ui'
 import { Cover, Glow } from './Cover'
 import { EpisodeRow, EpisodeSheet, lengthOf, useHears, type Acts } from './EpisodeRow'
@@ -55,6 +56,7 @@ export function PodcastsPage({
   fieldRef,
   onShow,
   onAdd,
+  onMarkAll,
   onMenu,
   onListen,
   ...acts
@@ -70,6 +72,8 @@ export function PodcastsPage({
   onShow: (id: string) => void
   /** Follows a podcast; absent where nothing can be followed. */
   onAdd: () => void
+  /** Marks the episodes of every podcast heard, or of a folder; absent when everything was heard. */
+  onMarkAll?: () => void
   /** Opens the sidebar on a phone. */
   onMenu: () => void
 }) {
@@ -168,6 +172,11 @@ export function PodcastsPage({
                 <Icon name="plus" />
               </Button>
             )}
+            <ListMenu
+              words={words}
+              title={words.podcasts}
+              acts={onMarkAll ? [{ icon: 'list-checks', label: words.markAllHeard, run: onMarkAll }] : []}
+            />
           </>
         )}
         <MenuButton words={words} onMenu={onMenu} />

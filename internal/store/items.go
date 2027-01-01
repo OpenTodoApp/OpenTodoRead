@@ -836,7 +836,7 @@ func (s *Store) CountLater(ctx context.Context) (n int, err error) {
 }
 
 // MarkAllRead marks read every item that q lists (without its limit) up to and including the newest one shown: the
-// episodes of a podcast only when it is the source.
+// episodes of a podcast only when it is the source, or when q asks for them: then they are all it marks.
 func (s *Store) MarkAllRead(ctx context.Context, q Query, upTo int64, now time.Time) (int64, error) {
 	var where []string
 	args := []any{now.Unix(), upTo, now.Unix()}
@@ -848,7 +848,9 @@ func (s *Store) MarkAllRead(ctx context.Context, q Query, upTo int64, now time.T
 		where = append(where, "sub.folder = ?")
 		args = append(args, q.Folder)
 	}
-	if q.apart() {
+	if q.Episodes {
+		where = append(where, isAudio)
+	} else if q.apart() {
 		where = append(where, "NOT "+isAudio)
 	}
 	extra := ""
