@@ -135,10 +135,19 @@ export function KeptFront({
   const tops = below(collections)
   return (
     <>
+      <h2 className="mt-4">
+        <button
+          type="button"
+          onClick={onCollections}
+          className="inline-flex cursor-pointer items-center gap-1 text-meta font-semibold text-muted hover:text-strong max-lg:min-h-11"
+        >
+          {w.shelves} <Icon name="chevron-right" size="xs" />
+        </button>
+      </h2>
       {tops.length > 0 && (
         <ul
           aria-label={w.shelves}
-          className="mt-4 flex flex-wrap gap-x-5 max-lg:-mx-5 max-lg:flex-nowrap max-lg:scroll-px-5 max-lg:overflow-x-auto max-lg:px-5 max-lg:[scrollbar-width:none]"
+          className="flex flex-wrap gap-x-5 max-lg:-mx-5 max-lg:flex-nowrap max-lg:scroll-px-5 max-lg:overflow-x-auto max-lg:px-5 max-lg:[scrollbar-width:none]"
         >
           {tops.map((c) => (
             <CollectionLink key={c} name={levels(c)} of={c} onOpen={() => onCollection(c)} />
@@ -202,9 +211,6 @@ export function KeptFront({
                 <Icon name="inbox" /> {words.unplaced}
               </Button>
             )}
-            <Button className="max-lg:min-h-11" onClick={onCollections}>
-              <Icon name="tag" /> {words.labels}
-            </Button>
           </nav>
         </>
       )}

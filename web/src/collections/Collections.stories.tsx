@@ -3,7 +3,7 @@ import type { LabelCount, LabelCover } from '../api'
 import { it as words } from '../i18n/words'
 import type { ListAct } from '../reader/ListMenu'
 import { CollectionsPage } from './CollectionsPage'
-import { EditCollection, JoinCollection, RemoveCollection } from './EditCollection'
+import { EditCollection, JoinCollection, MoveCollection, RemoveCollection } from './EditCollection'
 
 // The collections shaped by the person: their page, and the dialogs that change one.
 const meta: Meta = { title: 'Collections/Raccolte', parameters: { layout: 'fullscreen' } }
@@ -50,7 +50,7 @@ const acts = (): ListAct[] => [
   { icon: 'pencil', label: words.shape.edit, run: nothing },
   { icon: 'plus', label: words.shape.newIn, run: nothing },
   { icon: 'layers', label: words.shape.join, run: nothing },
-  { icon: 'trash-2', label: words.shape.remove, run: nothing },
+  { icon: 'trash-2', label: words.shape.remove, run: nothing, apart: true },
 ]
 
 const page = (list: LabelCount[]) => (
@@ -93,6 +93,18 @@ export const IntoShared: StoryObj = {
 
 export const Join: StoryObj = {
   render: () => <JoinCollection words={words} labels={labels} at="Europa" onJoin={saved} onClose={nothing} />,
+}
+
+export const Move: StoryObj = {
+  render: () => (
+    <MoveCollection
+      words={words}
+      at="Europa"
+      beside={['Da usare a lezione', 'Tecnologia', 'Europa', 'Cucina', 'Vento e correnti']}
+      onMove={nothing}
+      onClose={nothing}
+    />
+  ),
 }
 
 export const Remove: StoryObj = {

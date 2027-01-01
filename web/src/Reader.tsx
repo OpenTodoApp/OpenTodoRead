@@ -1774,9 +1774,10 @@ export function Reader({
               labels={labels}
               covers={covers}
               acts={(label) => [
-                ...shaping.acts(label, true),
-                ...pinAct(label),
-                ...(demo ? [] : [{ icon: 'share-2' as const, label: words.shareFeed, run: () => setSharing(label) }]),
+                ...shaping.acts(label, [
+                  ...pinAct(label),
+                  ...(demo ? [] : [{ icon: 'share-2' as const, label: words.shareFeed, run: () => setSharing(label) }]),
+                ]),
                 shaping.removal(label),
               ]}
               onOpen={(label) => visit({ show: 'all', label })}

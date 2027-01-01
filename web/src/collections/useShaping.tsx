@@ -3,9 +3,9 @@ import { api, type LabelChanged, type LabelCount } from '../api'
 import type { Words } from '../i18n/words'
 import { below, insideOf, isIn, levels, movedBeside } from '../reader/collections'
 import type { ListAct } from '../reader/ListMenu'
-import { EditCollection, JoinCollection, RemoveCollection, sharedBy } from './EditCollection'
+import { EditCollection, JoinCollection, MoveCollection, RemoveCollection, sharedBy } from './EditCollection'
 
-type Doing = { do: 'edit'; at?: string; inside?: string } | { do: 'join' | 'remove'; at: string }
+type Doing = { do: 'edit'; at?: string; inside?: string } | { do: 'join' | 'move' | 'remove'; at: string }
 /** What was done, which can be taken back for a while. */
 type Undo = { text: string; run: () => void; stay: number }
 
@@ -76,30 +76,27 @@ export function useShaping({
     )
   }
 
-  /** What can be done with a collection, by name; where they are shown in their order, moving it too. */
-  function acts(label: string, ordered = false): ListAct[] {
-    const up = insideOf(label)
-    const beside = below(names, names.includes(up) ? up : undefined)
-    const i = beside.indexOf(label)
-    return [
-      { icon: 'pencil', label: w.edit, run: () => setDoing({ do: 'edit', at: label }) },
-      ...(label.split('/').length < 4
-        ? [{ icon: 'plus' as const, label: w.newIn, run: () => setDoing({ do: 'edit', inside: label }) }]
-        : []),
-      ...(names.some((n) => !isIn(n, label))
-        ? [{ icon: 'layers' as const, label: w.join, run: () => setDoing({ do: 'join', at: label }) }]
-        : []),
-      ...(ordered && i > 0
-        ? [{ icon: 'arrow-up' as const, label: w.earlier, run: () => order(label, beside[i - 1], false) }]
-        : []),
-      ...(ordered && i >= 0 && i < beside.length - 1
-        ? [{ icon: 'arrow-down' as const, label: w.later, run: () => order(label, beside[i + 1], true) }]
-        : []),
-    ]
-  }
+  /** Those side by side with one, itself too. */
+  const siblings = (label: string) => below(names, names.includes(insideOf(label)) ? insideOf(label) : undefined)
+
+  /** What can be done with a collection, by name; `more` is what the app does with any place, and deleting is last. */
+  const acts = (label: string, more: ListAct[] = []): ListAct[] => [
+    { icon: 'pencil', label: w.edit, run: () => setDoing({ do: 'edit', at: label }) },
+    ...more,
+    ...(label.split('/').length < 4
+      ? [{ icon: 'plus' as const, label: w.newIn, run: () => setDoing({ do: 'edit', inside: label }) }]
+      : []),
+    ...(siblings(label).length > 1
+      ? [{ icon: 'arrow-up-down' as const, label: w.move, run: () => setDoing({ do: 'move', at: label }) }]
+      : []),
+    ...(names.some((n) => !isIn(n, label))
+      ? [{ icon: 'layers' as const, label: w.join, run: () => setDoing({ do: 'join', at: label }) }]
+      : []),
+  ]
   const removal = (label: string): ListAct => ({
     icon: 'trash-2',
     label: w.remove,
+    apart: true,
     run: () => setDoing({ do: 'remove', at: label }),
   })
 
@@ -130,6 +127,19 @@ export function useShaping({
         at={doing.at}
         onClose={close}
         onJoin={(to) => rename(doing.at, to, true)}
+      />
+    )
+  else if (doing?.do === 'move')
+    dialog = (
+      <MoveCollection
+        words={words}
+        at={doing.at}
+        beside={siblings(doing.at)}
+        onClose={close}
+        onMove={(to, after) => {
+          close()
+          order(doing.at, to, after)
+        }}
       />
     )
   else if (doing?.do === 'remove')

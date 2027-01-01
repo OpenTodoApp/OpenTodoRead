@@ -16,7 +16,7 @@ I tre puntini accanto al nome, o in cima alla sua pagina, la cambiano:
 
 - **Modifica** ha il nome, la raccolta in cui sta e il colore. Quelle al suo interno hanno lo stesso colore, a meno che tu non ne dia loro uno.
 - **Nuova raccolta qui dentro** e **Unisci a un’altra**, che di due ne fa una. Anche dare a una raccolta il nome di un’altra le unisce, e il pulsante lo dice.
-- **Sposta prima** e **Sposta dopo** la mettono nell’ordine che vuoi, qui e in ogni menu. Con il mouse, trascinala tra altre due, o sopra una per metterla dentro.
+- **Sposta** la mette nell’ordine che vuoi, qui e in ogni menu. Con il mouse, trascinala tra altre due, o sopra una per metterla dentro.
 - **Elimina** toglie la raccolta e quelle al suo interno. Quello che contenevano resta in Read, e nelle altre tue raccolte.
 
 Con una raccolta va tutto il resto: gli articoli, le tue [regole](rules.md), il suo posto nella barra laterale e l’indirizzo a cui è condivisa. **Annulla**, in fondo alla pagina, torna indietro.

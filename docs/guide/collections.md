@@ -16,7 +16,7 @@ The three dots beside a name, or at the top of its page, change it:
 
 - **Edit** has its name, the collection it is inside and its colour. Those inside it have the same colour, unless you give them their own.
 - **New collection inside** and **Join with another**, which puts two in one. Giving a collection the name of another joins them too, and the button says so.
-- **Move earlier** and **Move later** put it in the order you want, here and in every menu. With a mouse, drag it between two others, or onto one to put it inside.
+- **Move** puts it in the order you want, here and in every menu. With a mouse, drag it between two others, or onto one to put it inside.
 - **Delete** takes away the collection and those inside it. What was in them stays in Read, and in your other collections.
 
 Everything goes along with a collection: its articles, your [rules](rules.md), its place in the sidebar and the address it is shared at. **Undo**, at the foot of the page, takes the change back.

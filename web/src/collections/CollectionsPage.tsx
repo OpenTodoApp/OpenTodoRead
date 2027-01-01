@@ -97,7 +97,7 @@ export function CollectionsPage({
           </div>
         )}
         {looked && shown.length === 0 && <p className="mt-12 part-title">{words.noResults}</p>}
-        <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-9">
+        <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-9">
           {shown.map((name) => {
             const l = labels.find((x) => x.label === name)!
             return (
@@ -149,7 +149,7 @@ function Card({
     <li className="group/card relative min-w-0 select-none data-dragging:opacity-40" onPointerDown={onPointerDown}>
       <Art of={of.label} cover={cover} />
       <div className="mt-2 flex items-start gap-1">
-        <div className="min-w-0 flex-1 pt-1 max-lg:pt-2.5">
+        <div className="min-w-0 flex-1 pt-1">
           <button
             type="button"
             onClick={onOpen}
@@ -170,7 +170,7 @@ function Card({
           </button>
           {inside.length > 0 && <p className="mt-0.5 truncate text-meta text-muted">{inside.map(levels).join(', ')}</p>}
         </div>
-        <span className="relative z-raised -me-2 max-lg:-me-3">
+        <span className="relative z-raised -me-2 max-lg:-my-2 max-lg:-me-3">
           <ListMenu words={words} title={name} label={words.shape.optionsOf(name)} acts={acts} />
         </span>
       </div>
@@ -188,17 +188,23 @@ function Card({
   )
 }
 
-/** The cover: the last pictures in it, or its last titles on its colour. */
+/** The least a picture has to be across to be worth a cover: smaller ones are marks and icons. */
+const SMALL = 240
+
+/** The cover, in the colour of the collection: the last pictures in it, or its last titles. */
 function Art({ of, cover }: { of: string; cover?: LabelCover }) {
   const hueOf = useCollectionHue()
-  const [missing, setMissing] = useState<string[]>([])
-  const pictures = cover?.pictures.filter((p) => !missing.includes(p)) ?? []
+  // Those that do not come, and those too small to fill their place.
+  const [unfit, setUnfit] = useState<string[]>([])
+  const pictures = cover?.pictures.filter((p) => !unfit.includes(p)) ?? []
+  const leave = (p: string) => setUnfit((m) => [...m, p])
   const box =
-    'aspect-[4/3] w-full overflow-hidden rounded-card transition-shadow duration-(--duration-ui) group-hover/card:shadow-2'
+    'aspect-[4/3] w-full overflow-hidden rounded-card bg-hue-soft transition-shadow duration-(--duration-ui) group-hover/card:shadow-2'
   if (pictures.length > 0)
     return (
       <div
-        className={`${box} grid gap-0.5 bg-surface ${pictures.length === 1 ? '' : pictures.length === 2 ? 'grid-cols-2' : 'grid-cols-3 grid-rows-2'}`}
+        data-hue={hueOf(of)}
+        className={`${box} grid gap-1 p-1.5 ${pictures.length === 1 ? '' : pictures.length === 2 ? 'grid-cols-2' : 'grid-cols-3 grid-rows-2'}`}
       >
         {pictures.map((p, i) => (
           <img
@@ -208,8 +214,9 @@ function Art({ of, cover }: { of: string; cover?: LabelCover }) {
             draggable={false}
             loading="lazy"
             decoding="async"
-            onError={() => setMissing((m) => [...m, p])}
-            className={`size-full min-h-0 min-w-0 bg-sunken object-cover ${pictures.length > 2 && i === 0 ? 'col-span-2 row-span-2' : ''}`}
+            onLoad={(e) => e.currentTarget.naturalWidth < SMALL && leave(p)}
+            onError={() => leave(p)}
+            className={`size-full min-h-0 min-w-0 rounded-picture object-cover ${pictures.length > 2 && i === 0 ? 'col-span-2 row-span-2' : ''}`}
           />
         ))}
       </div>
@@ -219,7 +226,7 @@ function Art({ of, cover }: { of: string; cover?: LabelCover }) {
     <div
       aria-hidden="true"
       data-hue={hueOf(of)}
-      className={`${box} flex flex-col gap-1.5 bg-hue-soft p-3.5 font-serif text-strong lg:p-4`}
+      className={`${box} flex flex-col gap-1.5 p-3.5 font-serif text-strong lg:p-4`}
     >
       {titles.map((t, i) => (
         <p key={t} className={i === 0 ? 'line-clamp-3 text-[1.0625rem] leading-snug' : 'line-clamp-1 text-meta'}>

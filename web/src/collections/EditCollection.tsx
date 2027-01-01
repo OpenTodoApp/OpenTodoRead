@@ -4,6 +4,7 @@ import type { Words } from '../i18n/words'
 import { clean, insideOf, isIn, levels, nameIn, sameName } from '../reader/collections'
 import { Dialog } from '../reader/Dialog'
 import { Button, Choices, Field, HUES, Icon, Problem, Select, type Hue } from '../ui'
+import { Dot } from './Dot'
 import { hueIn } from './hues'
 
 /** What a collection is to be: its whole name, and its colour, '' for that of its name. */
@@ -61,7 +62,7 @@ export function EditCollection({
     }
   }
   return (
-    <Dialog title={at ? levels(at) : words.newLabel} words={words} onClose={onClose}>
+    <Dialog title={at ? w.editTitle : words.newLabel} words={words} onClose={onClose}>
       <form onSubmit={save} className="flex flex-col gap-5">
         <Field label={w.name} value={name} onChange={(e) => setName(e.target.value)} maxLength={200} data-focus />
         {(others.length > 0 || within) && (
@@ -81,25 +82,17 @@ export function EditCollection({
         )}
         <div className="flex flex-col gap-1.5">
           <p className="text-meta font-medium text-default">{words.colour}</p>
+          {/* One chosen already goes back, pressed again, to the one it would have by itself. */}
           <Choices
             label={words.colour}
-            options={[{ id: '' as Hue | '', name: w.asName }, ...HUES.map((h) => ({ id: h, name: words.hues[h] }))]}
-            value={hue}
-            onChange={setHue}
-            className="-mx-1.5 grid grid-cols-7 justify-items-center gap-1 sm:grid-cols-13"
+            options={HUES.map((h) => ({ id: h, name: words.hues[h] }))}
+            value={hue || hueIn(own, to || at || '·')}
+            onChange={(h) => setHue(h === hue ? '' : h)}
+            className="-mx-1.5 grid grid-cols-6 justify-items-center gap-1 sm:grid-cols-12"
           >
             {(h, on) => (
               <span className={`rounded-full p-0.5 ${on ? 'ring-2 ring-focus' : ''}`}>
-                {h ? (
-                  <span data-hue={h} className="block size-6 rounded-full bg-hue-solid" />
-                ) : (
-                  <span
-                    data-hue={hueIn(own, to || '·')}
-                    className="grid size-6 place-items-center rounded-full border border-dashed border-current text-hue"
-                  >
-                    <Icon name="a-large-small" size="xs" />
-                  </span>
-                )}
+                <span data-hue={h} className="block size-6 rounded-full bg-hue-solid" />
               </span>
             )}
           </Choices>
@@ -176,6 +169,49 @@ export function JoinCollection({
         <Button variant="primary" disabled={!to || busy} onClick={() => void join()}>
           <span className="truncate">{w.joinTo(levels(to))}</span>
         </Button>
+      </div>
+    </Dialog>
+  )
+}
+
+/** Where a collection goes among those beside it: before the one chosen, or at the end. */
+export function MoveCollection({
+  words,
+  at,
+  beside,
+  onMove,
+  onClose,
+}: {
+  words: Words
+  at: string
+  beside: string[]
+  /** Before one of them, or after the last. */
+  onMove: (to: string, after: boolean) => void
+  onClose: () => void
+}) {
+  const next = beside[beside.indexOf(at) + 1]
+  const row = (key: string, label: string, run: () => void) => (
+    <li key={key}>
+      <button
+        type="button"
+        onClick={run}
+        className="flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-control px-2 text-start text-body text-default hover:bg-hover max-lg:min-h-11 pointer-coarse:min-h-11"
+      >
+        {key ? <Dot of={key} /> : <Icon name="arrow-down" size="xs" className="-mx-0.5 text-muted" />}
+        <span className="min-w-0 truncate">{label}</span>
+      </button>
+    </li>
+  )
+  return (
+    <Dialog title={levels(at)} words={words} onClose={onClose} sheet>
+      <div>
+        <h3 className="text-meta font-semibold text-muted">{words.shape.before}</h3>
+        <ul className="-mx-2 mt-1 max-h-[55dvh] overflow-y-auto">
+          {beside
+            .filter((n) => n !== at && n !== next)
+            .map((n) => row(n, levels(nameIn(n, insideOf(at))), () => onMove(n, false)))}
+          {next && row('', words.shape.last, () => onMove(beside.at(-1)!, true))}
+        </ul>
       </div>
     </Dialog>
   )
