@@ -167,12 +167,12 @@ export function Sidebar({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center gap-1 px-3 pt-3 lg:pt-5">
+      <div className="flex items-center pt-3 pr-2 pl-3 lg:pt-5">
         <span className="flex min-w-0 flex-1">
           <button
             type="button"
             onClick={() => onHome('today')}
-            className="flex min-h-8 min-w-0 cursor-pointer items-center gap-2 rounded-control px-2 hover:bg-hover max-lg:min-h-11"
+            className="flex min-h-8 min-w-0 cursor-pointer items-center gap-1.5 rounded-control pl-2 hover:bg-hover max-lg:min-h-11"
           >
             <Logo size={22} />
             <span className="truncate font-semibold tracking-tight text-strong">{words.name}</span>

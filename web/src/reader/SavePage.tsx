@@ -135,7 +135,7 @@ export function SavePage({
         >
           <p className="text-body text-default pointer-coarse:hidden">{words.dropFiles}</p>
           <FileButton
-            className="ui-btn--secondary max-lg:min-h-11"
+            className="ui-btn--secondary ui-btn--md max-lg:min-h-11"
             accept={FILES}
             disabled={busy}
             multiple
