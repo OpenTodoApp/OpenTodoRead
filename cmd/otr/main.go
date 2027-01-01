@@ -86,6 +86,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            keep [-category PATH], label NAME, unlabel NAME
   otr change DO -source ID | -folder NAME | -label NAME | -show LIST [-not ID]…   the same for everything in a list, unread
                            unless -show says otherwise; -preview only says how many
+  otr change label NAME kept:ID… | unlabel NAME kept:ID… | forget ID…   the same for what is kept, by its own number;
+                           forget takes it out of your memory, with its highlights
   otr change undo CODE     takes the last one back, with the code it printed
   otr later                what you put off, with when it comes back
   otr later ID… [-until tonight|tomorrow|weekend|someday|TIME]   put off for later (someday by default);
@@ -114,6 +116,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr labels -rename NAME NEW | -merge NAME INTO   another name, with all that is in it and below it; or two become one
   otr labels -hue COLOR NAME | -arrange [NAME]… | -remove NAME   its colour; your order, by name again without names; or
                            take it away, which keeps every article. Each prints how to take it back
+  otr tidy                 what you kept or put off and never filed, in groups that belong together, and where
+  otr tidy ID|kept:ID…     the collections where these belong
   otr collect ID… [-undo]  have the AI put articles in the labels they belong in (needs the AI set up);
                            -undo takes off every label the AI put on them
   otr share                the labels you share as a feed, with their addresses
@@ -1214,6 +1218,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return nil
 	case "change":
 		return changeMany(ctx, c, words, manyFlags{source: *source, folder: folder, label: *label, show: *show, category: *category, until: until, except: except, preview: *preview}, *asJSON, out)
+	case "tidy":
+		return tidyUp(ctx, c, words, *asJSON, raw, out)
 	case "later":
 		if len(words) == 0 {
 			path := "/api/v1/items?show=later"

@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import type { LabelCount, LabelCover } from '../api'
+import type { LabelCount, LabelCover, Loose, Tidy } from '../api'
 import { it as words } from '../i18n/words'
 import type { ListAct } from '../reader/ListMenu'
 import { CollectionsPage } from './CollectionsPage'
+import { TidyView } from './TidyPage'
 import { EditCollection, JoinCollection, MoveCollection, RemoveCollection } from './EditCollection'
 
 // The collections shaped by the person: their page, and the dialogs that change one.
@@ -62,6 +63,7 @@ const page = (list: LabelCount[]) => (
       acts={acts}
       onOpen={nothing}
       onNew={nothing}
+      onTidy={nothing}
       onOrder={nothing}
       onNest={nothing}
       onMenu={nothing}
@@ -110,3 +112,48 @@ export const Move: StoryObj = {
 export const Remove: StoryObj = {
   render: () => <RemoveCollection words={words} labels={labels} at="Tecnologia" onYes={nothing} onClose={nothing} />,
 }
+
+const loose = (id: number, title: string, source: string): Loose => ({ id, title, source })
+const untidy: Tidy = {
+  groups: [
+    {
+      label: 'Tecnologia/Database',
+      things: [
+        loose(1, 'SQLite, vent’anni dopo: come si mantiene un file che usano tutti', 'Il Post'),
+        loose(2, 'Perché abbiamo lasciato il cloud per un solo server', 'Lobsters'),
+      ],
+    },
+    {
+      label: 'Orto',
+      new: true,
+      things: [
+        loose(3, 'Che cosa seminare a gennaio', 'Orto da coltivare'),
+        loose(4, 'Il pomodoro che non ha bisogno di acqua', 'Internazionale'),
+        loose(5, 'Una serra con i vetri delle vecchie finestre', 'Orto da coltivare'),
+      ],
+    },
+    {
+      label: '',
+      new: true,
+      things: [loose(6, 'Tre giorni a piedi sull’Appennino', 'Doppiozero'), loose(7, 'La via degli dèi', 'Il Post')],
+    },
+  ],
+  rest: [loose(8, 'Il faro di Capo Sant’Elia', 'Altrove'), { kept: 9, title: 'Manuale della stampante', source: '' }],
+}
+const tidying = (tidy: Tidy) => (
+  <div className="flex min-h-dvh bg-surface">
+    <TidyView
+      words={words}
+      tidy={tidy}
+      collections={labels.map((l) => l.label)}
+      onFile={saved}
+      onOpen={nothing}
+      onBack={nothing}
+      onMenu={nothing}
+    />
+  </div>
+)
+
+export const TidyUp: StoryObj = { name: 'Riordina', render: () => tidying(untidy) }
+
+export const Tidied: StoryObj = { name: 'Riordina: tutto a posto', render: () => tidying({ groups: [], rest: [] }) }

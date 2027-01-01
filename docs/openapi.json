@@ -4335,6 +4335,12 @@
                     },
                     "type": "array"
                   },
+                  "kept": {
+                    "items": {
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  },
                   "label": {
                     "type": "string"
                   }
@@ -4365,8 +4371,7 @@
                     }
                   },
                   "required": [
-                    "changed",
-                    "undo"
+                    "changed"
                   ],
                   "type": "object"
                 }
@@ -7227,6 +7232,78 @@
           }
         },
         "summary": "Puts the labels in the order given, each among those beside it; an empty list is by name again. Answers as GET.",
+        "tags": [
+          "Articles"
+        ]
+      }
+    },
+    "/api/v1/labels/suggested": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getLabelsSuggested",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ids",
+            "schema": {
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "kept",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "labels": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "labels"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `ids`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "The collections where articles (ids) and kept things (kept) belong, best first: those whose things say much the same.",
         "tags": [
           "Articles"
         ]
@@ -21047,6 +21124,117 @@
         "summary": "Changes the instructions for summaries; empty goes back to Read's own.",
         "tags": [
           "AI"
+        ]
+      }
+    },
+    "/api/v1/tidy": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getTidy",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "groups": {
+                      "items": {
+                        "properties": {
+                          "label": {
+                            "type": "string"
+                          },
+                          "new": {
+                            "type": "boolean"
+                          },
+                          "things": {
+                            "items": {
+                              "properties": {
+                                "id": {
+                                  "type": "integer"
+                                },
+                                "kept": {
+                                  "type": "integer"
+                                },
+                                "published": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "source": {
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "source",
+                                "title"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "label",
+                          "things"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "rest": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "published": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "published",
+                          "source",
+                          "title"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "groups",
+                    "rest"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "What was kept or put off and is in no collection, in groups that belong together: in a collection there is, or in a new one with the name proposed.",
+        "tags": [
+          "Articles"
         ]
       }
     },

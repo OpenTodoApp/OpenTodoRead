@@ -21,6 +21,20 @@ The three dots beside a name, or at the top of its page, change it:
 
 Everything goes along with a collection: its articles, your [rules](rules.md), its place in the sidebar and the address it is shared at. **Undo**, at the foot of the page, takes the change back.
 
+## Where something belongs
+
+Where you choose a collection, the ones marked with a small star come first: they already hold things like this one. Write a few letters to see only those with that name, or a new name to make one. With a keyboard, `c` opens this on the article you are on.
+
+**Tidy up**, at the top of Collections, has what you kept or put off and never put in a collection. Things that go together are in groups, each with the collection where things like them are, or a name for a new one that you can change.
+
+- **Put here** files the group, and **Make collection** makes the new one with it. Take the tick off what does not belong.
+- The three dots put it in another collection, and **File everything** does all the groups at once.
+- **On their own** is what resembles nothing else: tick some and choose where.
+
+Nothing is filed until you press. **Undo**, or the key `z`, takes it back. This needs no AI: Read compares what the texts are about on your own server.
+
+To order many things you kept, choose **Select** behind the three dots of a list in what you [kept](memory.md): all those chosen go in a collection, or out of the memory, and can be taken back.
+
 ## One inside another
 
 A name can have levels: `Technology/Databases` is the collection Databases inside Technology. Technology shows what is in Databases too, and its page leads there and back.
@@ -55,4 +69,4 @@ In earlier versions what you kept had a category, apart from the collections. Yo
 
 ## From elsewhere
 
-`otr labels`, `otr label`, `otr collect` and `otr share`, the API and an agent over MCP do the same.
+`otr labels`, `otr label`, `otr tidy`, `otr collect` and `otr share`, the API and an agent over MCP do the same.

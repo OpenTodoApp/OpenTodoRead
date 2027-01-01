@@ -42,7 +42,7 @@ type undoable struct {
 const undoMost = 20
 
 var (
-	errBulkItems = &failure{http.StatusBadRequest, "bulk", "Give 1 to 5000 article ids and what to do: read, new, later, skip, keep, label or unlabel."}
+	errBulkItems = &failure{http.StatusBadRequest, "bulk", "Give 1 to 5000 article ids and what to do: read, new, later, skip, keep, label or unlabel. What is kept is named by its own ids in kept, for label, unlabel and forget."}
 	errKeepMost  = &failure{http.StatusBadRequest, "keep", fmt.Sprintf("At most %d articles can be kept at once.", keepMost)}
 	errUndoOver  = &failure{http.StatusNotFound, "undo", "This can no longer be undone."}
 )
@@ -50,7 +50,9 @@ var (
 // itemsChange is one change to many articles.
 type itemsChange struct {
 	IDs []int64 `json:"ids"`
-	Do  string  `json:"do"`
+	// Kept are kept things by their own id, for label, unlabel and forget.
+	Kept []int64 `json:"kept"`
+	Do   string  `json:"do"`
 	// Until is for later: a time, or "someday", also when left out.
 	Until    string `json:"until"`
 	Label    string `json:"label"`
@@ -99,7 +101,12 @@ func (s *Server) changeItems(ctx context.Context, in itemsChange) (out itemsChan
 			seen[id], b.IDs = true, append(b.IDs, id)
 		}
 	}
-	if len(b.IDs) == 0 || len(b.IDs) > markMost {
+	b.Kept = slices.Compact(slices.Sorted(slices.Values(in.Kept)))
+	if n := len(b.IDs) + len(b.Kept); n == 0 || n > markMost {
+		return out, errBulkItems
+	}
+	files := in.Do == store.DoLabel || in.Do == store.DoUnlabel
+	if len(b.Kept) > 0 && !files && in.Do != store.DoForget || len(b.IDs) > 0 && in.Do == store.DoForget {
 		return out, errBulkItems
 	}
 	now := s.Now()
@@ -109,6 +116,9 @@ func (s *Server) changeItems(ctx context.Context, in itemsChange) (out itemsChan
 			return out, err
 		}
 	case store.DoLabel, store.DoUnlabel:
+		if clean, err := store.CleanLabel(b.Label); len(b.Kept) > 0 && (err != nil || clean != b.Label) {
+			return out, errLabelName
+		}
 		if b.Label == "" || utf8.RuneCountInString(b.Label) > labelMost {
 			return out, errLabel
 		}
@@ -239,6 +249,7 @@ var errNoArticles = &failure{http.StatusBadRequest, "ids", "Give ids, or a list 
 func (s *Server) toolChange(ctx context.Context, decode func(any) error) (any, error) {
 	var in struct {
 		IDs     []int64
+		Kept    []int64
 		In      *listArgs
 		Except  []int64
 		Preview bool
@@ -256,6 +267,12 @@ func (s *Server) toolChange(ctx context.Context, decode func(any) error) (any, e
 			return nil, err
 		}
 		return map[string]any{"undone": true}, nil
+	}
+	if len(in.Kept) > 0 && len(in.IDs) == 0 && in.In == nil {
+		if in.Preview {
+			return map[string]any{"articles": len(in.Kept)}, nil
+		}
+		return s.changeItems(ctx, itemsChange{Kept: in.Kept, Do: in.Do, Label: in.To})
 	}
 	if (len(in.IDs) == 0) == (in.In == nil || *in.In == listArgs{}) {
 		return nil, errNoArticles
@@ -277,5 +294,5 @@ func (s *Server) toolChange(ctx context.Context, decode func(any) error) (any, e
 	if len(ids) == 0 {
 		return itemsChanged{}, nil
 	}
-	return s.changeItems(ctx, itemsChange{IDs: ids, Do: in.Do, Until: in.Until, Label: in.To, Category: in.To})
+	return s.changeItems(ctx, itemsChange{IDs: ids, Kept: in.Kept, Do: in.Do, Until: in.Until, Label: in.To, Category: in.To})
 }

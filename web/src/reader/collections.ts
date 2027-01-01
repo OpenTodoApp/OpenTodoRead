@@ -13,6 +13,10 @@ export function sameName(collections: string[], name: string): string {
   return collections.includes(meant) ? meant : (collections.find((c) => c.toLocaleLowerCase() === low) ?? meant)
 }
 
+const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase()
+/** Whether what is written is in a collection's name, whatever the capitals and the accents. */
+export const finds = (name: string, written: string) => plain(name).includes(plain(clean(written)))
+
 /** A collection as it is read: its levels one after the other. */
 export const levels = (name: string) => name.split('/').join(' › ')
 

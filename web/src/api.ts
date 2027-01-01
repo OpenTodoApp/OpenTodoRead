@@ -426,6 +426,13 @@ export type LabelCount = AILabel & {
 /** The pictures and the titles of the last things in a collection, and how many it holds. */
 export type LabelCover = { pictures: string[]; titles: string[]; holds: number }
 /** What a change to a collection did, and the name that takes it back. */
+/** Articles, and kept things by their own id. */
+export type About = { ids?: number[]; kept?: number[] }
+/** Something in no collection: an article, by its id, what is kept, by its own, or both. */
+export type Loose = { id?: number; kept?: number; title: string; source: string; published?: string }
+/** Things that belong together, in a collection or in a new one, whose name may be empty. */
+export type TidyGroup = { label: string; new?: boolean; things: Loose[] }
+export type Tidy = { groups: TidyGroup[]; rest: Loose[] }
 export type LabelChanged = { label: string; changed: number; undo?: string }
 /** Where a collection is shared: whoever has the address reads it as a feed. */
 export type LabelFeed = { url: string; whole: boolean; since: string }
@@ -1110,11 +1117,18 @@ export const api = {
   itemIds: (p: Listed) => call<{ ids: number[] }>('GET', `/api/v1/items/ids?${listed(p)}`),
   /** One change to many articles; undo takes it back. Without until, what is put off waits for the person's time. */
   bulk: (p: {
-    ids: number[]
-    do: 'read' | 'new' | 'later' | 'skip' | 'keep' | 'label' | 'unlabel'
+    ids?: number[]
+    /** Kept things by their own id, to file them or take them out of the memory. */
+    kept?: number[]
+    do: 'read' | 'new' | 'later' | 'skip' | 'keep' | 'label' | 'unlabel' | 'forget'
     until?: string
     label?: string
   }) => call<{ changed: number; kept?: Record<number, number>; undo?: string }>('POST', '/api/v1/items/bulk', p),
+  /** The collections where these belong, by what is in each, best first. */
+  suggested: ({ ids = [], kept = [] }: About) =>
+    call<{ labels: string[] }>('GET', `/api/v1/labels/suggested?ids=${ids.slice(0, 50)}&kept=${kept.slice(0, 50)}`),
+  /** What was kept or put off and never filed, in groups that belong together. */
+  tidy: () => call<Tidy>('GET', '/api/v1/tidy'),
   undoBulk: (undo: string) => call<void>('POST', '/api/v1/items/bulk/undo', { undo }),
   /** Remembers the order of the list of a source or a folder. */
   setListOrder: (p: { source?: string; folder?: string; order?: Order; show?: ListShow }) =>

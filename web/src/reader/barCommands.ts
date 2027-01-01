@@ -159,6 +159,7 @@ export function barCommands({
     { ...act, id: 'mail', label: kinds.mail, icon: 'mail', run: () => onAdd('mail') },
     ...(demo ? [] : [{ ...act, id: 'save', label: words.savePage, icon: 'clock', run: onSave } as Command]),
     { ...act, id: 'collection', label: words.newLabel, icon: 'tag', run: onNewCollection },
+    { ...act, id: 'tidy', label: words.loose.title, icon: 'inbox', run: () => onPage('/tidy') },
     { ...act, id: 'watch', label: words.newWatcher, icon: 'eye', run: onNewWatcher },
     { ...act, id: 'keys', label: words.allKeys, icon: 'list', shortcut: 'help', run: onKeys },
   ]

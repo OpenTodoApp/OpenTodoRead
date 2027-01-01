@@ -199,6 +199,8 @@ var apiDocs = map[string]apiDoc{
 	"GET /api/v1/memory/categories":       {"Memory", "The places of the memory, with what each holds, and how much is not placed yet. A place at the top also says what came there `last`, with its `picture` when it has one."},
 	"GET /api/v1/memory/{id}":             {"Memory", "Something kept, with its content and every highlight."},
 	"PATCH /api/v1/memory/{id}":           {"Memory", "Moves something kept to a category, or changes its note."},
+	"GET /api/v1/labels/suggested":        {"Articles", "The collections where articles (ids) and kept things (kept) belong, best first: those whose things say much the same."},
+	"GET /api/v1/tidy":                    {"Articles", "What was kept or put off and is in no collection, in groups that belong together: in a collection there is, or in a new one with the name proposed."},
 	"DELETE /api/v1/memory/{id}":          {"Memory", "Forgets something kept."},
 	"POST /api/v1/memory/{id}/marks":      {"Memory", "Highlights words of a kept text, with an optional note."},
 	"PATCH /api/v1/marks/{id}":            {"Memory", "Changes a highlight: its note, what to ask before it is shown again (question, or hide, the words of the quote to cover by their place), and how soon it comes back (again: soon, later or never). What is left out stays."},

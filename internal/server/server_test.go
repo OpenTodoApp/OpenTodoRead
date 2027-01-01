@@ -173,7 +173,7 @@ func TestAppFiles(t *testing.T) {
 		t.Fatalf("asset cache: %v", w.Header())
 	}
 	// The settings' addresses are the app's page; anything else unknown is not found.
-	for _, p := range []string{"/settings", "/settings/rules", "/sources", "/statistics", "/galaxy", "/collections", "/explore", "/listen", "/podcasts", "/podcasts/a1", "/memory", "/library", "/share"} {
+	for _, p := range []string{"/settings", "/settings/rules", "/sources", "/statistics", "/galaxy", "/collections", "/tidy", "/explore", "/listen", "/podcasts", "/podcasts/a1", "/memory", "/library", "/share"} {
 		if w := do(s, "GET", p, ""); w.Code != 200 || !strings.Contains(w.Body.String(), "OpenTodo Read") {
 			t.Fatalf("%s: %d", p, w.Code)
 		}

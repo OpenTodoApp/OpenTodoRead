@@ -23,6 +23,7 @@ export function CollectionsPage({
   acts,
   onOpen,
   onNew,
+  onTidy,
   onOrder,
   onNest,
   onMenu,
@@ -33,6 +34,8 @@ export function CollectionsPage({
   acts: (label: string) => ListAct[]
   onOpen: (label: string) => void
   onNew: () => void
+  /** Goes to what was never filed. */
+  onTidy: () => void
   onOrder: (label: string, beside: string, after: boolean) => void
   onNest: (label: string, inside: string) => void
   onMenu: () => void
@@ -65,6 +68,9 @@ export function CollectionsPage({
           <div className="flex min-w-0 flex-1 items-center gap-1">
             <h1 className="page-title">{words.labels}</h1>
             <HelpLink words={words} page="collections" topic={words.labels} className="me-auto" />
+            <Button variant="ghost" className="max-lg:hidden" onClick={onTidy}>
+              <Icon name="inbox" /> {words.loose.title}
+            </Button>
             <Button
               variant="ghost"
               className="max-lg:size-11 max-lg:p-0 lg:-me-3"
@@ -75,6 +81,11 @@ export function CollectionsPage({
               <span className="max-lg:hidden">{words.newLabel}</span>
             </Button>
             <MenuButton words={words} onMenu={onMenu} />
+          </div>
+          <div className="-mt-2 w-full lg:hidden">
+            <Button variant="ghost" className="-ms-3 min-h-11" onClick={onTidy}>
+              <Icon name="inbox" /> {words.loose.title}
+            </Button>
           </div>
           {names.length > MANY && (
             <label className="search-box w-full">

@@ -38,6 +38,8 @@ func TestChange(t *testing.T) {
 		{"skip -source s1 -preview", `GET /api/v1/items/ids?source=s1`, "3 articles"},
 		{"label Work 7 8", `POST /api/v1/items/bulk {"do":"label","ids":[7,8],"label":"Work"}`, "2 changed"},
 		{"later 7 -until someday", `POST /api/v1/items/bulk {"do":"later","ids":[7],"until":"someday"}`, "2 changed"},
+		{"label Work 7 kept:3", `POST /api/v1/items/bulk {"do":"label","ids":[7],"kept":[3],"label":"Work"}`, "2 changed"},
+		{"forget 3", `POST /api/v1/items/bulk {"do":"forget","ids":null,"kept":[3]}`, "otr change undo CODE"},
 		{"undo CODE", `POST /api/v1/items/bulk/undo {"undo":"CODE"}`, "Undone"},
 	} {
 		out, got, err := do(strings.Fields(c.args)...)

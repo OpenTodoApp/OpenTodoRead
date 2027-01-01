@@ -42,6 +42,8 @@ import { ListHeader } from './reader/ListHeader'
 import { SelectionBar, selectionBarRoom, type Bulk } from './reader/SelectionBar'
 import { useSelection } from './reader/useSelection'
 import { EmptyList, placeTitle, ProposalNote, SourceErrorNote, SuggestionNote, WebNote } from './reader/ListNotes'
+import { CollectMenu } from './reader/DecideMenus'
+import { Dialog } from './reader/Dialog'
 import { MarkAllDialog } from './reader/MarkAllDialog'
 import { Pause, useEnough } from './reader/pace'
 import { Pills } from './reader/Pills'
@@ -82,6 +84,7 @@ import { usePodcasts } from './podcasts/usePodcasts'
 import { ExplorePage, inExplore, useExplore } from './reader/ExplorePage'
 import { isIn, sameName } from './reader/collections'
 import { CollectionsPage } from './collections/CollectionsPage'
+import { TidyPage } from './collections/TidyPage'
 import { useCovers } from './collections/useCovers'
 import { setCollectionHues } from './collections/hues'
 import type { ListAct } from './reader/ListMenu'
@@ -234,8 +237,9 @@ export function Reader({
     setPlaceOnly(p)
   })
   usePlaceKept(place, !under && !remembered && !settings, open?.id)
-  // An article opened from the library, Explore, the podcasts or the memory lies over the page, and Back gives it back as it was.
-  const laid = under === '/library' || under === '/explore' || under === '/podcasts' || !!remembered
+  // An article opened from the library, Explore, the podcasts, what is to be filed or the memory lies over the page, and Back gives it back as it was.
+  const laid =
+    under === '/library' || under === '/explore' || under === '/podcasts' || under === '/tidy' || !!remembered
   const memory = open ? undefined : remembered
   const page = laid && open ? null : under
   const sourcesPage = page === '/sources'
@@ -1098,6 +1102,10 @@ export function Reader({
   const selection = useSelection(JSON.stringify(chooseIn ?? null))
   const canSelect = !!chooseIn && listed.length > 0 && !resting
   const [changing, setChanging] = useState(false)
+  // Things kept are being chosen in the memory, whose bar is where the tabs are.
+  const [choosingKept, setChoosingKept] = useState(false)
+  // What the person files with a key: an article, or all those chosen.
+  const [filing, setFiling] = useState<number | 'chosen'>()
   // Why the last thing asked about many was not done.
   const [refused, setRefused] = useState('')
   /** Begins choosing, or ends it. */
@@ -1263,6 +1271,7 @@ export function Reader({
   const around = inLibrary ? library.items : laid ? [] : shown
   const at = rowOf(around, open?.id ?? peek)
   const peeked = open && !selection.on ? undefined : around[at]
+  const filed = open?.id === filing ? open : around.find((i) => i.id === filing)
   /** Marks the article a person is on, read or not, and goes on to the next: open when it was, else its row. */
   function mark(item: Item, read: boolean) {
     if (item.read !== read) patch(item.id, { read })
@@ -1277,6 +1286,7 @@ export function Reader({
     sidebar: () => setColumns({ strip: !columns.strip }),
     columns: () => setColumns({ one: !columns.one }),
     help: () => setKeysShown(true),
+    undo: () => (list.undo ? list.undo.run() : false),
     goToday: () => goHome('today'),
     goPodcasts: () => goHome('podcasts'),
     goLibrary: () => goHome('library'),
@@ -1295,6 +1305,7 @@ export function Reader({
           later: () => void change({ do: 'later', until: 'someday' }),
           skip: () => void change({ do: 'skip' }),
           readRow: () => void change({ do: 'read' }),
+          file: () => (selection.ids.size ? setFiling('chosen') : false),
           leave: selection.end,
         }
       : {
@@ -1302,6 +1313,7 @@ export function Reader({
           select: () => (canSelect ? select(peeked) : false),
           later: () => (peeked ? later(peeked, 'someday') : false),
           skip: () => (peeked ? skip(peeked) : false),
+          file: () => (peeked ? setFiling(peeked.id) : false),
           leave: () => (peeked ? setPeek(null) : false),
           readNext: () => (peeked ? mark(peeked, true) : false),
           unreadNext: () => (peeked ? mark(peeked, false) : false),
@@ -1317,6 +1329,7 @@ export function Reader({
       return turn ? turn() : false
     },
     keep: () => (open && !open.kept ? keepOpen(open) : false),
+    fileIt: () => (open ? setFiling(open.id) : false),
     original: () => {
       const url = open && originalOf(open)
       if (!url) return false
@@ -1356,7 +1369,7 @@ export function Reader({
   // Next after the open article: the next of those in view (the five first) not yet read nor put off, then any.
   function nextAfter(it: Item): Item | undefined {
     // After something to hear, nothing to read.
-    if (under === '/podcasts' || remembered || isEpisode(it)) return undefined
+    if (under === '/podcasts' || under === '/tidy' || remembered || isEpisode(it)) return undefined
     if (under === '/library') {
       const at = library.items.findIndex((i) => i.id === it.id)
       return tab === 'toread' && !library.q ? library.items.slice(at + 1).find((i) => !i.read) : undefined
@@ -1460,7 +1473,7 @@ export function Reader({
     ? undefined
     : page === '/library' || memory
       ? 'library'
-      : collectionsPage
+      : collectionsPage || page === '/tidy'
         ? 'collections'
         : galaxyPage
           ? 'galaxy'
@@ -1574,7 +1587,7 @@ export function Reader({
 
   return (
     <div
-      className={`flex min-h-dvh flex-col lg:bg-sidebar ${over ? 'max-lg:bg-ground' : 'max-lg:bg-surface'} lg:h-[calc(100dvh-var(--player-room,0px))] lg:min-h-0 ${open || over ? '' : selectionBar ? selectionBarRoom : tabBarRoom}`}
+      className={`flex min-h-dvh flex-col lg:bg-sidebar ${over ? 'max-lg:bg-ground' : 'max-lg:bg-surface'} lg:h-[calc(100dvh-var(--player-room,0px))] lg:min-h-0 ${open || over ? '' : selectionBar || choosingKept ? selectionBarRoom : tabBarRoom}`}
     >
       {reached !== 'server' && (
         <p role="status" className="bg-info-soft px-4 py-1.5 text-center text-meta text-on-info-soft">
@@ -1723,6 +1736,32 @@ export function Reader({
               />
             </div>
           )}
+          {under === '/tidy' && !over && (
+            <div className={open ? 'hidden' : 'contents'}>
+              <TidyPage
+                words={words}
+                collections={collections}
+                onBack={() => openPage('/collections')}
+                onOpen={(t) => void (t.id ? openById(t.id) : goKept(t.kept!))}
+                onMenu={() => setMenu(true)}
+                onDone={(text, back) => {
+                  feel('success')
+                  void followed.reload()
+                  list.setUndo({
+                    text,
+                    stay: 12_000,
+                    run: () => {
+                      list.setUndo(null)
+                      back().then(
+                        () => void followed.reload(),
+                        (e) => setProblem(failed(e)),
+                      )
+                    },
+                  })
+                }}
+              />
+            </div>
+          )}
           {remembered && !over && (
             <div className={open ? 'hidden' : 'contents'}>
               <Memory
@@ -1738,6 +1777,8 @@ export function Reader({
                 onMenu={() => setMenu(true)}
                 onOut={onOut}
                 onOpenItem={openFromMemory}
+                onUndo={list.setUndo}
+                onChoosing={setChoosingKept}
               />
             </div>
           )}
@@ -1782,6 +1823,7 @@ export function Reader({
               ]}
               onOpen={(label) => visit({ show: 'all', label })}
               onNew={() => shaping.make()}
+              onTidy={() => openPage('/tidy')}
               onOrder={shaping.order}
               onNest={shaping.nest}
               onMenu={() => setMenu(true)}
@@ -2131,7 +2173,7 @@ export function Reader({
           )}
         </Sheet>
       </div>
-      {!open && !over && !selectionBar && (
+      {!open && !over && !selectionBar && !choosingKept && (
         <TabBar
           words={words}
           current={home}
@@ -2152,6 +2194,24 @@ export function Reader({
         />
       )}
       {shaping.dialog}
+      {filing && (filing === 'chosen' || filed) && (
+        <Dialog title={words.toCollection} words={words} onClose={() => setFiling(undefined)} sheet>
+          <div className="-mx-2">
+            <CollectMenu
+              words={words}
+              collections={collections}
+              chosen={filed?.labels ?? []}
+              about={{ ids: filed ? [filed.id] : [...selection.ids] }}
+              onChoose={(label, on) => {
+                if (filed) return collect(filed, label)
+                setFiling(undefined)
+                return change({ do: on ? 'label' : 'unlabel', label })
+              }}
+              onClose={() => setFiling(undefined)}
+            />
+          </div>
+        </Dialog>
+      )}
       {naming && (
         <NewCollection
           words={words}

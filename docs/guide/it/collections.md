@@ -21,6 +21,20 @@ I tre puntini accanto al nome, o in cima alla sua pagina, la cambiano:
 
 Con una raccolta va tutto il resto: gli articoli, le tue [regole](rules.md), il suo posto nella barra laterale e l’indirizzo a cui è condivisa. **Annulla**, in fondo alla pagina, torna indietro.
 
+## Dove va una cosa
+
+Quando scegli una raccolta, per prime vengono quelle con una piccola stella: contengono già cose simili. Scrivi qualche lettera per vedere solo quelle con quel nome, o un nome nuovo per crearne una. Con la tastiera, `c` apre la scelta per l’articolo su cui sei.
+
+**Riordina**, in cima alle Raccolte, ha ciò che hai conservato o rimandato e non hai mai messo in una raccolta. Le cose che stanno bene insieme sono in gruppi, ognuno con la raccolta dove ci sono cose simili, o con il nome di una nuova, che puoi cambiare.
+
+- **Metti qui** mette a posto il gruppo, e **Crea raccolta** crea quella nuova e ce lo mette. Togli la spunta a ciò che non c’entra.
+- I tre puntini lo mettono in un’altra raccolta, e **Metti a posto tutto** fa tutti i gruppi insieme.
+- **Per conto loro** è ciò che non somiglia a niente: spuntane alcuni e scegli dove vanno.
+
+Niente si sposta finché non premi. **Annulla**, o il tasto `z`, torna indietro. Non serve la AI: Read confronta gli argomenti dei testi sul tuo server.
+
+Per mettere in ordine molte cose conservate, scegli **Seleziona** dietro i tre puntini di un elenco di ciò che hai [conservato](memory.md): tutte quelle scelte vanno in una raccolta, o escono dalla memoria, e si può annullare.
+
 ## Una dentro l’altra
 
 Un nome può avere dei livelli: `Tecnologia/Database` è la raccolta Database dentro Tecnologia. Tecnologia mostra anche ciò che è in Database, e la sua pagina ci porta e riporta.
@@ -55,4 +69,4 @@ Nelle versioni precedenti ciò che conservavi aveva una categoria, a parte dalle
 
 ## Da altre parti
 
-`otr labels`, `otr label`, `otr collect` e `otr share`, l’API e un agente via MCP fanno lo stesso.
+`otr labels`, `otr label`, `otr tidy`, `otr collect` e `otr share`, l’API e un agente via MCP fanno lo stesso.
