@@ -11,7 +11,7 @@ On a wide screen the app SHALL show a sidebar with the logo and the app's name a
 (Today, Podcasts, the library, the galaxy and Explore), what the person pinned, and the person's account
 and the settings at its foot. The running version SHALL be in the settings, under About, and not in the sidebar. The logo SHALL open Today, wherever the person is, the settings
 and an open article included. On a narrow screen the person's picture or the menu SHALL open the same sidebar as a drawer,
-and choosing a place SHALL close it. None of these SHALL have a count (the folders a person asks for do: see Folders in the sidebar). Everything
+and choosing a place SHALL close it. None of these SHALL have a count, but for who asks for the folders with theirs (see Folders in the sidebar, and Counts beside the places). Everything
 else SHALL be reached from Explore, which SHALL then be marked as the current place. The bar at the foot of a phone SHALL have no
 galaxy: the library SHALL begin with a door to it there, and be marked as the current place while it is shown.
 
@@ -509,3 +509,29 @@ a computer, a sheet from the bottom on a phone. Choosing many articles SHALL hav
 
 - **WHEN** a person opens the menu at the top of a list and chooses "Oldest first"
 - **THEN** the menu closes, the list starts from its oldest article, and the menu shows a tick there
+
+### Requirement: Counts beside the places
+For who has the folders and sources in the sidebar with their counts, Unread SHALL say how many articles are unread, Podcasts how many episodes are
+new, and a pinned folder or source its own. Today, the library, the galaxy and Explore SHALL have none. For everyone else the sidebar SHALL have no
+number.
+
+#### Scenario: Everything unread
+- **WHEN** a person with the counts on, whose app opens on every unread article, skips one
+- **THEN** the number beside Unread is one less
+
+#### Scenario: Off
+- **WHEN** a person never asked for the counts
+- **THEN** no place has a number
+
+### Requirement: Adding from anywhere
+Beside the search at the top of the sidebar, as a strip of icons and as a drawer too, a plus SHALL offer, each by its name: to follow a site or a podcast, to save a page or a
+text, to choose files and pictures, and to paste what was copied. Following, which goes on bringing articles, SHALL be told apart from saving one thing. Where the browser does not give what was copied, the
+window to save SHALL open for the person to paste it. The demo, where nothing can be added, SHALL have no plus.
+
+#### Scenario: A PDF, from Today
+- **WHEN** a person on Today chooses the plus, then to upload files, and picks two PDFs
+- **THEN** both are saved to read
+
+#### Scenario: What was copied
+- **WHEN** a person who copied an address chooses to paste it
+- **THEN** the window to save opens with the address in it

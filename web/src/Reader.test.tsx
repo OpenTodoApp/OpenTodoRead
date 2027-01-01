@@ -1571,7 +1571,11 @@ describe('Reader', () => {
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     // No five, and none asked for: the first place is what is unread.
     expect(await screen.findByRole('heading', { level: 1, name: en.unread })).toBeTruthy()
-    expect(sidebar().getByRole('button', { name: en.unread }).getAttribute('aria-current')).toBe('page')
+    expect(
+      sidebar()
+        .getByRole('button', { name: /^Unread/ })
+        .getAttribute('aria-current'),
+    ).toBe('page')
     expect(calls.some((c) => c.url.startsWith('/api/v1/today'))).toBe(false)
 
     const tree = within(await sidebar().findByRole('navigation', { name: en.sources }))
@@ -2183,7 +2187,7 @@ describe('Reader', () => {
       await inList()
       fireEvent.click((await screen.findAllByRole('button', { name: /^Go 2/ }))[0])
       fireEvent.change(await screen.findByLabelText(en.newLabel), { target: { value: 'Weekend' } })
-      fireEvent.click(screen.getByRole('button', { name: en.add }))
+      fireEvent.click(within(screen.getByLabelText(en.newLabel).closest('form')!).getByRole('button', { name: en.add }))
       expect(await screen.findByRole('button', { name: en.removeLabel('Weekend') })).toBeTruthy()
       expect(sent(calls, 'PUT')).toEqual(['/api/v1/items/1/labels/Weekend'])
     })
@@ -2475,7 +2479,7 @@ describe('dragging an article', () => {
     await screen.findAllByText('Go 2')
     await drag('new-label')
     fireEvent.change(screen.getByLabelText(en.collectionName), { target: { value: 'Fresh' } })
-    fireEvent.click(screen.getByRole('button', { name: en.add }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: en.add }))
     await sent(calls, 'PUT', '/api/v1/items/1/labels/Fresh')
     await sent(calls, 'DELETE', '/api/v1/items/1/labels/later')
     expect(screen.getByText(en.movedCollection('later', 'Fresh'))).toBeTruthy()
