@@ -1629,8 +1629,10 @@
   }
 }
 /* The outline comes once its margin is measured. */
-.outline-in {
-  animation: outline-in var(--duration-emphasis) ease-out;
+@media (prefers-reduced-motion: no-preference) {
+  .outline-in {
+    animation: outline-in var(--duration-emphasis) ease-out;
+  }
 }
 @keyframes outline-in {
   from {
