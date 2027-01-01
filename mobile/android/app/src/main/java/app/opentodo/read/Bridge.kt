@@ -7,12 +7,6 @@ import android.content.Context
  * listener with that one origin), so an article's embedded page cannot. Unknown messages are ignored.
  */
 object Bridge {
-    /** What tells the web app that it can ask for another server, in the user agent. */
-    const val SERVER_MARK = " Server/1"
-
-    /** The person wants another server, from the demo or the sign-in page. */
-    fun wantsServer(message: String): Boolean = Today.kind(message) == "server"
-
     fun receive(c: Context, message: String) {
         when (Today.kind(message)) {
             "today" -> Today.parse(message)?.let {

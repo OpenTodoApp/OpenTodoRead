@@ -18,11 +18,6 @@ export type ShellMessage =
   // Notifications, which the app asks the server for (notify/app.ts); seen takes away the one with that tag.
   | { v: 1; kind: 'notify'; want: Exclude<NotifyWant, 'seen'> }
   | { v: 1; kind: 'notify'; want: 'seen'; tag: string }
-  // An article read aloud by the iPhone itself (player/appVoice.ts).
-  | { v: 1; kind: 'voice'; want: 'voices' | 'stop' }
-  | { v: 1; kind: 'voice'; want: 'say'; id: number; text: string; voice: string; rate: number }
-  // The person wants another server: the app goes back to its first page.
-  | { v: 1; kind: 'server' }
 
 /** What the page wants of the app's notifications: how they stand, the phone's own question, to begin, to end, a test. */
 export type NotifyWant = 'state' | 'ask' | 'on' | 'off' | 'test' | 'seen'
@@ -44,9 +39,6 @@ export const inApp = () => !!(window.ReadApp || window.webkit?.messageHandlers?.
 
 /** True inside the iPhone and iPad app, whose store has rules of its own. */
 export const inIPhoneApp = () => !window.ReadApp && !!window.webkit?.messageHandlers?.readApp
-
-/** Whether the app around the page can go to another server when asked; the older ones cannot. */
-export const canChangeServer = () => inApp() && / Server\/1\b/.test(navigator.userAgent)
 
 export function tellApp(message: ShellMessage) {
   try {

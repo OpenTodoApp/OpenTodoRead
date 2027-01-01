@@ -56,11 +56,6 @@ until 1.0, a new 0.x may need a step, and it is written here.
   sky has the whole page, with the list on a sheet you pull up. **See in the Galaxy** takes you there from an article, a collection or a
   source.
 - **Better names for the themes of the Galaxy**: the words closest to what a theme is about, and no longer those of a single title.
-- **The iPhone app reads aloud in silent mode too,** as episodes already did. It needs the next version of the app
-  ([#320](https://github.com/OpenTodoApp/OpenTodoRead/issues/320)).
-- **From the demo to your own server, in the phone apps.** The demo has **Use your own server**, and the sign-in page **Change server**, so
-  the app need not be installed again. It needs the next version of the apps
-  ([#321](https://github.com/OpenTodoApp/OpenTodoRead/issues/321)).
 - **Mark all heard, for every podcast or a whole folder,** behind the three dots of the podcasts, and of a folder that has articles too.
   *For scripts:* `episodes` in `POST /api/v1/items/read`
   ([#324](https://github.com/OpenTodoApp/OpenTodoRead/issues/324)).

@@ -1,4 +1,3 @@
-import AVFoundation
 import XCTest
 @testable import Read
 
@@ -80,24 +79,6 @@ final class ReadTests: XCTestCase {
         XCTAssertEqual(News.parse(["v": 1, "kind": "notify", "want": "seen", "tag": "item-7"]), News.Want(want: "seen", tag: "item-7"))
         XCTAssertNil(News.parse(["v": 2, "kind": "notify", "want": "on"]))
         XCTAssertNil(News.parse(["v": 1, "kind": "today", "picks": []]))
-    }
-
-    func testWhatThePageAsksOfTheVoice() {
-        XCTAssertEqual(Voice.parse(["v": 1, "kind": "voice", "want": "voices"]), .voices)
-        XCTAssertEqual(Voice.parse(["v": 1, "kind": "voice", "want": "say", "id": 3, "text": "Hello.", "voice": "x", "rate": 1.5]),
-                       .say(id: 3, text: "Hello.", voice: "x", rate: 1.5))
-        XCTAssertNil(Voice.parse(["v": 1, "kind": "voice", "want": "say", "id": 3, "text": "", "voice": "x"]))
-        XCTAssertNil(Voice.parse(["v": 2, "kind": "voice", "want": "stop"]))
-        XCTAssertEqual(Voice.rate(1), AVSpeechUtteranceDefaultSpeechRate)
-        XCTAssertEqual(Voice.rate(9), AVSpeechUtteranceMaximumSpeechRate)
-    }
-
-    /// The silent switch silences every session but the one of what is listened to.
-    @MainActor func testTheVoiceIsHeardInSilentMode() {
-        let voice = Voice()
-        voice.answer(.say(id: 1, text: "Hello.", voice: "", rate: 1))
-        XCTAssertEqual(AVAudioSession.sharedInstance().category, .playback)
-        voice.stop()
     }
 
     func testLinksOpenArticlesOnTheServer() {

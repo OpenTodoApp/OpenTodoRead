@@ -11,8 +11,6 @@ The page tells the app what only an app can show (`web/src/appShell.ts`), as JSO
 | --- | --- | --- |
 | `today` | `picks: [{id, title, source, minutes?, read}]` | keeps them for the home-screen widget "Your five" |
 | `signed-out` | | empties the widget, ends the notifications |
-| `server` | | goes back to its first page, to choose another server |
-| `voice` | `want: voices, say or stop`; to say: `id, text, voice, rate` | iPhone: reads aloud (below) |
 | `notify` | `want: state, ask, on, off, test or seen`, `tag?` | turns its notifications on and off (below) |
 
 Android listens as `window.ReadApp` (a web message listener for the saved origin, main frame only); iOS as the
@@ -37,15 +35,6 @@ with an event on the window, `read-notify`, whose `detail` is one word:
 | `on` | `on`, from now, once the server answered; else `failed` |
 | `test` | asks the server and shows a notification: `shown`, `denied` or `failed` |
 | `off`, `seen` | none; `seen` takes away the notification with that `tag` |
-
-An app that knows `server` says `Server/1` in the user agent: the demo and the sign-in page then have a button for it.
-
-## The voice
-
-WebKit speaks in a sound session of its own, which an iPhone's silent switch silences. So the iPhone app reads aloud itself
-(`Voice.swift`), in the session of what is listened to, as an episode. It says `Voice/1` in the user agent, and
-`web/src/player/appVoice.ts` puts it in the place of the browser's voice. It answers with the event `read-voice`, whose
-`detail` is `{voices: [{uri, name, lang, default}]}` or `{id, said: start, word, end or cancel, at}`.
 
 ## Signing in with the owner's provider
 
