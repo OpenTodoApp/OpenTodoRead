@@ -13,6 +13,12 @@ Per quasi tutti gli articoli basta il titolo per decidere, senza aprirli. Ogni r
 
 I pulsanti sono gli stessi, nello stesso ordine, ovunque compaia un articolo o un episodio, e nella sua pagina: la spunta, **Più tardi**, **Conserva**, **Salta**, e tre puntini con il resto, per nome. Quello acceso dice dov’è l’articolo; premi di nuovo **Letto** o **Salta** per tornare indietro, o **Conserva** per la categoria, la nota e per toglierlo dalla memoria. Sul telefono puoi anche far scorrere la riga a destra per più tardi e a sinistra per saltarla. Ogni scelta si può annullare per qualche secondo. Ciò che hai rimandato torna subito con **Più tardi › Adesso**.
 
+## Uno dopo l’altro
+
+Le due frecce sopra un articolo aprono il prossimo del suo elenco e quello prima, come fanno `j` e `k`; sul telefono, scorri a sinistra per il prossimo e a destra per quello prima. Tra le frecce c’è quanti ne restano da leggere lì. Andare avanti lascia l’articolo com’è: per segnarlo letto ogni volta, accendi **Segna letto passando al prossimo articolo** in **Impostazioni › Aspetto** (`otr theme -read-on-next on`).
+
+**Letto**, **Più tardi** e **Salta** in un articolo aprono da soli il prossimo, e dopo l’ultimo torni all’elenco. Per tornare all’elenco ogni volta, spegni **Dopo Letto, Più tardi o Salta, apri il prossimo articolo** (`otr theme -advance off`). **Conserva** resta sempre lì.
+
 ## Molti in una volta
 
 Il quadrato con la spunta in cima a una lista, o alla [libreria](library.md), ti fa scegliere molti articoli e decidere per tutti insieme. Premi le righe che vuoi; con `Maiusc` prendi tutte quelle tra due. **Seleziona tutti** prende l’intera lista, anche ciò che non è ancora sullo schermo, oppure tutto quello che contiene della fonte di un articolo che hai scelto. Poi, dalla barra in basso, segnali letti, li rimandi, li conservi, li salti o li metti in una raccolta.
@@ -67,7 +73,7 @@ Sul computer, prendi una riga con il mouse e trascinala: al posto della barra la
 
 ## Ritrovare ciò che hai rimandato
 
-Tutto ciò che rimandi è nella [libreria](library.md), tra quelli **Da leggere**, con ciò che hai lasciato a metà. Dopo aver rimandato un articolo, **Mostra** ti porta lì. Aprirne uno non lo toglie: esce quando arrivi in fondo, lo segni come letto o lo salti. Sul telefono **Letto** è accanto a Più tardi, sotto l’articolo: lo segna come letto e ti riporta indietro.
+Tutto ciò che rimandi è nella [libreria](library.md), tra quelli **Da leggere**, con ciò che hai lasciato a metà. Dopo aver rimandato un articolo, **Mostra** ti porta lì. Aprirne uno non lo toglie: esce quando arrivi in fondo, lo segni come letto o lo salti. Sul telefono **Letto** è accanto a Più tardi, sotto l’articolo: lo segna come letto e apre il prossimo.
 
 ## Una pagina qualsiasi, per dopo
 

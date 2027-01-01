@@ -31,6 +31,8 @@ const (
 	readAtEndSetting      = "read_at_end"     // on
 	fiveFirstSetting      = "five_first"      // on
 	newsOnceSetting       = "news_once"       // on
+	advanceSetting        = "advance"         // on
+	readOnNextSetting     = "read_on_next"    // off
 )
 
 // shows reads one of those switches.
@@ -96,6 +98,10 @@ type appearanceView struct {
 	NewsOnce bool `json:"newsOnce"`
 	// WelcomeBack is whether, after days away, the five are chosen from all of them.
 	WelcomeBack bool `json:"welcomeBack"`
+	// Advance is whether saying Read, Later or Skip in an article opens the next one; else the app goes back to the list.
+	Advance bool `json:"advance"`
+	// ReadOnNext is whether going on to the next article marks read the one that was open.
+	ReadOnNext bool `json:"readOnNext"`
 	// Keys are the keyboard shortcuts the person changed, by what they do, each with the keys that do it: none turns it
 	// off. The app has the others.
 	Keys   ownKeys     `json:"keys"`
@@ -127,6 +133,12 @@ func (s *Server) appearanceOf(ctx context.Context) (appearanceView, error) {
 		return appearanceView{}, err
 	}
 	if out.WelcomeBack, err = s.shows(ctx, welcomeBackSetting, true); err != nil {
+		return appearanceView{}, err
+	}
+	if out.Advance, err = s.shows(ctx, advanceSetting, true); err != nil {
+		return appearanceView{}, err
+	}
+	if out.ReadOnNext, err = s.shows(ctx, readOnNextSetting, false); err != nil {
 		return appearanceView{}, err
 	}
 	if out.Keys, err = s.ownKeys(ctx); err != nil {
@@ -170,6 +182,8 @@ type look struct {
 	FiveFirst      *bool `json:"fiveFirst"`
 	NewsOnce       *bool `json:"newsOnce"`
 	WelcomeBack    *bool `json:"welcomeBack"`
+	Advance        *bool `json:"advance"`
+	ReadOnNext     *bool `json:"readOnNext"`
 	// Keys replaces the shortcuts the person changed; empty goes back to the app's own.
 	Keys *ownKeys `json:"keys"`
 }
@@ -194,7 +208,7 @@ func (s *Server) change(ctx context.Context, in look) (appearanceView, error) {
 	} else if err != nil {
 		return appearanceView{}, err
 	}
-	for setting, on := range map[string]*bool{sidebarFoldersSetting: in.SidebarFolders, fiveAtATimeSetting: in.FiveAtATime, suggestionsSetting: in.Suggestions, readAtEndSetting: in.ReadAtEnd, fiveFirstSetting: in.FiveFirst, newsOnceSetting: in.NewsOnce, welcomeBackSetting: in.WelcomeBack} {
+	for setting, on := range map[string]*bool{sidebarFoldersSetting: in.SidebarFolders, fiveAtATimeSetting: in.FiveAtATime, suggestionsSetting: in.Suggestions, readAtEndSetting: in.ReadAtEnd, fiveFirstSetting: in.FiveFirst, newsOnceSetting: in.NewsOnce, welcomeBackSetting: in.WelcomeBack, advanceSetting: in.Advance, readOnNextSetting: in.ReadOnNext} {
 		if on == nil {
 			continue
 		}

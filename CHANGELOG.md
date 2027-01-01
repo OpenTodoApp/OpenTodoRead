@@ -13,6 +13,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Mark all heard, for every podcast or a whole folder,** behind the three dots of the podcasts, and of a folder that has articles too.
   *For scripts:* `episodes` in `POST /api/v1/items/read`
   ([#324](https://github.com/OpenTodoApp/OpenTodoRead/issues/324)).
+- **Read a whole list without going back to it.** An article has arrows to the next one and the one before, with how many are left to read, and on
+  a phone you swipe left and right. **Read**, **Later** and **Skip** now open the next article; to go back to the list instead, as before, turn off
+  **After Read, Later or Skip, open the next article** in **Settings › Appearance**. **Mark read when going to the next article** is there too, off
+  until you want it. With the counts in the sidebar on, **Unread**, **Podcasts** and what you pinned have theirs. *For scripts and agents:*
+  `advance` and `readOnNext` in `/api/v1/appearance` and `set_appearance`, `otr theme -advance` and `-read-on-next`
+  ([#322](https://github.com/OpenTodoApp/OpenTodoRead/issues/322)).
 
 ## 0.13.0 - 2027-01-01
 

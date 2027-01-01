@@ -231,6 +231,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr theme -five-first on|off   the app opens on the five of today; off, on every unread article by date
   otr theme -news-once on|off   news that several sources carry has one row in a list; off, every article has its own
   otr theme -welcome-back on|off   after days away, the five of today are chosen from all of them
+  otr theme -advance on|off   Read, Later and Skip in an article open the next one; off, they go back to the list
+  otr theme -read-on-next on|off   going to the next article marks read the one that was open
   otr theme -key NAME=KEY,KEY   a keyboard shortcut of the app, such as next=j,↓ or markRead=m,Shift+m; NAME= turns it off,
                            and -key reset goes back to the app's own
   otr mcp                  the settings for an MCP client, such as Claude
@@ -706,6 +708,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	readAtEnd := fs.String("read-at-end", "", "")
 	newsOnce := fs.String("news-once", "", "")
 	welcomeBack := fs.String("welcome-back", "", "")
+	advance := fs.String("advance", "", "")
+	readOnNext := fs.String("read-on-next", "", "")
 	var keys []string
 	fs.Func("key", "", func(v string) error { keys = append(keys, v); return nil })
 	arrange := fs.Bool("arrange", false, "")
@@ -864,7 +868,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		fmt.Fprintf(out, "%s <%s>, on %s\n", st.Me.Name, st.Me.Email, c.URL)
 		return nil
 	case "theme":
-		return theme(ctx, c, words, *themeFile, *rm, map[string]string{"sidebarFolders": *folders, "fiveAtATime": *five, "suggestions": *suggest, "readAtEnd": *readAtEnd, "fiveFirst": *fiveFirst, "newsOnce": *newsOnce, "welcomeBack": *welcomeBack}, keys, *asJSON, out)
+		return theme(ctx, c, words, *themeFile, *rm, map[string]string{"sidebarFolders": *folders, "fiveAtATime": *five, "suggestions": *suggest, "readAtEnd": *readAtEnd, "fiveFirst": *fiveFirst, "newsOnce": *newsOnce, "welcomeBack": *welcomeBack, "advance": *advance, "readOnNext": *readOnNext}, keys, *asJSON, out)
 	case "sources":
 		path, body := "/api/v1/sources", any(nil)
 		if *arrange {

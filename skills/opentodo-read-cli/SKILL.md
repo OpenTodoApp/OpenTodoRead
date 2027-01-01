@@ -202,6 +202,8 @@ otr theme -five-first off -json    # the app opens on every unread article, by d
 otr theme -read-at-end off -json   # only the person marks an article read, not its end
 otr theme -news-once off -json     # every article has its row, also when several sources carry the same news
 otr theme -welcome-back off -json  # after days away, Today is as on any other day
+otr theme -advance off -json       # Read, Later and Skip in an article go back to the list, not to the next one
+otr theme -read-on-next on -json   # going to the next article marks read the one that was open
 otr theme -folders on -json         # the folders and sources in the app's sidebar, with unread counts; off takes them away
 ```
 

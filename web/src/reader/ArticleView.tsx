@@ -8,6 +8,7 @@ import {
   type FormEvent,
   type PointerEvent,
   type ReactNode,
+  type RefObject,
 } from 'react'
 import { LanguageSelect } from './LanguageSelect'
 import { rightToLeft, translationChoices, type TranslationChoice } from './languages'
@@ -97,6 +98,8 @@ export function ArticleView({
   whole = false,
   readAtEnd = true,
   next,
+  advance = true,
+  steps,
   onTextWidth,
   onSource,
 }: {
@@ -164,6 +167,10 @@ export function ArticleView({
   readAtEnd?: boolean
   /** The next article to read, offered once at the end. */
   next?: Item
+  /** Whether what is decided here opens the next one. */
+  advance?: boolean
+  /** The articles around it in the list it was opened from, and how many are left to read there. Absent when it is in none. */
+  steps?: { left: number; next?: () => void; previous?: () => void }
   /** The person chose how wide the text is: its column makes room for it. */
   onTextWidth?: () => void
   /** Of an episode: opens the page of its podcast. */
@@ -263,13 +270,16 @@ export function ArticleView({
         onClose={closeKept}
       />
     )
-  /** What is decided here: done with the article, one goes back to where it was opened, unless its list is beside it. */
+  /** What is decided here: done with the article, one goes on to the next. With none left, or for who wants it so, back
+   * to where it was opened, unless its list is beside it. */
   const mineTo = ((): Decide | undefined => {
     const own = decide?.(item)
     if (!own) return
     const back = (run: (it: Item) => void, leaves: boolean) => () => {
       run(item)
-      if (leaves && (whole || !(window.matchMedia?.('(min-width: 1024px)').matches ?? true))) onBack()
+      if (!leaves) return
+      if (advance && next) onOpen(next)
+      else if (whole || !(window.matchMedia?.('(min-width: 1024px)').matches ?? true)) onBack()
     }
     return {
       ...own,
@@ -284,7 +294,8 @@ export function ArticleView({
     const t = setTimeout(() => setHow(false), 3500)
     return () => clearTimeout(t)
   }, [how])
-  const edge = useEdgeBack(onBack)
+  const sheet = useRef<HTMLDivElement>(null)
+  const swipes = useSwipes(sheet, item.id, { onBack, steps: paged || pages ? undefined : steps })
   function addLabel(e: FormEvent) {
     e.preventDefault()
     const l = sameName([...item.labels, ...labels], label)
@@ -483,7 +494,7 @@ export function ArticleView({
   )
   return (
     <div
-      {...edge}
+      {...swipes}
       className={`relative flex touch-pan-y touch-pinch-zoom flex-col ${paged ? 'h-[calc(100dvh-var(--player-room,0px))] overflow-hidden lg:h-full' : 'min-h-full max-lg:min-h-dvh'}`}
     >
       {episode && <Glow of={cover} />}
@@ -520,6 +531,7 @@ export function ArticleView({
             <Icon name={columns.one ? 'panel-left-open' : 'panel-left-close'} />
           </Tool>
         )}
+        {steps && <Steps words={words} steps={steps} />}
         {mineTo && (
           <EntryBar
             item={item}
@@ -593,6 +605,7 @@ export function ArticleView({
       )}
       {episode ? (
         <div
+          ref={sheet}
           className={`relative mx-auto w-full px-5 pt-4 ${foot} ${whole ? 'max-w-[72rem] lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-20 lg:px-12 lg:pt-10' : 'max-w-[var(--read-width,38rem)] lg:px-8 lg:pt-6'}`}
         >
           {/* Beside the text on a computer, where it stays in view: what is heard and what is said go on together. */}
@@ -636,7 +649,7 @@ export function ArticleView({
           {others}
         </Pages>
       ) : (
-        <div className={`mx-auto w-full max-w-[var(--read-width,38rem)] px-5 pt-4 lg:px-8 lg:pt-6 ${foot}`}>
+        <div ref={sheet} className={`mx-auto w-full max-w-[var(--read-width,38rem)] px-5 pt-4 lg:px-8 lg:pt-6 ${foot}`}>
           {article}
         </div>
       )}
@@ -756,29 +769,85 @@ function useReadSoFar(id: number): { read: number; on: boolean } {
   return at
 }
 
-/** A swipe from the left edge goes back, as a phone's own back gesture does: from the first 24 px, mostly sideways,
- * further than 80 px. */
-function useEdgeBack(onBack: () => void) {
-  const start = useRef<{ x: number; y: number; id: number } | null>(null)
+/** The swipes of a finger, mostly sideways and further than 80 px: from the left edge, the first 24 px, one goes back, as
+ * with a phone's own gesture; from anywhere else to the next article of the list or the one before, which comes in from
+ * that side. What scrolls sideways, or is dragged, keeps its own swipes, and so does a selection. */
+function useSwipes(
+  sheet: RefObject<HTMLDivElement | null>,
+  id: number,
+  { onBack, steps }: { onBack: () => void; steps?: { next?: () => void; previous?: () => void } },
+) {
+  const start = useRef<{ x: number; y: number; id: number; edge: boolean } | null>(null)
+  const from = useRef(0)
+  useLayoutEffect(() => {
+    const side = from.current
+    from.current = 0
+    if (side && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+      sheet.current?.animate?.([{ translate: `${side * 3}rem 0`, opacity: 0 }, {}], {
+        duration: 200,
+        easing: 'ease-out',
+      })
+  }, [id, sheet])
   return {
     onPointerDown: (e: PointerEvent) => {
+      const edge = e.clientX < 24
       start.current =
-        e.pointerType === 'touch' && e.clientX < 24 ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null
+        e.pointerType === 'touch' && e.isPrimary && (edge || !swipesItself(e.target as Element, e.currentTarget))
+          ? { x: e.clientX, y: e.clientY, id: e.pointerId, edge }
+          : null
     },
     onPointerUp: (e: PointerEvent) => {
       const s = start.current
       start.current = null
       if (!s || s.id !== e.pointerId) return
       const dx = e.clientX - s.x
-      if (dx > 80 && Math.abs(e.clientY - s.y) < dx / 2) {
-        navigator.vibrate?.(8)
-        onBack()
-      }
+      if (Math.abs(dx) <= 80 || Math.abs(e.clientY - s.y) >= Math.abs(dx) / 2) return
+      if (!s.edge && !(window.getSelection()?.isCollapsed ?? true)) return
+      const go = s.edge ? (dx > 0 ? onBack : undefined) : dx < 0 ? steps?.next : steps?.previous
+      if (!go) return
+      navigator.vibrate?.(8)
+      if (!s.edge) from.current = dx < 0 ? 1 : -1
+      go()
     },
     onPointerCancel: () => {
       start.current = null
     },
   }
+}
+
+/** Whether something under the finger, up to the page, scrolls sideways or is moved by it. */
+function swipesItself(at: Element | null, page: Element) {
+  for (let el = at; el && el !== page; el = el.parentElement) {
+    if (el.matches('input, textarea, select, video, audio, iframe, [role=slider], [role=dialog], dialog')) return true
+    if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true
+  }
+  return false
+}
+
+/** The article before and the next of the list, and between them how many are left to read. */
+function Steps({ words, steps }: { words: Words; steps: { left: number; next?: () => void; previous?: () => void } }) {
+  const [next, previous] = [useKeyOf('nextArticle'), useKeyOf('previousArticle')]
+  return (
+    <div className="flex items-center">
+      <Tool
+        label={words.shortcuts.previousArticle}
+        shortcut={previous}
+        disabled={!steps.previous}
+        onClick={() => steps.previous?.()}
+      >
+        <Icon name="chevron-left" />
+      </Tool>
+      {steps.left > 0 && (
+        <span className="px-1 text-meta text-muted tabular-nums" data-tip={words.leftToRead(steps.left)}>
+          <span aria-hidden>{steps.left}</span>
+          <span className="sr-only">{words.leftToRead(steps.left)}</span>
+        </span>
+      )}
+      <Tool label={words.shortcuts.nextArticle} shortcut={next} disabled={!steps.next} onClick={() => steps.next?.()}>
+        <Icon name="chevron-right" />
+      </Tool>
+    </div>
+  )
 }
 
 function Tool({

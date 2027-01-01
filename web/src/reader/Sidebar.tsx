@@ -2,13 +2,14 @@ import type { Arranged, FamilyApp, Person, Pin, Source, Watcher } from '../api'
 import type { Words } from '../i18n/words'
 import { useKeyOf } from '../keys/useKeys'
 import { Button, Face, Icon, Logo, SidebarGroup, SidebarItem, type IconName } from '../ui'
+import { articlesIn, episodesIn } from './episodes'
 import { pinOf, samePin } from './pins'
 import { plain, type Place } from './place'
 import { SidebarFolders } from './SidebarFolders'
 import { YourApps } from './YourApps'
 
-/** The places always in the sidebar and, but the galaxy, in the phone's bar ("La soglia", Proposals/calm), without counts:
- * Read is not a list to empty. */
+/** The places always in the sidebar and, but the galaxy, in the phone's bar ("La soglia", Proposals/calm), with how
+ * many are unread only for who wants the counts: Read is not a list to empty. */
 export type Home = 'today' | 'podcasts' | 'library' | 'galaxy' | 'explore'
 
 /** The app's sidebar, as OpenTodo's (design A, chosen by the maintainer): the logo and name at the top, the places, what
@@ -46,7 +47,8 @@ export function Sidebar({
   apps?: FamilyApp[]
   sources: Source[]
   watchers: Watcher[]
-  /** Whether every folder and source is there too, with how many articles are unread: the person's choice. */
+  /** Whether every folder and source is there too, with how many are unread, also beside the places and the pins: the
+   * person's choice. */
   folders?: boolean
   /** Whether the settings are what is shown. */
   settings?: boolean
@@ -67,9 +69,14 @@ export function Sidebar({
   const at = place && !plain(place) ? pinOf(place) : undefined
   const pinned = pins.some((p) => samePin(p, at))
   const inFolders = folders && (at?.kind === 'folder' || at?.kind === 'source')
-  const homes: { id: Home; icon: IconName; label: string }[] = [
-    { id: 'today', icon: byDate ? 'inbox' : 'sparkles', label: byDate ? words.unread : words.tabToday },
-    { id: 'podcasts', icon: 'headphones', label: words.podcasts },
+  const homes: { id: Home; icon: IconName; label: string; count?: number }[] = [
+    {
+      id: 'today',
+      icon: byDate ? 'inbox' : 'sparkles',
+      label: byDate ? words.unread : words.tabToday,
+      count: byDate ? articlesIn(sources) : undefined,
+    },
+    { id: 'podcasts', icon: 'headphones', label: words.podcasts, count: episodesIn(sources) },
     { id: 'library', icon: 'library', label: words.library.title },
     { id: 'galaxy', icon: 'orbit', label: words.galaxy.title },
     { id: 'explore', icon: 'compass', label: words.explore },
@@ -82,12 +89,20 @@ export function Sidebar({
           iconOnly={strip}
           icon={h.icon}
           label={h.label}
+          count={folders ? h.count : undefined}
           active={home === h.id && !pinned && !inFolders}
           onClick={() => onHome(h.id)}
         />
       ))}
     </nav>
   )
+  /** What is unread of what is pinned: a folder's articles, or its episodes when it has podcasts alone. */
+  function unreadOf(p: Pin) {
+    if (p.kind === 'source') return sources.find((s) => s.id === p.ref)?.unread
+    if (p.kind !== 'folder') return undefined
+    const its = sources.filter((s) => s.folder === p.ref)
+    return its.every((s) => s.podcast) ? episodesIn(its) : articlesIn(its)
+  }
   function pin(p: Pin) {
     const watcher = p.kind === 'watcher' ? watchers.find((w) => w.id === p.ref) : undefined
     const broken = p.kind === 'source' && sources.find((s) => s.id === p.ref)?.error
@@ -116,6 +131,7 @@ export function Sidebar({
         }
         data-tip={broken ? `${words.sourceError}: ${broken}` : undefined}
         tone="own"
+        count={folders ? unreadOf(p) : undefined}
         active={samePin(p, at)}
         onClick={() => onPlace(to)}
       />

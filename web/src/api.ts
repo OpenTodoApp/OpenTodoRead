@@ -39,6 +39,8 @@ export type AppearanceChange = Partial<
     | 'fiveFirst'
     | 'newsOnce'
     | 'welcomeBack'
+    | 'advance'
+    | 'readOnNext'
     | 'keys'
     | Side
   >
@@ -60,6 +62,10 @@ export type Appearance = {
   newsOnce?: boolean
   /** After days away, the five are chosen from all of them. */
   welcomeBack?: boolean
+  /** Read, Later and Skip in an article open the next one; else they go back to the list. */
+  advance?: boolean
+  /** Going to the next article marks the one that was open read. Off at first. */
+  readOnNext?: boolean
   /** The keyboard shortcuts the person changed (keys/shortcuts.ts). */
   keys?: Record<string, string[]>
   themes: Theme[]

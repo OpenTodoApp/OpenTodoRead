@@ -84,7 +84,7 @@ import { CollectionPlaces, PagesIn } from './reader/CollectionParts'
 import { usePagesIn } from './reader/usePagesIn'
 import { pinOf, samePin, togglePin } from './reader/pins'
 import { useAppearance } from './theme/appearance'
-import { isEpisode } from './reader/episodes'
+import { articlesIn, episodesIn, isEpisode } from './reader/episodes'
 import { useArticle } from './reader/useArticle'
 import { cardsGrid, useLook } from './reader/useLook'
 import { CompactRow } from './reader/CompactRow'
@@ -1256,14 +1256,35 @@ export function Reader({
   const around = inLibrary ? library.items : laid ? [] : shown
   const at = rowOf(around, open?.id ?? peek)
   const peeked = open && !selection.on ? undefined : around[at]
+  // After the last of five at a time, the list goes on with the rest: who reads on does not come back to ask for it.
+  const following =
+    at < 0
+      ? undefined
+      : (around[at + 1] ?? (inLibrary || laid || onToday ? undefined : items[rowOf(items, open?.id) + 1]))
+  const before = at > 0 ? around[at - 1] : undefined
+  /** Opens the next article, or the one before, which leaves the open one as it is. */
+  function step(to: Item | undefined, on: boolean) {
+    if (!to || !open) return false
+    if (on && looks?.readOnNext && !open.read && !putOff(open) && !isEpisode(open)) patch(open.id, { read: true })
+    void show(to)
+  }
   /** Marks the article a person is on, read or not, and goes on to the next: open when it was, else its row. */
   function mark(item: Item, read: boolean) {
     if (item.read !== read) patch(item.id, { read })
-    const after = around[at + 1]
+    const after = open ? following : around[at + 1]
     if (at < 0 || !after) return
     if (open) void show(after)
     else setPeek(after.id)
   }
+  // Going from one article to the next, the rest of a long list is there before its end; each part is asked for once.
+  const goingOn = inLibrary ? library : laid || onToday ? undefined : list
+  const nearEnd = !!open && !!goingOn?.hasMore && rowOf(goingOn.items, open.id) >= Math.max(0, goingOn.items.length - 3)
+  const askedAt = useRef(0)
+  useEffect(() => {
+    if (!nearEnd || !goingOn || askedAt.current === goingOn.items.length) return
+    askedAt.current = goingOn.items.length
+    goingOn.more().catch(() => {}) // the list says so when it is looked at
+  }, [nearEnd, goingOn])
   useKeys(scope, {
     commands: () => setCommanding(true),
     search,
@@ -1299,8 +1320,8 @@ export function Reader({
           unreadNext: () => (peeked ? mark(peeked, false) : false),
           readRow: () => (peeked ? patch(peeked.id, { read: !peeked.read }) : false),
         }),
-    nextArticle: () => (at >= 0 && at < around.length - 1 ? void show(around[at + 1]) : false),
-    previousArticle: () => (at > 0 ? void show(around[at - 1]) : false),
+    nextArticle: () => step(following, true),
+    previousArticle: () => step(before, false),
     markRead: () => (open ? patch(open.id, { read: !open.read }) : false),
     readOn: () => (open ? mark(open, true) : false),
     unreadOn: () => (open ? mark(open, false) : false),
@@ -2076,6 +2097,17 @@ export function Reader({
                         seen={article.seen}
                         onOpenKept={(id) => void goKept(id)}
                         next={nextAfter(open)}
+                        advance={looks?.advance !== false}
+                        steps={
+                          at >= 0
+                            ? {
+                                // Said where a number is what the list is of, and not on Today, which is not a list to empty.
+                                left: inLibrary || laid || onToday ? 0 : count,
+                                next: following && (() => void step(following, true)),
+                                previous: before && (() => void step(before, false)),
+                              }
+                            : undefined
+                        }
                         onOpenTodo={article.sendToOpenTodo}
                       />
                     ) : (
@@ -2367,10 +2399,6 @@ export function Reader({
 }
 
 const nothing: Item[] = []
-
-/** The unread articles of some sources: episodes are in the podcasts' own place. */
-const episodesIn = (list: Source[]) => list.reduce((n, s) => n + (s.episodes ?? 0), 0)
-const articlesIn = (list: Source[]) => list.reduce((n, s) => n + s.unread - (s.episodes ?? 0), 0)
 
 /** A column's chosen width, for its style: `--col-w` stays unset, and the usual width holds, until one is chosen. */
 function wide(rem?: number): CSSProperties | undefined {

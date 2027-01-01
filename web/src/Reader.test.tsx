@@ -1571,6 +1571,102 @@ describe('Reader', () => {
     settle(forgetAppearance)
   })
 
+  /** Every unread article by date, with the counts, as a person who reads a whole list has it. */
+  async function readingOn(look: Record<string, boolean> = {}) {
+    const sent: [number, unknown][] = []
+    server()
+    const answer = globalThis.fetch
+    const articles = [1, 2, 3, 4].map((id) => ({
+      ...{ id, sourceId: 's1', source: 'Go', url: '', title: `Article ${id}`, summary: '', read: false, labels: [] },
+      published: '2026-12-20T10:00:00Z',
+    }))
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const json = (v: unknown) => new Response(JSON.stringify(v))
+      const one = articles.find((a) => url === `/api/v1/items/${a.id}`)
+      if (one && init?.method === 'PATCH') {
+        sent.push([one.id, JSON.parse(String(init.body))])
+        return json({})
+      }
+      if (one) return json({ item: { ...one, state: 'started', content: `<p>Text ${one.id}</p>` } })
+      if (url.startsWith('/api/v1/items?')) return json({ items: articles, order: 'newest', upTo: 4 })
+      if (url === '/api/v1/sources')
+        return json({
+          sources: [
+            { ...{ id: 's1', url: '', name: 'Go', title: '', siteUrl: '', folder: '', unread: 4 } },
+            { ...{ id: 'p1', url: '', name: 'Low Tide', title: '', siteUrl: '', folder: 'Shows' } },
+          ].map((of) => (of.id === 'p1' ? { ...of, podcast: true, unread: 2, episodes: 2 } : of)),
+        })
+      if (url === '/api/v1/pins') return json({ pins: [{ kind: 'folder', ref: 'Shows', name: 'Shows' }], chosen: true })
+      if (url === '/api/v1/appearance')
+        return json({
+          ...{ mode: 'system', light: 'builtin:opentodo-light', dark: 'builtin:opentodo-dark', accent: '', themes: [] },
+          ...{ sidebarFolders: true, fiveFirst: false, fiveAtATime: false, ...look },
+        })
+      return answer(url, init)
+    })
+    await settle(refreshAppearance)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click((await screen.findAllByText('Article 1'))[0])
+    const on = (n: number) => screen.findByRole('article', { name: `Article ${n}` })
+    const press = (n: number, name: string) =>
+      on(n).then((a) => fireEvent.click(within(a).getAllByRole('button', { name })[0]))
+    const states = () => sent.map(([id, body]) => `${id} ${(body as { state?: string }).state}`)
+    return { on, press, states }
+  }
+  const swipe = (at: Element, from: number, to: number, clientY = 300) => {
+    const touch = { pointerType: 'touch', pointerId: 1, isPrimary: true, clientY: 300 }
+    fireEvent.pointerDown(at, { ...touch, clientX: from })
+    fireEvent.pointerUp(at, { ...touch, clientX: to, clientY })
+  }
+
+  it('reads a whole list without going back to it, and says how many are left', async () => {
+    const { on, press, states } = await readingOn()
+    const first = within(await on(1))
+    expect(first.getByText(en.leftToRead(4))).toBeTruthy()
+    expect((first.getByRole('button', { name: en.shortcuts.previousArticle }) as HTMLButtonElement).disabled).toBe(true)
+    const side = within(document.querySelector<HTMLElement>('[data-sidebar]')!)
+    expect(side.getByRole('button', { name: /^Unread/ }).textContent).toContain('4')
+    expect(side.getByRole('button', { name: /^Podcasts/ }).textContent).toContain('2')
+    expect(side.getAllByRole('button', { name: /^Shows/ })[0].textContent).toContain('2')
+
+    // Going on and back says nothing of the article left behind.
+    await press(1, en.shortcuts.nextArticle)
+    await press(2, en.shortcuts.previousArticle)
+    await press(1, en.shortcuts.nextArticle)
+    await on(2)
+    expect(states()).toEqual([])
+    // What is decided opens the next, and is one less.
+    await press(2, en.skip)
+    expect(within(await on(3)).getByText(en.leftToRead(3))).toBeTruthy()
+
+    // A finger: to the next and back, not when it scrolls, nor on what scrolls sideways.
+    const text = async (n: number) => within(await on(n)).findByText(`Text ${n}`)
+    swipe(await text(3), 300, 180, 500)
+    swipe(await text(3), 300, 250)
+    expect(await on(3)).toBeTruthy()
+    swipe(await text(3), 300, 180)
+    swipe(await text(4), 180, 300)
+    swipe(await text(3), 300, 180)
+    // After the last one, the list.
+    await press(4, en.skip)
+    await waitFor(() => expect(screen.queryByRole('article', { name: /^Article/ })).toBeNull())
+    localStorage.clear()
+    settle(forgetAppearance)
+  })
+
+  it('marks an article read on going to the next, and goes back to the list once it is decided, for who asks', async () => {
+    const { on, press, states } = await readingOn({ readOnNext: true, advance: false })
+    await press(1, en.shortcuts.nextArticle)
+    await press(2, en.shortcuts.previousArticle)
+    await on(1)
+    expect(states()).toEqual(['1 read'])
+    await press(1, en.shortcuts.nextArticle)
+    await press(2, en.skip)
+    await waitFor(() => expect(screen.queryByRole('article', { name: /^Article/ })).toBeNull())
+    localStorage.clear()
+    settle(forgetAppearance)
+  })
+
   it('shows what was read of a source with nothing unread', async () => {
     const calls = server()
     const answer = globalThis.fetch
