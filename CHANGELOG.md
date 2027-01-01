@@ -97,6 +97,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
   Garage, R2 or B2, and your disk holds those you opened last. Nothing changes without them
   ([how](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#books-and-documents-in-s3),
   [#292](https://github.com/OpenTodoApp/OpenTodoRead/issues/292); thank you @giba0 for the idea).
+- **The whole text from a service of yours.** When a site gives its articles to no server, a source can have their text from a service you run: write its address, with
+  `{url}` for the article's. Read takes the article's own page when it does not answer. Also `otr sources ID -text-service URL`, and for agents
+  ([#356](https://github.com/OpenTodoApp/OpenTodoRead/issues/356); thank you @kpaede for the idea).
 
 ## 0.13.0 - 2027-01-01
 

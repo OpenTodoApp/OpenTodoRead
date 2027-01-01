@@ -494,6 +494,11 @@ func TestCLI(t *testing.T) {
 	if _, err := do("sources", "s1", "-pages", "always"); err != nil || patched[0] != `/api/v1/sources/bulk {"every":null,"folder":null,"ids":["s1"],"pages":"always","unfollow":false,"weight":null}` {
 		t.Fatalf("sources -pages: %v %v", err, patched)
 	}
+	for given, want := range map[string]string{"https://text.test/?u={url}": "https://text.test/?u={url}", "off": ""} {
+		if _, err := do("sources", "s1", "-text-service", given); err != nil || !strings.Contains(patched[len(patched)-1], `"textService":"`+want+`"`) {
+			t.Fatalf("sources -text-service %s: %v %v", given, err, patched)
+		}
+	}
 	if _, err := do("sources", "s1", "-proxy", "maybe"); err == nil {
 		t.Fatal("sources -proxy maybe was accepted")
 	}

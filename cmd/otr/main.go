@@ -45,9 +45,11 @@ const usage = `otr reads OpenTodo Read from a terminal.
       noisy (a lot, hardly opened), loved
   otr sources -mend [ID…]   try the broken ones again, or these, and look for their new address on their site
   otr sources -tidy [-all]  a folder for each source without one, by what it writes; -all moves them there
-  otr sources ID… -folder NAME | -every MIN | -weight N | -pages WHEN | -proxy on|off | -notify on|off | -archive on|off | -unfollow   one change to many sources
+  otr sources ID… -folder NAME | -every MIN | -weight N | -pages WHEN | -text-service URL | -proxy on|off | -notify on|off | -archive on|off | -unfollow   one change to many sources
       -every 15, 30, 60, 180, 360, 720, 1440 or 0 (your default); -weight -2..2 (room in your five);
       -pages opened (default), always or never: when articles are read whole from their own pages;
+      -text-service asks a service of yours for their whole text before their own page, such as
+      'https://text.example.com/?url={url}', where {url} is the article's address; off for none;
       -proxy on reads them through the server's proxy (OTR_PROXY), off directly;
       -notify on tells every new article to the devices you allowed in the app, Settings › Notifications;
       -archive on brings in all the older articles the site still gives and keeps them, off keeps the newest 500
@@ -672,6 +674,14 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	fs.Func("weight", "", func(v string) error { n, err := strconv.Atoi(v); weight = &n; return err })
 	var pages *string
 	fs.Func("pages", "", func(v string) error { pages = &v; return nil })
+	var textService *string
+	fs.Func("text-service", "", func(v string) error {
+		if v == "off" {
+			v = ""
+		}
+		textService = &v
+		return nil
+	})
 	var proxy *bool
 	fs.Func("proxy", "", func(v string) error {
 		if v != "on" && v != "off" {
@@ -947,13 +957,16 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			}
 			words = nil
 		}
-		if folder != nil || every != nil || weight != nil || pages != nil || proxy != nil || notify != nil || archive != nil || *unfollow {
+		if folder != nil || every != nil || weight != nil || pages != nil || textService != nil || proxy != nil || notify != nil || archive != nil || *unfollow {
 			if len(words) == 0 {
-				return errors.New("otr sources ID… -folder NAME | -every MIN | -weight N | -pages opened|always|never | -proxy on|off | -notify on|off | -archive on|off | -unfollow")
+				return errors.New("otr sources ID… -folder NAME | -every MIN | -weight N | -pages opened|always|never | -text-service URL|off | -proxy on|off | -notify on|off | -archive on|off | -unfollow")
 			}
 			change := map[string]any{"ids": words, "folder": folder, "every": every, "weight": weight, "unfollow": *unfollow}
 			if pages != nil {
 				change["pages"] = pages
+			}
+			if textService != nil {
+				change["textService"] = textService
 			}
 			if proxy != nil {
 				change["proxy"] = proxy

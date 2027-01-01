@@ -6285,6 +6285,9 @@
                           "byRule": {
                             "type": "string"
                           },
+                          "byService": {
+                            "type": "boolean"
+                          },
                           "covered": {
                             "type": "integer"
                           },
@@ -6996,6 +6999,9 @@
                         },
                         "author": {
                           "type": "string"
+                        },
+                        "byService": {
+                          "type": "boolean"
                         },
                         "chapters": {
                           "items": {
@@ -8165,6 +8171,9 @@
                           "items": {},
                           "type": "array"
                         },
+                        "later": {
+                          "type": "string"
+                        },
                         "listenedAt": {
                           "format": "date-time",
                           "type": "string"
@@ -8298,7 +8307,14 @@
                   "properties": {
                     "item": {
                       "properties": {
+                        "byService": {
+                          "type": "boolean"
+                        },
                         "content": {
+                          "type": "string"
+                        },
+                        "edited": {
+                          "format": "date-time",
                           "type": "string"
                         },
                         "enclosureType": {
@@ -8313,6 +8329,9 @@
                         "labels": {
                           "items": {},
                           "type": "array"
+                        },
+                        "later": {
+                          "type": "string"
                         },
                         "minutes": {
                           "type": "integer"
@@ -20324,6 +20343,9 @@
                   "proxy": {
                     "type": "boolean"
                   },
+                  "textService": {
+                    "type": "string"
+                  },
                   "unfollow": {
                     "type": "boolean"
                   },
@@ -20493,6 +20515,9 @@
                           "siteUrl": {
                             "type": "string"
                           },
+                          "textService": {
+                            "type": "string"
+                          },
                           "title": {
                             "type": "string"
                           },
@@ -20557,7 +20582,7 @@
                 }
               }
             },
-            "description": "Bad Request: `bulk`, `every`, `pages`"
+            "description": "Bad Request: `bulk`, `every`, `pages`, `text_service_private`, `text_service`"
           },
           "401": {
             "content": {
@@ -20598,6 +20623,16 @@
               }
             },
             "description": "Conflict: `no_proxy`"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Gateway: `text_service_silent`"
           }
         },
         "summary": "One change to up to 500 sources at once: folder, interval, weight in the five, when their articles are read whole, the proxy, notifications, the whole archive, or unfollow.",

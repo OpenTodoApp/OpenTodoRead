@@ -238,6 +238,8 @@ type Request struct {
 	Proxy bool
 	// Login is sent to its own site only, also after redirects; nil for none.
 	Login *Login
+	// Stay follows a redirect only within the site asked: the address is a service of the owner's, and may hold its key.
+	Stay bool
 	// Limit is the most bytes read; 0 means 8 MB.
 	Limit int64
 }
@@ -321,6 +323,9 @@ func (c *Client) ask(ctx context.Context, r Request) (*http.Request, *http.Clien
 	}
 	if err := CheckURL(u); err != nil {
 		return nil, nil, err
+	}
+	if r.Stay {
+		ctx = context.WithValue(ctx, stayKey{}, true)
 	}
 	req, err := http.NewRequestWithContext(withLogin(ctx, r.Login), http.MethodGet, u.String(), nil)
 	if err != nil {

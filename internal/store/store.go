@@ -877,6 +877,8 @@ var migrations = []string{
 	 CREATE TRIGGER items_named_paged AFTER UPDATE OF content ON item_pages WHEN old.content IS NOT new.content
 	 BEGIN DELETE FROM items_named WHERE item_id = new.item_id; END;
 	 CREATE TRIGGER items_named_unpaged AFTER DELETE ON item_pages WHEN old.content != '' BEGIN DELETE FROM items_named WHERE item_id = old.item_id; END;`,
+	// 74: the person's own service that gives the whole text of a source's articles; of those, item_pages.said_by is 'service'.
+	`ALTER TABLE subscriptions ADD COLUMN text_service TEXT NOT NULL DEFAULT '';`,
 }
 
 const databaseFile = "read.db"

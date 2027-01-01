@@ -32,13 +32,23 @@ type PageState struct {
 	Refused bool
 	// Said says that the text kept is what is said in the episode.
 	Said bool
-	// SaidBy is the model that wrote it down from the sound; empty when the podcast published it.
-	SaidBy  string
+	// SaidBy is the model that wrote it down from the sound; empty when the podcast published it. Of an article it is
+	// ByService when its text is from the person's own service, and empty when it is from its page.
+	SaidBy string
+	// Service is the address of that service for its source, with ServiceURL where the article's goes; empty for none.
+	Service string
 	Tries   int
 	TriedAt time.Time
 	// Proxy says that its source is read through the owner's proxy.
 	Proxy bool
 }
+
+const (
+	// ServiceURL stands for the address of the article in that of a service.
+	ServiceURL = "{url}"
+	// ByService in PageState.SaidBy says that the text is from the person's own service.
+	ByService = "service"
+)
 
 // PageTries is how many times a page is tried on its own. A try that settles it (there is no page, or it says no more
 // than the feed) counts as all of them.
@@ -100,7 +110,7 @@ func (s *Store) PageTried(ctx context.Context, id int64, settled bool, now time.
 var pictureOf = content.Picture
 
 // SetPage keeps the whole text of an article, read from its page: what is read, searched and compared from now on. said
-// says that it is the transcript of an episode, and by the model that wrote it when the podcast did not.
+// says that it is the transcript of an episode, and by the model that wrote it when the podcast did not, or ByService.
 func (s *Store) SetPage(ctx context.Context, id int64, content, text string, said bool, by string, now time.Time) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO item_pages (item_id, content, text, said, said_by, tries, tried_at) VALUES (?, ?, ?, ?, ?, 1, ?)
@@ -224,4 +234,34 @@ func (s *Store) ChoosePages(ctx context.Context, sourceID, when string) error {
 		return ErrNotFound
 	}
 	return nil
+}
+
+// ChooseTextService sets the address of the person's own service that gives the whole text of a source's articles, or
+// none. With one, the articles whose page gave nothing are tried again.
+func (s *Store) ChooseTextService(ctx context.Context, sourceID, address string) error {
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, "UPDATE subscriptions SET text_service = ? WHERE source_id = ?", address, sourceID)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return ErrNotFound
+		}
+		if address == "" {
+			return nil
+		}
+		_, err = tx.ExecContext(ctx, `UPDATE item_pages SET tries = 0, tried_at = 0
+			WHERE content = '' AND refused = 0 AND item_id IN (SELECT id FROM items WHERE source_id = ?)`, sourceID)
+		return err
+	})
+}
+
+// NewestPage is the address of the newest article of a source that has a page; empty when none has.
+func (s *Store) NewestPage(ctx context.Context, sourceID string) (address string, err error) {
+	err = s.rd.QueryRowContext(ctx, `SELECT url FROM items WHERE source_id = ? AND url LIKE 'http%' AND enclosure_type NOT LIKE 'audio/%'
+		ORDER BY published DESC, id DESC LIMIT 1`, sourceID).Scan(&address)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = nil
+	}
+	return address, err
 }

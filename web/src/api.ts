@@ -90,6 +90,8 @@ export type Source = {
   every: number
   /** When its articles are read whole from their pages. */
   pages?: Pages
+  /** The person's own service that gives their whole text, with {url} where the article's address goes. */
+  textService?: string
   /** It is read through the server's proxy. */
   proxy?: boolean
   /** For a page without a feed: the part of it whose links are its articles. */
@@ -220,6 +222,7 @@ export type SourcesChange =
   | { every: number }
   | { weight: number }
   | { pages: Pages }
+  | { textService: string }
   | { proxy: boolean }
   | { notify: boolean }
   | { archive: boolean }
@@ -375,6 +378,8 @@ export type Item = {
   /** The content is from the article's own page, or has what is said in the episode; or its feed cut it and the page, or
    * the transcript, is to be read; the demo reads none. */
   page?: 'read' | 'said' | 'wanted' | 'demo'
+  /** The whole text is from the person's own service, not from the article's page. */
+  byService?: boolean
   /** The podcast publishes what is said in the episode. */
   transcript?: boolean
   /** The model that wrote what is said, when the podcast did not publish it. */

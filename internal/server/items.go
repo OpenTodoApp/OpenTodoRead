@@ -65,7 +65,9 @@ type itemView struct {
 	// Transcript is whether the podcast publishes what is said in the episode.
 	Transcript bool `json:"transcript,omitempty"`
 	// SaidBy is the model that wrote what is said, when the podcast did not publish it.
-	SaidBy    string `json:"saidBy,omitempty"`
+	SaidBy string `json:"saidBy,omitempty"`
+	// ByService says that the whole text is from the person's own service for the source, not from the article's page.
+	ByService bool   `json:"byService,omitempty"`
 	Published string `json:"published"`
 	Read      bool   `json:"read"`
 	// Edited is when what the article says was last found changed, after it came out; …/changes says how.
@@ -173,7 +175,7 @@ func itemOf(it *store.Item) itemView {
 	v := itemView{ID: it.ID, SourceID: it.SourceID, SourceName: it.SourceName, URL: it.URL, Title: it.Title, Author: it.Author,
 		Summary: it.Summary, Content: it.Content, Published: it.Published.UTC().Format(time.RFC3339), Read: it.Read,
 		EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Labels: it.Labels, AILabels: it.AILabels, Covered: it.Covered, ByRule: it.ByRule, Kept: it.Kept, KeptIn: it.KeptIn, Said: it.Said,
-		Transcript: it.TranscriptURL != "", SaidBy: it.Page.SaidBy, Place: placeOf(it), Picture: it.Picture, Versions: versionsOf(it)}
+		Transcript: it.TranscriptURL != "", Place: placeOf(it), Picture: it.Picture, Versions: versionsOf(it)}
 	v.Edited = stamp(it.EditedAt)
 	v.State, v.ReadAt, v.Touched = it.State(), stamp(it.ReadAt), stamp(it.TouchedAt)
 	if f := it.File(); f != "" {
@@ -189,8 +191,9 @@ func itemOf(it *store.Item) itemView {
 	if it.FromPage {
 		v.Page = "read"
 		if it.Page.Said {
-			v.Page = "said"
+			v.Page, v.SaidBy = "said", it.Page.SaidBy
 		}
+		v.ByService = it.Page.SaidBy == store.ByService && !it.Page.Said
 	}
 	if v.Labels == nil {
 		v.Labels = []string{}

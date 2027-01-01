@@ -43,7 +43,9 @@ export function WholeText({
         : work === 'no-more'
           ? words.pageNoMore
           : item.page === 'read'
-            ? words.pageRead
+            ? item.byService
+              ? words.pageByService
+              : words.pageRead
             : item.page === 'said'
               ? item.video
                 ? asking

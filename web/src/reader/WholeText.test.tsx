@@ -98,6 +98,8 @@ describe('the end of the text', () => {
     expect(screen.getByRole('status').textContent).toBe(en.pageRead)
     fireEvent.click(screen.getByRole('button', { name: en.pageBack }))
     expect(onFeed).toHaveBeenCalled()
+    rerender(<WholeText words={en} item={{ ...cut, page: 'read', byService: true }} onPage={onPage} onFeed={onFeed} />)
+    expect(screen.getByRole('status').textContent).toBe(en.pageByService)
     rerender(<WholeText words={en} item={cut} work="failed" onPage={onPage} onFeed={onFeed} />)
     fireEvent.click(screen.getByRole('button', { name: en.pageRetry }))
     expect(onPage).toHaveBeenCalled()
