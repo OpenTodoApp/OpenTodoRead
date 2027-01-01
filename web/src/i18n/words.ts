@@ -28,6 +28,8 @@ export const en = {
     slow_down: 'Too many attempts. Wait a minute.',
   },
   tryDemo: 'Try the demo',
+  ownServer: 'Use your own server',
+  changeServer: 'Change server',
   demoBody: 'A private sandbox with real feeds, deleted after a day.',
   offline: 'The server cannot be reached. Check the connection and try again.',
   proxyLarge: 'Something in front of your server, such as a proxy, refused this for its size before it reached Read.',
@@ -2144,6 +2146,8 @@ export const it: Words = {
     slow_down: 'Troppi tentativi. Aspetta un minuto.',
   },
   tryDemo: 'Prova la demo',
+  ownServer: 'Usa il tuo server',
+  changeServer: 'Cambia server',
   demoBody: 'Uno spazio privato con feed veri, cancellato dopo un giorno.',
   offline: 'Il server non risponde. Controlla la connessione e riprova.',
   proxyLarge:

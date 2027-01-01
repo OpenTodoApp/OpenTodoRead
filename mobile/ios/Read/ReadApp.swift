@@ -23,6 +23,9 @@ struct ReadApp: App {
 /// Which screen shows, and the address the web view should open next (a widget's article, a shared page).
 @MainActor
 final class AppModel: ObservableObject {
+    /// What tells the web app that it can ask for another server (`server` in web/src/appShell.ts), in the user agent.
+    nonisolated static let serverMark = " Server/1"
+
     @Published var origin: String? = Prefs.origin
     /// An address for the web view to load, set by a link or a share; the shell clears it once loaded.
     @Published var pending: URL?

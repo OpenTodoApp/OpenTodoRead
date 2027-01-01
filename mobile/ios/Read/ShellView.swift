@@ -22,7 +22,7 @@ struct ShellView: View {
         ZStack {
             // The room of the status bar and the home indicator, in the page's colour once it told it.
             (bars.color ?? Color("LaunchBackground")).ignoresSafeArea()
-            WebShell(origin: origin, pending: $model.pending, failed: $failed, certificate: $certificate, offline: $offline, reload: reload)
+            WebShell(origin: origin, pending: $model.pending, failed: $failed, certificate: $certificate, offline: $offline, reload: reload, onChangeServer: { model.changeServer() })
                 .ignoresSafeArea(.container, edges: .bottom)
             if offline && !failed {
                 // The copy of what the app last showed, without a network: a note, and the way back.
@@ -85,14 +85,17 @@ struct WebShell: UIViewRepresentable {
     @Binding var certificate: Bool
     @Binding var offline: Bool
     let reload: Int
+    let onChangeServer: () -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(origin: origin, failed: $failed, certificate: $certificate, offline: $offline) }
+    func makeCoordinator() -> Coordinator {
+        Coordinator(origin: origin, failed: $failed, certificate: $certificate, offline: $offline, onChangeServer: onChangeServer)
+    }
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
         config.allowsInlineMediaPlayback = true
-        config.applicationNameForUserAgent = "OpenTodoRead-iOS/" + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev") + SystemSignIn.mark + News.mark
+        config.applicationNameForUserAgent = "OpenTodoRead-iOS/" + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev") + SystemSignIn.mark + News.mark + Voice.mark + AppModel.serverMark
         // The bridge; the coordinator is held weakly so the web view does not keep it alive.
         config.userContentController.add(WeakHandler(context.coordinator), name: Coordinator.bridge)
         let web = WKWebView(frame: .zero, configuration: config)
@@ -148,6 +151,9 @@ struct WebShell: UIViewRepresentable {
         }
         var lastReload = 0
         private var saver: DownloadSaver?
+        private let onChangeServer: () -> Void
+        /// Articles read aloud.
+        private let voice = Voice()
         /// Signing in with the owner's provider, while Safari's sheet is open.
         private var signIn: ASWebAuthenticationSession?
 
@@ -158,13 +164,15 @@ struct WebShell: UIViewRepresentable {
             return c
         }
 
-        init(origin: String, failed: Binding<Bool>, certificate: Binding<Bool>, offline: Binding<Bool>) {
+        init(origin: String, failed: Binding<Bool>, certificate: Binding<Bool>, offline: Binding<Bool>, onChangeServer: @escaping () -> Void) {
             self.origin = origin
+            self.onChangeServer = onChangeServer
             originURL = URL(string: origin)!
             _failed = failed
             _certificate = certificate
             _offline = offline
             super.init()
+            voice.tell = { [weak self] detail in self?.answer("read-voice", detail) }
             NotificationCenter.default.addObserver(self, selector: #selector(leaving),
                                                    name: UIApplication.willResignActiveNotification, object: nil)
         }
@@ -218,9 +226,21 @@ struct WebShell: UIViewRepresentable {
                 if let feel = Haptics.parse(message.body) { Haptics.play(feel) }
             case "notify":
                 if let ask = News.parse(message.body) { notify(ask) }
+            case "voice":
+                if let want = Voice.parse(message.body) { voice.answer(want) }
+            case "server":
+                // The person wants another server, from the demo or the sign-in page.
+                voice.stop()
+                onChangeServer()
             default:
                 break
             }
+        }
+
+        /// An event on the page, with what it is about as JSON.
+        private func answer(_ event: String, _ detail: [String: Any]) {
+            guard let web, let json = try? JSONSerialization.data(withJSONObject: detail), let text = String(data: json, encoding: .utf8) else { return }
+            web.evaluateJavaScript("dispatchEvent(new CustomEvent('\(event)', { detail: \(text) })); true")
         }
 
         /// What the page asks of the notifications, answered on the page (web/src/notify/app.ts).
@@ -389,6 +409,7 @@ struct WebShell: UIViewRepresentable {
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             guard let url = webView.url, Origin.same(url, originURL) else { return }
+            voice.stop() // a page that is gone cannot pause it
             failed = false
             certificate = false
             if !showingCopy {

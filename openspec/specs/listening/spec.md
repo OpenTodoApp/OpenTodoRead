@@ -586,6 +586,18 @@ source that has items is not, SHALL open its list of articles.
 - **WHEN** a person opens a folder whose sources have no item yet
 - **THEN** they see the folder's list of articles
 
+### Requirement: Heard in silent mode
+In the iPhone app an article read aloud by the device's voice SHALL be heard with the silent switch on, as an episode is. Its voices, its
+speed and the words shown as they are said SHALL be those of a browser's voice. The text SHALL go to nobody but the phone.
+
+#### Scenario: The switch is on
+- **WHEN** a person whose iPhone is in silent mode has an article read aloud in the app
+- **THEN** it is heard
+
+#### Scenario: A call
+- **WHEN** a call takes the sound of the phone
+- **THEN** the player shows that it is paused, and goes on from the same sentence when asked
+
 ### Requirement: Every podcast heard at once
 The person SHALL be able to mark heard, from the podcasts' place, the new episodes of every podcast or of one folder, and from a folder that
 has articles too those of that folder. Read SHALL first say how many they are. It SHALL leave the articles as they are, and marking
