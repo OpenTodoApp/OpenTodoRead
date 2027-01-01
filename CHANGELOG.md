@@ -7,6 +7,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 - **OpenTodo Wall among your other apps.** When Wall is on the list in your OpenTodo, its icon is at the foot of the sidebar, beside the
   others.
+- **A feed cannot fill the disk of your server.** One that gave its articles a new name at every fetch left a few more names noted each
+  time, without end. What is noted of one source now stays within a few megabytes.
 
 ## 0.13.0 - 2026-12-31
 

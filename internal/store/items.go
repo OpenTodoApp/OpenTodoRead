@@ -246,14 +246,23 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 // (page_links), or the next fetch would bring it back as new: a feed of 1,300 articles without dates gave hundreds
 // of articles already read as unread at every fetch.
 
+// mostLeft is how many bytes of these addresses are noted of one source: beyond them, those its feed has no more are
+// forgotten. A feed that names its items anew at every fetch would otherwise fill the disk.
+const mostLeft = 4 << 20
+
 // leave notes those of items that are not stored.
 func leave(ctx context.Context, tx *sql.Tx, sourceID string, items []NewItem) error {
 	guids := make([]string, len(items))
 	for i := range items {
 		guids[i] = items[i].GUID
 	}
-	_, err := tx.ExecContext(ctx, `INSERT INTO page_links (source_id, url) SELECT ?1, value FROM json_each(?2)
-		WHERE NOT EXISTS (SELECT 1 FROM items WHERE source_id = ?1 AND guid = value) ON CONFLICT DO NOTHING`, sourceID, asJSON(guids))
+	had := asJSON(guids)
+	if _, err := tx.ExecContext(ctx, `INSERT INTO page_links (source_id, url) SELECT ?1, value FROM json_each(?2)
+		WHERE NOT EXISTS (SELECT 1 FROM items WHERE source_id = ?1 AND guid = value) ON CONFLICT DO NOTHING`, sourceID, had); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, `DELETE FROM page_links WHERE source_id = ?1 AND url NOT IN (SELECT value FROM json_each(?2))
+		AND (SELECT sum(octet_length(url)) FROM page_links WHERE source_id = ?1) > ?3`, sourceID, had, mostLeft)
 	return err
 }
 
