@@ -14,6 +14,8 @@ for (const story of stories(root).filter(visual))
         // The Galaxy's stars take their places on a canvas, which has no CSS animation to disable.
         if (story.id.startsWith("galaxy-"))
           await page.emulateMedia({ reducedMotion: "reduce" });
+        // The day the pictures are of: a date of another year is written with its year, and on 1 January all of them were.
+        await page.clock.setFixedTime("2026-12-31T12:00:00Z");
         await page.goto(
           `/iframe.html?id=${story.id}&viewMode=story&globals=theme:${theme}`,
         );
