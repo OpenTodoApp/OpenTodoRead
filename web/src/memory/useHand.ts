@@ -103,9 +103,14 @@ export function useHand({
     const p = hand.current!
     const at = wordsAt(p)
     if (at?.mark) onOpen(at.mark, p)
-    else if (at) onNote(at.words, p.getClientRects()[0] ?? p.getBoundingClientRect())
+    else if (at) onNote(at.words, p.getBoundingClientRect())
   }
   useKeys('article', on ? { paragraphNext: () => move(1), paragraphBack: () => move(-1), highlight, note } : {})
+
+  // While its note is written the paragraph says it is the one.
+  useEffect(() => {
+    hand.current?.toggleAttribute('data-noting', busy)
+  }, [busy])
 
   // Escape leaves what is over the text first, then the paragraph, and only then the article.
   const leave = useRef<() => boolean>(() => false)

@@ -135,7 +135,7 @@ export function useChapters(
   return chapters
 }
 
-/** Which of the chapters is being read: the last whose start has gone by, -1 before the first. */
+/** Which of the chapters is being read: the last that starts in the first quarter of the window or above it, -1 before the first. */
 export function chapterNow(box: HTMLElement | null, chapters: Chapter[]): number {
   const starts = startsOf(box, chapters)
   const first = starts.find((el) => el)
@@ -147,7 +147,9 @@ export function chapterNow(box: HTMLElement | null, chapters: Chapter[]): number
     return starts.findLastIndex((el) => (el?.getBoundingClientRect().left ?? Infinity) < edge)
   }
   // On a computer the text scrolls in its own pane, which starts a little below the top of the window.
-  const line = Math.max(0, first.closest('article')?.getBoundingClientRect().top ?? 0) + stop(first) + 8
+  const line =
+    Math.max(0, first.closest('article')?.getBoundingClientRect().top ?? 0) +
+    Math.max(stop(first) + 8, window.innerHeight / 4)
   return starts.findLastIndex((el) => (el?.getBoundingClientRect().top ?? Infinity) <= line)
 }
 

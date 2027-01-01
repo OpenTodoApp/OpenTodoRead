@@ -1207,6 +1207,8 @@
   }
   & img.look {
     cursor: zoom-in;
+    /* A drawing without a ground of its own was made for a white page. */
+    background: var(--ot-paper);
     &:focus-visible {
       outline: 2px solid var(--ot-focus);
       outline-offset: 2px;
@@ -1303,6 +1305,9 @@
       border-radius: 2px;
       background: var(--ot-accent);
     }
+  }
+  & .at-hand[data-noting] {
+    background: color-mix(in oklab, var(--color-highlight) 35%, transparent);
   }
   & pre.at-hand {
     outline: 3px solid var(--ot-accent);
@@ -1588,6 +1593,7 @@
     animation: arrive var(--duration-ui) ease-out;
   }
   & img {
+    background: var(--ot-paper);
     will-change: transform;
   }
   & .picture-above {

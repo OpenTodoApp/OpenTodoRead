@@ -1063,7 +1063,6 @@ export const en = {
   pinIt: 'Pin to the sidebar',
   unpinIt: 'Unpin from the sidebar',
   thenIfYouLike: 'Then, if you like',
-  nextIs: (title: string) => `Next: ${title}`,
   whyThese: 'Why these?',
   /** The title of the page: fewer than five when there was little to choose from. */
   yourPicks: (n: number) => (n === 5 ? 'Your five of today' : n === 1 ? 'Your article of today' : `Your ${n} of today`),
@@ -3004,7 +3003,6 @@ export const it: Words = {
   pinIt: 'Fissa nella barra laterale',
   unpinIt: 'Togli dalla barra laterale',
   thenIfYouLike: 'Poi, se vuoi',
-  nextIs: (title: string) => `Poi: ${title}`,
   whyThese: 'Perché queste?',
   yourPicks: (n: number) => (n === 1 ? 'Il tuo articolo di oggi' : `I tuoi ${n} di oggi`),
   minutesLeft: (n: number) => `ancora ${n} min`,

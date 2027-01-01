@@ -1,17 +1,15 @@
 import { useEffect, useRef } from 'react'
-import type { Item } from '../api'
 import { feel } from '../appShell'
-import type { Words } from '../i18n/words'
 import { Icon } from '../ui'
 import { PULL, pullFires, watchPull } from './pull'
 
-/** On a phone, an article pulled up past its end goes on to the next, whose name comes up under the finger. It is
- * offered at the end of the text too, for who does not pull. */
-export function PullOn({ words, next, onOpen }: { words: Words; next: Item; onOpen: (it: Item) => void }) {
+/** On a phone, an article pulled up past its end goes on to the next, which is offered there by
+ * name: a round mark comes up with the finger, as the one of a refresh comes down, and fills once letting go opens it. */
+export function PullOn({ onGo }: { onGo: () => void }) {
   const mark = useRef<HTMLDivElement>(null)
   const go = useRef(() => {})
   useEffect(() => {
-    go.current = () => onOpen(next)
+    go.current = onGo
   })
 
   useEffect(() => {
@@ -50,10 +48,9 @@ export function PullOn({ words, next, onOpen }: { words: Words; next: Item; onOp
     >
       <div
         ref={mark}
-        className="flex max-w-full items-center gap-2.5 rounded-full border border-default bg-pop px-5 py-3 text-body text-default opacity-0 shadow-3 transition-[translate,opacity] duration-(--duration-emphasis) ease-calm data-armed:text-strong [&_svg]:transition-transform data-armed:[&_svg]:rotate-180"
+        className="flex size-11 items-center justify-center rounded-full border border-default bg-pop text-muted opacity-0 shadow-3 transition-[translate,opacity,background-color] duration-(--duration-emphasis) ease-calm data-armed:border-transparent data-armed:bg-accent data-armed:text-on-accent"
       >
-        <Icon name="arrow-up" size="sm" className="shrink-0 text-accent" />
-        <span className="truncate">{words.nextIs(next.title)}</span>
+        <Icon name="arrow-down" />
       </div>
     </div>
   )

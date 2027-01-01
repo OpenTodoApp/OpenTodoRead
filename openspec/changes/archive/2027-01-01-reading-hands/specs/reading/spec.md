@@ -20,7 +20,7 @@ paragraph, and only then the article.
 ### Requirement: On to the next article
 
 Where an article offers the next one at its end, pulling the page up past the end with a finger and letting go SHALL open it, and so SHALL the key that reads
-on, pressed at the very end and not held. While pulling, the name of the next SHALL be shown. The text of the next SHALL be read ahead, which SHALL
+on, pressed at the very end and not held. While pulling, a mark SHALL say when letting go opens it. The text of the next SHALL be read ahead, which SHALL
 not count as opening it.
 
 #### Scenario: Pulled a little

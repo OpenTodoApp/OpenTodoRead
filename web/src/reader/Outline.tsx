@@ -6,10 +6,15 @@ import { chapterNow, goToChapter, inSight, leftOf, type Chapter } from './conten
 const NARROWEST = 168
 const AIR = 40
 const WIDEST = 232
+/** In a very wide window it stays by the text, not at the edge of the screen. */
+const NEAR = 96
 
-/** How wide the margin before a text leaves the outline, 0 where it has no room: the other one is of the person's notes. */
-export function useMargin(text: RefObject<HTMLElement | null>, on: boolean): number {
-  const [width, setWidth] = useState(0)
+/** How wide it is, and how far from the edge. */
+export type Margin = { width: number; from: number }
+
+/** What the margin before a text leaves the outline, nothing where it has no room: the other one is of the person's notes. */
+export function useMargin(text: RefObject<HTMLElement | null>, on: boolean): Margin | undefined {
+  const [margin, setMargin] = useState<Margin>()
   useEffect(() => {
     const box = text.current
     const pane = box?.closest('article')
@@ -17,13 +22,17 @@ export function useMargin(text: RefObject<HTMLElement | null>, on: boolean): num
     const watch = new ResizeObserver(() => {
       const [a, b] = [pane.getBoundingClientRect(), box.getBoundingClientRect()]
       const room = (getComputedStyle(box).direction === 'rtl' ? a.right - b.right : b.left - a.left) - 2 * AIR
-      setWidth(room < NARROWEST ? 0 : Math.min(WIDEST, Math.floor(room)))
+      const width = Math.min(WIDEST, Math.floor(room))
+      const from = AIR + Math.max(0, Math.floor(room) + AIR - width - NEAR)
+      setMargin((was) =>
+        room < NARROWEST ? undefined : was?.width === width && was.from === from ? was : { width, from },
+      )
     })
     watch.observe(pane)
     watch.observe(box)
     return () => watch.disconnect()
   }, [text, on])
-  return on ? width : 0
+  return on ? margin : undefined
 }
 
 /** The contents of a long text in its margin, as long as there is room: the chapters, with the parts of the one being
@@ -33,7 +42,7 @@ export function Outline({
   chapters,
   text,
   minutes,
-  width,
+  margin,
   end,
   onPick,
 }: {
@@ -41,7 +50,7 @@ export function Outline({
   chapters: Chapter[]
   text: RefObject<HTMLElement | null>
   minutes: number
-  width: number
+  margin: Margin
   /** In the right margin, for a text read from right to left. */
   end: boolean
   onPick: (c: Chapter) => void
@@ -67,7 +76,7 @@ export function Outline({
     <div className={`sticky top-12 z-raised h-0 ${end ? 'self-end' : 'self-start'}`}>
       <nav
         aria-label={words.contents}
-        style={{ width, marginInline: AIR }}
+        style={{ width: margin.width, [end ? 'marginRight' : 'marginLeft']: margin.from }}
         className="outline-in flex max-h-[calc(100dvh-8rem-var(--player-room,0px))] flex-col pt-7"
       >
         <ol className="-mx-2 min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:none]">
@@ -86,7 +95,7 @@ export function Outline({
                     goToChapter(text.current, c)
                   }}
                   style={{ paddingInlineStart: `${0.5 + c.depth * 0.75}rem` }}
-                  className={`block w-full cursor-pointer rounded-control py-1 pe-2 text-start text-meta leading-snug transition-colors duration-(--duration-ui) hover:bg-hover hover:text-strong focus-visible:-outline-offset-2 ${on ? 'font-medium text-strong' : 'text-muted'}`}
+                  className={`block w-full cursor-pointer rounded-control py-1 pe-2 text-start text-meta leading-snug transition-colors duration-(--duration-ui) hover:text-strong focus-visible:-outline-offset-2 ${on ? 'font-medium text-strong' : 'text-muted'}`}
                 >
                   <span className="line-clamp-2 wrap-anywhere">{c.name}</span>
                 </button>
@@ -94,7 +103,11 @@ export function Outline({
             )
           })}
         </ol>
-        {at.left > 0 && <p className="mt-4 text-hint text-muted tabular-nums">{words.minutesLeft(at.left)}</p>}
+        {at.left > 0 && (
+          <p className={`mt-4 text-hint text-muted tabular-nums ${end ? 'text-right' : ''}`}>
+            {words.minutesLeft(at.left)}
+          </p>
+        )}
       </nav>
     </div>
   )

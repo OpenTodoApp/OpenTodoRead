@@ -14,10 +14,9 @@ import { rightToLeft, translationChoices, type TranslationChoice } from './langu
 import { useQueueActions } from '../player/useQueueActions'
 import type { Entity, Item, Kept, Mark, OTDItem, Translation } from '../api'
 import type { Words } from '../i18n/words'
-import { cap } from '../keys/ShortcutKeys'
-import { useKeyOf, useKeys, useShortcuts } from '../keys/useKeys'
+import { useKeyOf, useKeys } from '../keys/useKeys'
 import { usePlayer, useShown } from '../player/usePlayer'
-import { Button, Chip, hueOf, Icon, Problem, Kbd, SegmentedControl, type IconName } from '../ui'
+import { Button, Chip, hueOf, Icon, Problem, SegmentedControl, type IconName } from '../ui'
 import { Edits } from './Edits'
 import { Episode } from './Episode'
 import { imagesWait } from '../offline/copy'
@@ -230,9 +229,6 @@ export function ArticleView({
   }
   // At its very end the key that reads on goes to the next article, which is there already.
   const goOn = next && (() => onOpen(next))
-  const pageKey = useShortcuts()
-    .find((s) => s.id === 'pageNext')
-    ?.keys.at(-1)
   useKeys('article', goOn && !paged ? { pageNext: (e) => (e.repeat || !atEnd(text.current) ? false : goOn()) } : {})
   const near = useRef(onNextNear)
   useEffect(() => {
@@ -483,16 +479,9 @@ export function ArticleView({
       </div>
       {next && (
         <section aria-labelledby="then" className="mt-12 border-t border-soft pt-8">
-          <div className="flex items-center justify-between">
-            <h2 id="then" className="text-meta text-muted">
-              {words.thenIfYouLike}
-            </h2>
-            {pageKey && (
-              <span aria-hidden="true" className="pointer-coarse:hidden max-lg:hidden">
-                <Kbd>{cap(pageKey, words)}</Kbd>
-              </span>
-            )}
-          </div>
+          <h2 id="then" className="text-meta text-muted">
+            {words.thenIfYouLike}
+          </h2>
           <ul className="mt-5">
             <Piece item={next} words={words} lang={lang} decide={decide?.(next)} onOpen={onOpen} />
           </ul>
@@ -641,14 +630,14 @@ export function ArticleView({
           onClose={() => setMore(false)}
         />
       )}
-      {margin > 0 && (
+      {margin && (
         <Outline
           key={item.id}
           words={words}
           chapters={chapters}
           text={text}
           minutes={item.minutes ?? 0}
-          width={margin}
+          margin={margin}
           end={spoken.dir === 'rtl'}
           onPick={leaving}
         />
@@ -703,7 +692,7 @@ export function ArticleView({
         </div>
       )}
       {!paged && others}
-      {next && !paged && <PullOn words={words} next={next} onOpen={onOpen} />}
+      {next && !paged && <PullOn onGo={goOn!} />}
       {from?.id === item.id && (
         <WayBack
           words={words}
