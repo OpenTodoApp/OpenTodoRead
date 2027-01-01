@@ -783,10 +783,16 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 		`POST /api/v1/rules {"then":[{"do":"label","label":"Databases"},{"do":"keep"}],"when":[{"field":"title","values":["sqlite","\"a, b\""]},{"field":"kind","not":true,"values":["podcast"]},{"field":"longer","minutes":10}]}` {
 		t.Fatalf("add a rule with conditions: %v", sent)
 	}
+	if do("rules", "-if", "paid=yes", "-if", "paid=no", "-do", "read"); sent[0] != `POST /api/v1/rules {"then":[{"do":"read"}],"when":[{"field":"paid"},{"field":"paid","not":true}]}` {
+		t.Fatalf("a rule on a paywall: %v", sent)
+	}
+	if do("rules", "-if", "paid=yes", "-preview"); !strings.Contains(sent[0], `"ask":true`) {
+		t.Fatalf("its preview looks at no page: %v", sent)
+	}
 	if do("rules", "-pause", "r1"); sent[0] != `PATCH /api/v1/rules/r1 {"paused":true}` {
 		t.Fatalf("pause: %v", sent)
 	}
-	for _, wrong := range [][]string{{"-if", "title"}, {"-if", "longer=x", "-do", "read"}, {"-if", "title=x"}, {"-if", "title=x", "-do", "read", "word"}, {"-if", "title=x", "-do", "label"}} {
+	for _, wrong := range [][]string{{"-if", "title"}, {"-if", "longer=x", "-do", "read"}, {"-if", "paid=perhaps", "-do", "read"}, {"-if", "title=x"}, {"-if", "title=x", "-do", "read", "word"}, {"-if", "title=x", "-do", "label"}} {
 		if err := run(t.Context(), append([]string{"rules"}, wrong...), io.Discard); err == nil {
 			t.Fatalf("%v is a rule", wrong)
 		}

@@ -29,7 +29,7 @@ type Rule struct {
 	Then   []Action    `json:"then"`
 	Paused bool        `json:"paused"`
 	Hits   int         `json:"hits"`
-	// Waiting is how many articles the AI has still to read for it.
+	// Waiting is how many articles the AI has still to read for it, or Read to look at the page of.
 	Waiting int `json:"waiting,omitempty"`
 
 	SourceID string   `json:"sourceId"`
@@ -44,7 +44,9 @@ type Rule struct {
 // any they are words: a word is found inside longer ones too; in quotes, only as it is written. In source they are ids,
 // in folder names, and in kind article, podcast or newsletter. The fields longer and shorter compare Minutes with how
 // long the item takes to read or to listen to; one whose length is not known meets neither. In about, the one value is what
-// the item is about in the person's own words, and the AI says whether it is (OpenSpec change rules-in-your-words).
+// the item is about in the person's own words, and the AI says whether it is (OpenSpec change rules-in-your-words). The field
+// paid has no values: it is met by an item that its own site says is for those who pay, with Not by one that it does not say
+// so of, and neither way when its page does not open (OpenSpec change paid-articles).
 type Condition struct {
 	Field   string   `json:"field"`
 	Not     bool     `json:"not,omitempty"`
@@ -146,6 +148,9 @@ func (c *Condition) check() error {
 			return ErrRule
 		}
 		c.Values = nil
+		return nil
+	case "paid":
+		c.Values, c.Minutes = nil, 0
 		return nil
 	default:
 		return ErrRule
@@ -270,10 +275,11 @@ type Arrival struct {
 	Title, Text, Author string
 	Kind                string // article, podcast or newsletter
 	Minutes             int    // to read or to listen to; 0 is not known
+	Access              string // who may read it, as its page says; empty is not looked at yet
 }
 
-// Matches says whether the rule applies to an item, as far as can be said without the AI: a rule that Asks applies only
-// to those of them that the AI takes too.
+// Matches says whether the rule applies to an item, as far as can be said without the AI and without its page: a rule that
+// Asks applies only to those of them that the AI takes too, and one that Looks only when the page, not looked at yet, says so.
 func (r *Rule) Matches(it *Arrival) bool {
 	return !slices.ContainsFunc(r.When, func(c Condition) bool { return !c.met(it) })
 }
@@ -289,6 +295,8 @@ func (c *Condition) met(it *Arrival) bool {
 		return one(it.Folder) != c.Not
 	case "kind":
 		return one(it.Kind) != c.Not
+	case "paid":
+		return it.Access == "" || it.Access != AccessShut && (it.Access == content.AccessPaid) != c.Not
 	case "longer":
 		return it.Minutes > c.Minutes
 	case "shorter":
@@ -342,18 +350,18 @@ func (r *Rule) arrivalColumns() string {
 		size = readingSize(itemContent)
 	}
 	return `i.id, i.source_id, ` + sourceName + `, sub.folder, s.url, i.title, i.summary, i.author,
-	i.published, i.enclosure_url, i.enclosure_type, i.enclosure_seconds, ` + size
+	i.published, i.enclosure_url, i.enclosure_type, i.enclosure_seconds, ` + size + `, coalesce(p.access, '')`
 }
 
 func scanArrival(rows *sql.Rows, more ...any) (it Item, sub Arrival, err error) {
-	var address string
+	var address, access string
 	var published int64
 	err = rows.Scan(append([]any{&it.ID, &it.SourceID, &it.SourceName, &sub.Folder, &address, &it.Title, &it.Summary, &it.Author,
-		&published, &it.EnclosureURL, &it.EnclosureType, &it.Seconds, &it.Size}, more...)...)
-	it.Published = time.Unix(published, 0)
+		&published, &it.EnclosureURL, &it.EnclosureType, &it.Seconds, &it.Size, &access}, more...)...)
+	it.Published, it.Paid = time.Unix(published, 0), access == content.AccessPaid
 	audio := it.HasAudio()
 	sub.SourceID, sub.Title, sub.Text, sub.Author = it.SourceID, it.Title, it.Summary, it.Author
-	sub.Kind, sub.Minutes = kindOf(address, audio), lengthOf(audio, it.Seconds, it.Size)
+	sub.Kind, sub.Minutes, sub.Access = kindOf(address, audio), lengthOf(audio, it.Seconds, it.Size), foundAccess(access)
 	return it, sub, err
 }
 
@@ -493,7 +501,7 @@ func (s *Store) checkRule(ctx context.Context, r *Rule) error {
 }
 
 // settleRule makes the collections of a rule just kept the person's own and, unless it is paused, applies it to what
-// is unread. For a rule that Asks, what is unread and could match waits for the AI instead.
+// is unread. What is unread and could match waits for the AI with a rule that Asks, or for its page with one that Looks.
 func settleRule(ctx context.Context, tx *sql.Tx, r *Rule, now time.Time) (int, error) {
 	for _, a := range r.Then {
 		if a.Do == "label" {
@@ -519,7 +527,8 @@ func applyToUnread(ctx context.Context, tx *sql.Tx, r *Rule, now time.Time) (int
 	if err != nil {
 		return 0, err
 	}
-	var hits []int64
+	var hits, wait []int64
+	waits := map[int64]bool{}
 	for rows.Next() {
 		it, sub, err := scanArrival(rows)
 		if err != nil {
@@ -528,6 +537,7 @@ func applyToUnread(ctx context.Context, tx *sql.Tx, r *Rule, now time.Time) (int
 		}
 		if r.Matches(&sub) {
 			hits = append(hits, it.ID)
+			waits[it.ID] = r.waits(sub.Access)
 		}
 	}
 	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
@@ -536,8 +546,13 @@ func applyToUnread(ctx context.Context, tx *sql.Tx, r *Rule, now time.Time) (int
 	if hits, err = r.spare(ctx, tx, hits); err != nil {
 		return 0, err
 	}
-	if r.Asks() {
-		r.Waiting, err = askLater(ctx, tx, r.ID, hits, now)
+	for _, id := range hits {
+		if waits[id] {
+			wait = append(wait, id)
+		}
+	}
+	hits = slices.DeleteFunc(hits, func(id int64) bool { return waits[id] })
+	if r.Waiting, err = askLater(ctx, tx, r.ID, wait, now); err != nil {
 		return 0, err
 	}
 	for _, id := range hits {
@@ -585,6 +600,9 @@ func (r *Rule) spare(ctx context.Context, db interface {
 type RulePreview struct {
 	// Matches is how many, of Total; Unread how many of them it would act on at once.
 	Matches, Total, Unread int
+	// Unseen are those that meet the rest of a rule that Looks and whose page nobody looked at, the newest first. They are not
+	// among the matches.
+	Unseen []int64
 	// PerDay counts the matches by the day they were published, the last one ending now.
 	PerDay []int
 	// Sample is the newest few.
@@ -608,7 +626,7 @@ func (s *Store) PreviewRule(ctx context.Context, r *Rule, now time.Time, days, m
 	defer func() { _ = rows.Close() }()
 	seen := &RulePreview{PerDay: make([]int, days)}
 	found := map[int64]Item{}
-	unread := map[int64]bool{}
+	unread, unseen := map[int64]bool{}, map[int64]bool{}
 	var ids []int64
 	for rows.Next() {
 		var waits bool
@@ -619,6 +637,7 @@ func (s *Store) PreviewRule(ctx context.Context, r *Rule, now time.Time, days, m
 		seen.Total++
 		if r.Matches(&sub) {
 			found[it.ID], unread[it.ID], ids = it, waits, append(ids, it.ID)
+			unseen[it.ID] = r.Looks() && sub.Access == ""
 		}
 	}
 	// Closed first: spare needs a connection too, and there are few.
@@ -628,6 +647,12 @@ func (s *Store) PreviewRule(ctx context.Context, r *Rule, now time.Time, days, m
 	if ids, err = r.spare(ctx, s.rd, ids); err != nil {
 		return nil, err
 	}
+	for _, id := range ids {
+		if unseen[id] {
+			seen.Unseen = append(seen.Unseen, id)
+		}
+	}
+	ids = slices.DeleteFunc(ids, func(id int64) bool { return unseen[id] })
 	seen.Matches = len(ids)
 	for i, id := range ids {
 		it := found[id]
@@ -734,7 +759,7 @@ func applyRules(ctx context.Context, tx *sql.Tx, sourceID string, items []stored
 			audio := (&Item{EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType}).HasAudio()
 			if r.Matches(&Arrival{SourceID: sourceID, Folder: folder, Title: it.Title, Text: it.Text, Author: it.Author,
 				Kind: kindOf(address, audio), Minutes: lengthOf(audio, it.Seconds, utf8.RuneCountInString(it.Content))}) {
-				if r.Asks() {
+				if r.waits("") {
 					ask = append(ask, it.id)
 					continue
 				}

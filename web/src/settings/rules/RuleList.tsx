@@ -3,7 +3,7 @@ import type { Rule, RuleAction, RuleCondition, RuleKind, Source, Suggestion } fr
 import { useCollectionHue } from '../../collections/hues'
 import type { Words } from '../../i18n/words'
 import { Button, Chip, Icon, Switch } from '../../ui'
-import { actionHue, actionIcon, asks, isLength, starterHue, starters, type StarterId } from './model'
+import { actionHue, actionIcon, asks, isLength, isPaid, looks, starterHue, starters, type StarterId } from './model'
 
 const card = 'rounded-card border border-soft bg-surface max-lg:rounded-phone-card max-lg:border-0'
 
@@ -68,6 +68,11 @@ export function RuleList({
                   </Fragment>
                 ))}
               </span>
+              {!r.paused && looks(r.when) && !asks(r.when) && !!r.waiting && (
+                <span role="status" className="mt-1 flex items-center gap-1.5 text-meta text-muted">
+                  {words.rulePaid.waiting(r.waiting)}
+                </span>
+              )}
               {!r.paused && asks(r.when) && (!ai || !!r.waiting) && (
                 <span role="status" className="mt-1 flex items-center gap-1.5 text-meta text-muted">
                   <Icon name={ai ? 'sparkles' : 'clock'} size="xs" className={ai ? 'text-accent' : ''} />
@@ -98,6 +103,7 @@ function said(words: Words, a: RuleAction): string {
 /** A condition in words: "title with SQLite or database". */
 function Said({ words, c, sources }: { words: Words; c: RuleCondition; sources: Source[] }) {
   const strong = (t: string) => <b className="font-medium text-default">{t}</b>
+  if (isPaid(c)) return strong(c.not ? words.rulePaid.saidNot : words.rulePaid.said)
   if (isLength(c))
     return (
       <>

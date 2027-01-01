@@ -56,7 +56,17 @@ function answers(list: Rule[], at = '', ai = false) {
       const about = r.when.some((c) => c.field === 'about')
       const seen = { total: 640, unread: 3, perDay, days: 30 }
       return Promise.resolve(
-        about ? { ...seen, matches: 48, items: [], asks: true } : { ...seen, matches: 16, items: items.slice(1, 2) },
+        r.when.some((c) => c.field === 'paid')
+          ? {
+              ...seen,
+              perDay: perDay.map((_, i) => (i % 6 === 5 ? 1 : 0)),
+              matches: 5,
+              items: items.slice(1, 3).map((i) => ({ ...i, paid: true })),
+              unseen: 34,
+            }
+          : about
+            ? { ...seen, matches: 48, items: [], asks: true }
+            : { ...seen, matches: 16, items: items.slice(1, 2) },
       )
     }
     api.askRule = () =>
@@ -120,6 +130,17 @@ const about: Rule = {
 export const ListWithAI: StoryObj = { beforeEach: answers([about, ...rules], '', true) }
 export const NoneWithAI: StoryObj = { beforeEach: answers([], '', true) }
 export const ChangeAbout: StoryObj = { beforeEach: answers([about], 'r4', true) }
+// On what a site says is behind a paywall: what Read has not looked at yet is asked for with a press.
+const paid: Rule = {
+  id: 'r5',
+  when: [{ field: 'paid' }, { field: 'folder', values: ['Notizie'] }],
+  then: [{ do: 'read' }],
+  paused: false,
+  hits: 58,
+  waiting: 7,
+}
+export const ListWithPaywall: StoryObj = { beforeEach: answers([paid, ...rules]) }
+export const ChangePaywall: StoryObj = { beforeEach: answers([paid], 'r5') }
 export const FromASentence: StoryObj = {
   beforeEach: answers(rules, '', true),
   play: async ({ canvas, userEvent }) => {

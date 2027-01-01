@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Articles behind a paywall are recognised.** Newspapers say on each page whether an article is for subscribers only: Read shows a small lock on
+  those, and a rule can take them, such as to mark them as read when you do not subscribe. It is the new block **Paywall** in **Settings › Rules**,
+  and before you save it looks at the newest ten articles to show what it would take. It needs no AI. Sites that do not open to a server are not known. The guide:
+  [What is behind a paywall](docs/guide/rules.md).
+- *For scripts and agents:* `paid` on an article, the condition `paid` in rules, `otr rules -if paid=yes` or `paid=no`, and `unseen` in the preview of a rule.
 - **A folder of podcasts says how many episodes are left to hear** in the sidebar, as when it is pinned. It left the episodes out, and could show
   1 above podcasts with hundreds each ([#364](https://github.com/OpenTodoApp/OpenTodoRead/issues/364)).
 - **The universe of your sources.** Choose **Sources** in the Galaxy, and every article flies into the source it comes from: each source is a small

@@ -248,7 +248,7 @@ func (s *Server) fetchPage(ctx context.Context, it *store.Item) (whole string, s
 	if login != nil {
 		signer = signer.Of(it.SourceID)
 	}
-	a, settled, err := s.getPage(ctx, it.URL, login, it.Page.Proxy)
+	a, settled, err := s.articlePage(ctx, it, login)
 	if err != nil {
 		return "", settled, err
 	}
@@ -392,7 +392,8 @@ func (s *Server) pageReader(ctx context.Context) {
 	for {
 		if err := s.Observe.Run(ctx, jobPages, func(ctx context.Context) error {
 			_, err := s.pagesPass(ctx, pagePause)
-			return errors.Join(err, s.lookAgain(ctx, pagePause))
+			_, looked := s.looksPass(ctx, pagePause)
+			return errors.Join(err, looked, s.lookAgain(ctx, pagePause))
 		}); err != nil && ctx.Err() == nil {
 			s.Log.Warn("reading articles from their pages", "error", err)
 		}

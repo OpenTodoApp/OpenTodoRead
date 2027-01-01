@@ -150,7 +150,7 @@ var apiDocs = map[string]apiDoc{
 	"GET /api/v1/rules":                {"Rules", "The person's rules."},
 	"POST /api/v1/rules":               {"Rules", "Adds a rule: a word, where to look for it, and what to do (label, keep, hide)."},
 	"PATCH /api/v1/rules/{id}":         {"Rules", "Changes a rule."},
-	"POST /api/v1/rules/preview":       {"Rules", "What a rule would have caught in the last 30 days, without saving it; with ask, the AI reads the newest 20 for a rule on what articles are about."},
+	"POST /api/v1/rules/preview":       {"Rules", "What a rule would have caught in the last 30 days, without saving it; with ask, the AI reads the newest 20 for a rule on what articles are about, and Read looks at the pages of the newest 10 for one on what is behind a paywall."},
 	"DELETE /api/v1/rules/{id}":        {"Rules", "Removes a rule."},
 	"GET /api/v1/mutes":                {"Rules", "The subjects muted, until when, and how many articles each hides."},
 	"POST /api/v1/mutes":               {"Rules", "Mutes a subject for a day, a week, a month or always: its unread articles leave the lists and today's five."},

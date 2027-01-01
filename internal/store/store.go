@@ -879,6 +879,10 @@ var migrations = []string{
 	 CREATE TRIGGER items_named_unpaged AFTER DELETE ON item_pages WHEN old.content != '' BEGIN DELETE FROM items_named WHERE item_id = old.item_id; END;`,
 	// 74: the person's own service that gives the whole text of a source's articles; of those, item_pages.said_by is 'service'.
 	`ALTER TABLE subscriptions ADD COLUMN text_service TEXT NOT NULL DEFAULT '';`,
+	// 75: who may read an article, as its page says (access.go), and when that was looked for; rule_waiting also holds what a
+	// rule waits for that.
+	`ALTER TABLE item_pages ADD COLUMN access TEXT NOT NULL DEFAULT '';
+	 ALTER TABLE item_pages ADD COLUMN looked_at INTEGER NOT NULL DEFAULT 0;`,
 }
 
 const databaseFile = "read.db"

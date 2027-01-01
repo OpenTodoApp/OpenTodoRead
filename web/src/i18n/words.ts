@@ -279,6 +279,7 @@ export const en = {
   pageByService: 'Whole text, from your service',
   pageBack: 'Show the feed’s text',
   editedOn: (when: string) => `Edited ${when}`,
+  paid: 'Paywall',
   editedShort: 'Edited',
   editedCompare: 'What it is compared with',
   editedSinceOut: 'Since it came out',
@@ -546,6 +547,14 @@ export const en = {
         : `Saved, the AI also reads the ${n} still unread`,
   ruleWaiting: (n: number) => (n === 1 ? 'The AI has 1 article to read' : `The AI has ${n} articles to read`),
   ruleNoAI: 'It waits: no AI is set up',
+  rulePaid: {
+    yes: 'yes',
+    no: 'no',
+    said: 'behind a paywall',
+    saidNot: 'not behind a paywall',
+    waiting: (n: number) => (n === 1 ? '1 page to look at' : `${n} pages to look at`),
+    looking: 'Read is looking at the pages…',
+  },
   ruleStarts: 'When an article arrives',
   ruleJoin: { with: 'with', and: 'and', then: 'then' },
   ruleFields: {
@@ -558,6 +567,7 @@ export const en = {
     folder: 'Folder',
     kind: 'Kind',
     length: 'Length',
+    paid: 'Paywall',
   },
   ruleOps: {
     has: 'contains',
@@ -2548,6 +2558,7 @@ export const it: Words = {
   pageByService: 'Testo intero, dal tuo servizio',
   pageBack: 'Mostra il testo del feed',
   editedOn: (when: string) => `Modificato ${when}`,
+  paid: 'A pagamento',
   editedShort: 'Modificato',
   editedCompare: 'Con che cosa si confronta',
   editedSinceOut: 'Da quando è uscito',
@@ -2811,6 +2822,14 @@ export const it: Words = {
         : `Salvata, l’AI legge anche i ${n} ancora da leggere`,
   ruleWaiting: (n: number) => (n === 1 ? 'L’AI ha 1 articolo da leggere' : `L’AI ha ${n} articoli da leggere`),
   ruleNoAI: 'In attesa: nessuna AI configurata',
+  rulePaid: {
+    yes: 'sì',
+    no: 'no',
+    said: 'a pagamento',
+    saidNot: 'non a pagamento',
+    waiting: (n: number) => (n === 1 ? '1 pagina da guardare' : `${n} pagine da guardare`),
+    looking: 'Read sta guardando le pagine…',
+  },
   ruleStarts: 'Quando arriva un articolo',
   ruleJoin: { with: 'con', and: 'e', then: 'allora' },
   ruleFields: {
@@ -2823,6 +2842,7 @@ export const it: Words = {
     folder: 'Cartella',
     kind: 'Tipo',
     length: 'Durata',
+    paid: 'A pagamento',
   },
   ruleOps: {
     has: 'contiene',

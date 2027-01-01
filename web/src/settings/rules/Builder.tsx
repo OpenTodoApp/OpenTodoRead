@@ -9,6 +9,7 @@ import {
   blockOf,
   BLOCKS,
   isLength,
+  isPaid,
   isWords,
   newBlock,
   type BlockId,
@@ -60,15 +61,15 @@ export function Builder({
 
   /** A word typed with a dash before it, as in a search, is one to leave out: it goes in a block of its own. */
   function setWords(c: Draft['when'][number], values: string[]) {
-    if (isLength(c)) return
+    if (isLength(c) || isPaid(c)) return
     const out = c.not ? [] : values.filter((w) => undashed(w) !== w).map(undashed)
     if (!out.length) return set(c.key, { ...c, values })
     const when = draft.when.map((x) =>
       x.key === c.key ? { ...c, values: values.filter((w) => undashed(w) === w) } : x,
     )
-    const at = when.findIndex((x) => !isLength(x) && x.field === c.field && x.not)
+    const at = when.findIndex((x) => x.field === c.field && 'not' in x && x.not)
     const there = when[at]
-    if (there && !isLength(there)) when[at] = { ...there, values: [...new Set([...there.values, ...out])] }
+    if (there && 'values' in there) when[at] = { ...there, values: [...new Set([...there.values, ...out])] }
     else when.push({ ...newBlock(c.field as BlockId), field: c.field, not: true, values: out })
     onChange({ ...draft, when })
   }
@@ -110,7 +111,12 @@ export function Builder({
                     )
                   }
                 >
-                  {isLength(c) ? (
+                  {isPaid(c) ? (
+                    <>
+                      <option value="is">{words.rulePaid.yes}</option>
+                      <option value="not">{words.rulePaid.no}</option>
+                    </>
+                  ) : isLength(c) ? (
                     <>
                       <option value="longer">{words.ruleOps.longer}</option>
                       <option value="shorter">{words.ruleOps.shorter}</option>
@@ -124,7 +130,7 @@ export function Builder({
                 </Select>
               }
             >
-              {isLength(c) ? (
+              {isPaid(c) ? null : isLength(c) ? (
                 <span className="flex items-center gap-2 text-body text-default">
                   <input
                     type="number"
@@ -221,7 +227,7 @@ export function Builder({
             aria-label={words.ruleAddCondition}
             className="flex flex-wrap gap-1 rounded-card border border-dashed border-default p-2 max-lg:rounded-phone-card"
           >
-            {BLOCKS.filter((id) => ai || id !== 'about').map((id) => (
+            {BLOCKS.filter((id) => (id === 'paid' ? !draft.when.some(isPaid) : ai || id !== 'about')).map((id) => (
               <button
                 key={id}
                 type="button"
@@ -289,7 +295,7 @@ function Block({
           </Button>
         )}
       </div>
-      <div className="mt-2 sm:ps-11">{children}</div>
+      {children && <div className="mt-2 sm:ps-11">{children}</div>}
     </div>
   )
 }

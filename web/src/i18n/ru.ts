@@ -293,6 +293,7 @@ export const ru: Words = {
   pageByService: 'Полный текст, от вашего сервиса',
   pageBack: 'Показать текст из ленты',
   editedOn: (when) => `Изменено ${when}`,
+  paid: 'Платная статья',
   editedShort: 'Изменено',
   editedCompare: 'С чем сравнить',
   editedSinceOut: 'С момента выхода',
@@ -552,6 +553,14 @@ export const ru: Words = {
   ruleAskNow: (n) => `После сохранения ИИ прочитает и непрочитанные: ${n > 200 ? '200 самых новых' : n}`,
   ruleWaiting: (n) => `ИИ осталось прочитать ${n} ${p(n, 'статью', 'статьи', 'статей')}`,
   ruleNoAI: 'Ожидает: ИИ не настроен',
+  rulePaid: {
+    yes: 'да',
+    no: 'нет',
+    said: 'платная',
+    saidNot: 'не платная',
+    waiting: (n) => `Осталось посмотреть ${n} ${p(n, 'страницу', 'страницы', 'страниц')}`,
+    looking: 'Read смотрит страницы…',
+  },
   ruleStarts: 'Когда приходит статья',
   ruleJoin: { with: 'если', and: 'и', then: 'то' },
   ruleFields: {
@@ -564,6 +573,7 @@ export const ru: Words = {
     folder: 'Папка',
     kind: 'Тип',
     length: 'Длина',
+    paid: 'Платная',
   },
   ruleOps: {
     has: 'содержит',

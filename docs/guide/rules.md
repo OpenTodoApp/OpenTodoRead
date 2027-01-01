@@ -26,12 +26,25 @@ Choose **New rule** in **Settings › Rules**, or one of the four to start from.
 - **Source, Folder**: where it comes from.
 - **Kind**: article, podcast or newsletter.
 - **Length**: minutes to read or to listen to.
+- **Paywall**: what the site says is for those who pay. More on it below.
 
 Beside each name you can turn it around: **does not contain**, **is not**. At least one block must say what to take.
 
 The length is that of the text the feed gives, or of the episode. When it is not known, as with a feed that gives only the first lines, the rule leaves the article alone.
 
 While you build it, the page shows the articles of the last 30 days it would have taken, with the words that chose them. A saved rule acts on new articles as they arrive, and on those still unread.
+
+## What is behind a paywall
+
+Many newspapers mix free articles with some for subscribers only. If you do not subscribe, a rule can mark those as read: choose **Paywall**, add the source or its folder, and then **Mark as read**. Turned to **no**, it takes the others.
+
+Newspapers say on each page, for search engines, whether the article is free. Read looks at the page of each article that meets the other blocks, and takes the site at its word. An article it knows to be behind a paywall has a small lock in the lists.
+
+- Look before you save. The page says how many pages are still to look at, and **Try it on the newest 10** looks at those. Some sites say that everything is for subscribers, also what they let you read: with those, the rule would mark it all.
+- It acts within some minutes of an article arriving.
+- A site that says nothing, as most blogs, has no paywall for Read. One that does not open to a server, as some large newspapers, is not known: the rule leaves its articles alone, whether you chose yes or no.
+- Read asks for one page for each article, so name the sources or the folder where it matters.
+- It only recognises a paywall. To read whole what you pay for, see [Articles you pay for](sources.md).
 
 ## Changing and pausing
 

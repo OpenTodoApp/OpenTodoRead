@@ -142,6 +142,7 @@ function Entry({
               {words.minutes(minutesOf(lead)!)}
             </>
           ) : null}
+          {lead.paid && <Icon name="lock" size="xs" label={words.paid} />}
         </p>
         {shown && also.length > 0 && (
           <ul className="flex flex-col gap-1.5 border-l-2 border-default pl-3">
