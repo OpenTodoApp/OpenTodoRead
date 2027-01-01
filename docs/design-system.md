@@ -166,7 +166,7 @@ the minutes and the reason as a badge of a word or two, then the title on at mos
 A list by date has a heading over each day, then over each month (`periodName`, `li.list-day`). What the whole list can do is in `ListMenu`,
 one button with named rows: a new act of a list goes there, never as another icon beside the title. The page of a podcast and the list of what is kept have the same menu. The row never shows the article's text and
 never grows, but for news that several sources carry: **+2 sources** beside its source opens the others under the title
-(`Versions.tsx`, 2026-12-29), indented on a hairline, the source quiet and the title in the text's colour. The whole reason is a tooltip on the badge.
+(`VersionList.tsx`, 2026-12-29), indented on a hairline, the source quiet and the title in the text's colour. The whole reason is a tooltip on the badge.
 
 Many entries are decided on at once in a list and in the library (pixari, 2026-12-29): `useSelection` holds what is chosen,
 also what is not on the screen, and ends when the list is another. While choosing, a card is a checkbox (`choosing.tsx`: a

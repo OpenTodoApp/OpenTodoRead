@@ -16,7 +16,7 @@ import { reasonsOf } from './reasons'
 import { stateOf } from './state'
 import { Swipe } from './Swipe'
 import { useHold } from './useHold'
-import { MoreSources, VersionList } from './Versions'
+import { MoreSources, VersionList } from './VersionList'
 
 /** An article as something to read rather than a row to decide on ("La soglia", chosen by the maintainer): where it is
  * from and how long it takes, its title in the type it will be read in, and its picture when it has one. Large, it
