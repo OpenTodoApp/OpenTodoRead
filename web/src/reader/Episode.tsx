@@ -34,7 +34,8 @@ export function Episode({ words, item }: { words: Words; item: Item }) {
     >
       <div className="flex flex-col gap-1">
         <Line words={words} at={at} length={length} className="w-full" onSeek={to} />
-        <p className="flex justify-between text-meta text-muted tabular-nums">
+        {/* Over the glow of the cover the quiet grey is too quiet. */}
+        <p className={`flex justify-between text-meta tabular-nums ${episode ? 'text-default' : 'text-muted'}`}>
           <span>{clock(at)}</span>
           <span>{left(at, length)}</span>
         </p>
