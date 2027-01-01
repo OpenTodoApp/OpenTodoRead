@@ -425,6 +425,9 @@ func ForModel(userAgent string) *http.Client { return forModel(userAgent, 65*tim
 // ForSound is ForModel for the services that listen and speak: on a computer at home they take as long as the sound lasts.
 func ForSound(userAgent string) *http.Client { return forModel(userAgent, 30*time.Minute) }
 
+// ForStorage is ForModel for the storage of originals the owner named (OTR_S3_URL): a file of 50 MB over a slow line.
+func ForStorage(userAgent string) *http.Client { return forModel(userAgent, 10*time.Minute) }
+
 func forModel(userAgent string, wait time.Duration) *http.Client {
 	c := New(userAgent, true)
 	h := *c.http

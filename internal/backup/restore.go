@@ -69,7 +69,8 @@ func Restore(ctx context.Context, archive, dataDir string, now time.Time) (Manif
 // Missing is an original that a backup needs and that was not found whole.
 type Missing struct{ Title, Hash string }
 
-// bringOriginals puts the originals that the backup needs in the data folder, where some may be already. It only adds.
+// bringOriginals puts the originals that the backup needs in the data folder, where some may be already, but those in the
+// owner's storage. It only adds.
 func bringOriginals(ctx context.Context, m Manifest, db, beside, dataDir string) (missing []Missing, err error) {
 	if len(m.Originals) == 0 {
 		return nil, nil
@@ -78,9 +79,13 @@ func bringOriginals(ctx context.Context, m Manifest, db, beside, dataDir string)
 	if err != nil {
 		return nil, err
 	}
+	away := map[string]bool{}
+	for _, o := range m.Originals {
+		away[o.Name] = o.Away
+	}
 	to := filepath.Join(dataDir, store.OriginalsFolder)
 	for _, o := range all {
-		if store.CheckOriginal(to, o.Hash) == nil {
+		if away[o.Hash] || store.CheckOriginal(to, o.Hash) == nil {
 			continue
 		}
 		found := false

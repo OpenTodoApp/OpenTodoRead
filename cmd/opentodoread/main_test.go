@@ -259,3 +259,25 @@ func TestItselfWithoutProc(t *testing.T) {
 		t.Error(got)
 	}
 }
+
+func TestSettingsStorage(t *testing.T) {
+	all := map[string]string{"OTR_S3_URL": "http://minio:9000", "OTR_S3_BUCKET": "books/read", "OTR_S3_KEY_ID": "id", "OTR_S3_SECRET": "s3cret"}
+	s, err := readSettings(env(all))
+	if err != nil || s.storage == nil {
+		t.Fatalf("%v, %v", s.storage, err)
+	}
+	if s, err := readSettings(env(nil)); err != nil || s.storage != nil {
+		t.Errorf("without variables: %v, %v", s.storage, err)
+	}
+	for name := range all {
+		half := maps.Clone(all)
+		delete(half, name)
+		if _, err := readSettings(env(half)); err == nil || strings.Contains(err.Error(), "s3cret") {
+			t.Errorf("without %s: %v", name, err)
+		}
+	}
+	all["OTR_DEMO"] = "true"
+	if s, err := readSettings(env(all)); err != nil || s.storage != nil {
+		t.Errorf("on the demo: %v, %v", s.storage, err)
+	}
+}

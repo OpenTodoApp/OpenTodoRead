@@ -58,6 +58,8 @@ type File struct {
 	Name   string `json:"name"`
 	Size   int64  `json:"size"`
 	SHA256 string `json:"sha256"`
+	// Away says that an original is in the owner's storage, and not beside the archive.
+	Away bool `json:"away,omitempty"`
 }
 
 // Info describes an archive in the folder.
@@ -154,14 +156,21 @@ func (b *Backups) Make(ctx context.Context, now time.Time) (Info, error) {
 func (b *Backups) originals() string { return filepath.Join(b.dir(), store.OriginalsFolder) }
 
 // keepOriginals puts the originals that this copy of the database needs beside the archives, and names them in the
-// manifest. It returns the titles of those it does not find: a backup without one is better than none.
+// manifest; those in the owner's storage stay there, and the manifest says so. It returns the titles of those it does not find: a backup without one is better than none.
 func (b *Backups) keepOriginals(ctx context.Context, db string, m *Manifest) (missing []string, err error) {
 	all, err := store.OriginalsIn(ctx, db)
 	if err != nil {
 		return nil, err
 	}
+	// The storage that does not answer stops no backup: what is not in the folder was sent there.
+	away, awayErr := b.Store.OriginalsAway(ctx)
 	for _, o := range all {
-		m.Originals = append(m.Originals, File{Name: o.Hash, Size: o.Size, SHA256: o.Hash})
+		size, there := away[o.Hash]
+		there = there && size == o.Size
+		m.Originals = append(m.Originals, File{Name: o.Hash, Size: o.Size, SHA256: o.Hash, Away: there})
+		if there {
+			continue
+		}
 		path, err := store.OriginalPath(b.originals(), o.Hash)
 		if err == nil {
 			if st, statErr := os.Stat(path); statErr == nil && st.Size() == o.Size {
@@ -169,7 +178,9 @@ func (b *Backups) keepOriginals(ctx context.Context, db string, m *Manifest) (mi
 			}
 			err = store.LinkOriginal(filepath.Join(b.DataDir, store.OriginalsFolder), b.originals(), o.Hash)
 		}
-		if errors.Is(err, store.ErrOriginalMissing) || errors.Is(err, store.ErrOriginalDamaged) {
+		if awayErr != nil && errors.Is(err, store.ErrOriginalMissing) {
+			m.Originals[len(m.Originals)-1].Away = true
+		} else if errors.Is(err, store.ErrOriginalMissing) || errors.Is(err, store.ErrOriginalDamaged) {
 			missing = append(missing, o.Name)
 		} else if err != nil {
 			return nil, err
@@ -324,7 +335,7 @@ func (b *Backups) pruneOriginals(left []Info, own string) error {
 			return nil // what it needs is not known: nothing goes this time
 		}
 		for _, o := range m.Originals {
-			needed[o.Name] = true
+			needed[o.Name] = needed[o.Name] || !o.Away
 		}
 	}
 	// Another backup being made (the command, while the server works) has put its originals here and has no archive yet.

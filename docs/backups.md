@@ -21,6 +21,9 @@ left needs it. On the same disk it is a hard link to the file in `/data/original
 is a copy. When an original is missing or damaged the backup is made all the same: the log says how many, and
 `opentodoread backup` names them.
 
+With [S3 storage](install.md#books-and-documents-in-s3) for the originals, a backup only names those that are there, and a restored server finds them again with the
+same variables. Try a backup on a second server without those variables: two that share them clean the same folder.
+
 The sounds made of articles (`sounds/`) are left out, as they are large and can be made again.
 
 Because it holds the secrets, treat a backup like a password file.

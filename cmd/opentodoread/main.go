@@ -20,6 +20,7 @@ import (
 	_ "time/tzdata" // the image has no time zones of its own; the statistics count the person's days
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/backup"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/bucket"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/document"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/fetch"
@@ -66,13 +67,27 @@ func run(ctx context.Context, args []string, getenv func(string) string) error {
 	}
 }
 
+// openStore opens the data folder, with the owner's storage for the originals when they named one.
+func openStore(ctx context.Context, set settings) (*store.Store, error) {
+	st, err := store.Open(ctx, set.dataDir)
+	if err != nil || set.storage == nil {
+		return st, err
+	}
+	place, err := st.OriginalsPlace(ctx)
+	if err != nil {
+		return nil, errors.Join(err, st.Close())
+	}
+	st.KeepOriginalsIn(bucket.Open(*set.storage, place, outbound.ForStorage("OpenTodoRead/"+version), time.Now))
+	return st, nil
+}
+
 func serve(ctx context.Context, getenv func(string) string) error {
 	set, err := readSettings(getenv)
 	if err != nil {
 		return err
 	}
 	log := logger(set, os.Stderr)
-	st, err := store.Open(ctx, set.dataDir)
+	st, err := openStore(ctx, set)
 	if err != nil {
 		return err
 	}
@@ -106,7 +121,7 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	if set.sso != nil {
 		sso = oidc.New(*set.sso, outbound.ForSignIn("OpenTodoRead/"+version), time.Now)
 	}
-	app := server.New(server.Config{Program: itself(os.Executable, os.Args[0]), PublicURL: set.publicURL, Demo: set.demo, Backups: backups, Version: version, SetupCode: code, Store: st,
+	app := server.New(server.Config{Program: itself(os.Executable, os.Args[0]), PublicURL: set.publicURL, Demo: set.demo, Backups: backups, Storage: set.storage != nil, Version: version, SetupCode: code, Store: st,
 		Fetcher: fetcher, Client: client, ModelHTTP: outbound.ForModel("OpenTodoRead/" + version), SoundHTTP: outbound.ForSound("OpenTodoRead/" + version), Signer: signer, App: web.App(),
 		Log: log, Observe: watch, MetricsToken: set.metricsToken, SSO: sso, Now: time.Now})
 	fetcher.Added = app.Added
@@ -131,7 +146,7 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	if set.publicURL != nil {
 		address = set.publicURL.String()
 	}
-	log.Info("ready", "address", address, "listening", listener.Addr().String(), "demo", set.demo, "traces", set.otlpURL != nil, "proxy", set.proxy != nil, "sso", set.sso != nil)
+	log.Info("ready", "address", address, "listening", listener.Addr().String(), "demo", set.demo, "traces", set.otlpURL != nil, "proxy", set.proxy != nil, "sso", set.sso != nil, "storage", set.storage != nil)
 	if has, err := st.HasOwner(ctx); err != nil {
 		return err
 	} else if !has && !set.demo {
@@ -174,7 +189,7 @@ func makeBackup(ctx context.Context, getenv func(string) string) error {
 	if err != nil {
 		return err
 	}
-	st, err := store.Open(ctx, set.dataDir)
+	st, err := openStore(ctx, set)
 	if err != nil {
 		return err
 	}
@@ -223,7 +238,7 @@ func resetPassword(ctx context.Context, getenv func(string) string, out io.Write
 	if set.demo {
 		return errors.New("nobody signs in to the demo with a password")
 	}
-	st, err := store.Open(ctx, set.dataDir)
+	st, err := openStore(ctx, set)
 	if err != nil {
 		return err
 	}

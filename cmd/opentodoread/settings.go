@@ -11,6 +11,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/OpenTodoApp/OpenTodoRead/internal/bucket"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/oidc"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
 )
@@ -34,6 +35,8 @@ type settings struct {
 	otlpHeader http.Header
 	// sso is the OpenID Connect provider the owner signs in with; nil without one.
 	sso *oidc.Config
+	// storage is where the owner wants the originals of books and documents; nil keeps them in the data folder.
+	storage *bucket.Config
 }
 
 // readSettings reads the OTR_ variables through getenv and names every one that is wrong. None is required.
@@ -122,6 +125,15 @@ func readSettings(getenv func(string) string) (settings, error) {
 				break
 			}
 			s.otlpHeader.Set(name, strings.TrimSpace(value))
+		}
+	}
+	storage := bucket.Config{URL: strings.TrimSpace(getenv("OTR_S3_URL")), Bucket: strings.TrimSpace(getenv("OTR_S3_BUCKET")),
+		Region: strings.TrimSpace(getenv("OTR_S3_REGION")), KeyID: strings.TrimSpace(getenv("OTR_S3_KEY_ID")), Secret: strings.TrimSpace(getenv("OTR_S3_SECRET"))}
+	if storage != (bucket.Config{}) {
+		if err := storage.Check(); err != nil {
+			errs = append(errs, err)
+		} else if !s.demo { // which takes no file
+			s.storage = &storage
 		}
 	}
 	sso := oidc.Config{Issuer: strings.TrimSpace(getenv("OTR_OIDC_ISSUER")), ClientID: strings.TrimSpace(getenv("OTR_OIDC_CLIENT_ID")),

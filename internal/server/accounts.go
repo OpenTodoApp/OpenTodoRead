@@ -303,6 +303,9 @@ func (s *Server) Run(ctx context.Context) {
 	for _, work := range []func(context.Context){s.tagger, s.namer, s.vectorizer, s.mapper, s.notifier, s.webWatcher, s.linker, s.sender, s.mailReader, s.pageReader, s.waitingReader, s.transcriber, s.speaker, s.backupper, s.originalsMover, s.archiver} {
 		workers.Go(func() { work(ctx) })
 	}
+	if s.Storage {
+		workers.Go(func() { s.originalsSender(ctx) })
+	}
 	tick := time.NewTicker(sweepEvery)
 	defer tick.Stop()
 	for {

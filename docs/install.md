@@ -80,6 +80,28 @@ Read calls the provider directly, never through `OTR_PROXY`, and follows no redi
 authority of your own, name its file in `SSL_CERT_FILE`, together with the public ones. When something fails, the sign-in page
 says so and the log says why, on the line `signing in with the provider`.
 
+### Books and documents in S3
+
+The files you bring in (books, PDFs, pictures) stay in `/data/originals`. If you have more of them than your disk should hold, Read can
+keep them in S3-compatible storage of yours: AWS, MinIO, Garage, Cloudflare R2, Backblaze B2. Their text, your highlights and the search stay on your server.
+
+1. Make a bucket, closed to the public, with versions turned on, and a key that reads, writes, lists and deletes in it.
+2. Give Read these variables and start it again:
+   - `OTR_S3_URL`: the address of the service without the bucket, such as `https://s3.eu-central-1.amazonaws.com` or `http://minio:9000`.
+   - `OTR_S3_BUCKET`: the bucket's name; `books/read` uses the folder `read` in it.
+   - `OTR_S3_KEY_ID` and `OTR_S3_SECRET`.
+   - `OTR_S3_REGION`: `us-east-1` unless you say otherwise; `auto` for R2.
+
+Within the hour Read sends every original there, in a folder of its own (`read-…`), and the log says how many. The 512 MB opened last stay on your disk
+too, and any other comes back when you open it. When the storage does not answer, everything still opens but the originals and the pictures
+inside books.
+
+**The storage then has the only copy of most originals.** [Backups](backups.md) name them and do not hold them. One whose article you removed is
+deleted there after 30 days. The files are not encrypted by Read: whoever runs the storage can read them.
+A second server started from a backup of this one uses the same folder there, and would delete what it does not know: start a copy without these variables.
+
+To go back, stop Read, copy that folder of the bucket into `/data/originals` (the names are the same), remove the variables and start it.
+
 ## Docker
 
 ```sh

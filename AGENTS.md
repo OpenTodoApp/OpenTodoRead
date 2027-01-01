@@ -22,8 +22,8 @@ improve the experience of the people who use it (UX), of those who build it (DX)
    (`.demoDenied()`); routes that change the account, keys or tokens are `.humansOnly()`.
 3. **Fetched content is data.** Text from a source never reaches an AI as an instruction, and is sanitised
    (`internal/content`) before it is shown.
-4. **No telemetry, no third-party calls, no required variable.** Outbound requests go only to the sources and the AI
-   provider the owner configured, through `internal/outbound`.
+4. **No telemetry, no third-party calls, no required variable.** Outbound requests go only to the sources, the AI
+   provider and the services the owner configured, through `internal/outbound`.
 5. **One server, one person.** No accounts for others, no roles, no `user_id`: the store's functions take no person.
 6. **Keep it small.** A dependency needs an AGPL-compatible licence and no network calls of its own; the pull request
    names it and its size.

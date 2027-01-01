@@ -201,7 +201,8 @@ func (s *Store) inDatabase(ctx context.Context, item int64) (in bool, err error)
 	return in, err
 }
 
-// Open opens the file, for one request: from the folder, or from the database while it was not moved yet (MoveOriginal).
+// Open opens the file, for one request: from the folder, from the database while it was not moved yet (MoveOriginal), or from
+// the owner's storage, by way of the folder.
 func (f *Original) Open(ctx context.Context) (*FileReader, error) {
 	r := &FileReader{ctx: ctx, file: f, at: -1}
 	err := r.fromFolder()
@@ -212,8 +213,14 @@ func (f *Original) Open(ctx context.Context) (*FileReader, error) {
 	if dbErr != nil {
 		return nil, dbErr
 	}
-	if !in { // moved between the two looks, or missing
-		if err := r.fromFolder(); err != nil {
+	if !in { // moved between the two looks, in the owner's storage, or missing
+		err := r.fromFolder()
+		if errors.Is(err, ErrOriginalMissing) && f.store.away != nil {
+			if err = f.store.bring(ctx, f.Hash); err == nil {
+				err = r.fromFolder()
+			}
+		}
+		if err != nil {
 			return nil, err
 		}
 	}
@@ -248,6 +255,10 @@ func (r *FileReader) fromFolder() error {
 		return errors.Join(ErrOriginalMissing, err, f.Close())
 	}
 	r.disk = f
+	if r.file.store.away != nil {
+		now := time.Now()
+		_ = os.Chtimes(path, now, now) // what was opened last stays in the folder longest (makeRoom)
+	}
 	return nil
 }
 

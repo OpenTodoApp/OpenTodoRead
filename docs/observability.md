@@ -74,7 +74,8 @@ Beside it, [`alerts.yml`](../deploy/observability/alerts.yml) has the alerts wor
 
 The jobs are `fetch` (sources), `vectors` and `memory` (search by meaning, ordering what is kept), `names` (the names in articles and
 kept things), `tag` (who and what articles are about), `watchers`, `opentodo`, `mail`, `backup` (looks every hour, makes one a day), `originals`
-(moves the files an older version kept in the database to their folder; fails when the disk has no room) and `sweep` (removes
+(moves the files an older version kept in the database to their folder; fails when the disk has no room), `storage`
+(sends the originals to your S3 storage every hour, when you have one) and `sweep` (removes
 what expired). Durations are histograms: `histogram_quantile(0.95, sum by (le) (rate(…_bucket[5m])))`.
 
 ## Traces

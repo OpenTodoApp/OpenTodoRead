@@ -93,6 +93,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **From the demo to your own server, in the phone apps.** The demo has **Use your own server**, and the sign-in page **Change server**, so
   the app need not be installed again. It needs the next version of the apps
   ([#321](https://github.com/OpenTodoApp/OpenTodoRead/issues/321)).
+- **Books and documents in your own S3 storage, if you want.** With `OTR_S3_URL` and its companions, the originals of your files go to AWS, MinIO,
+  Garage, R2 or B2, and your disk holds those you opened last. Nothing changes without them
+  ([how](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#books-and-documents-in-s3),
+  [#292](https://github.com/OpenTodoApp/OpenTodoRead/issues/292); thank you @giba0 for the idea).
 
 ## 0.13.0 - 2027-01-01
 

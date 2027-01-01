@@ -79,6 +79,7 @@ Homebrew, Uberspace and more: **[the install guide](docs/install.md)** has a sec
 | `OTR_ALLOW_PRIVATE` | `false` | `true` lets the server read feeds on its own network, such as a home server's. |
 | `OTR_PROXY` | none | A proxy, HTTP or SOCKS5, for the sources you choose to read through it, when a site refuses your server ([how](docs/install.md#sites-that-refuse-your-server)). |
 | `OTR_BACKUPS` | `7` | How many daily backups to keep in `/data/backups`; `0` turns them off ([backups](docs/backups.md)). |
+| `OTR_S3_URL`, `OTR_S3_BUCKET`, `OTR_S3_KEY_ID`, `OTR_S3_SECRET`, `OTR_S3_REGION` | none | S3-compatible storage of yours for the originals of books and documents ([how](docs/install.md#books-and-documents-in-s3)). |
 | `OTR_LOG_LEVEL`, `OTR_LOG_FORMAT` | `info`, `text` | `debug` adds a line per request; `json` for log collectors. |
 | `OTR_METRICS_TOKEN` | none | A token that reads `/metrics`, for Prometheus, and nothing else ([watching the server](docs/observability.md)). |
 | `OTR_OTLP_URL`, `OTR_OTLP_HEADERS` | none | An OpenTelemetry collector to send traces to. |
