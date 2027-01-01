@@ -60,7 +60,7 @@ Ciò che conservi va nelle tue [raccolte](collections.md), anche a livelli, come
 
 ## Ritrovare
 
-Quello che conservi è nella [libreria](library.md), in **Conservati**: le tue raccolte per nome, alcune delle tue sottolineature, ogni giorno altre, e ciò che hai conservato per ultimo. **Tutti i conservati** è la lista intera, e la **Galassia** una [mappa](galaxy.md) che si disegna da sola.
+Quello che conservi è nella [libreria](library.md), in **Conservati**: le tue raccolte per nome, alcune delle tue sottolineature, ogni giorno altre, e ciò che hai conservato per ultimo. **Tutti i conservati** è la lista intera. La [Galassia](galaxy.md) è una mappa di tutto, che si disegna da sola.
 
 Cerca per parole o [per significato](search.md), nei testi, nelle sottolineature e nelle note. Quello che scrivi si trova subito, e **Cosa so di…** raccoglie tutto su un argomento: prima le tue sottolineature, poi gli articoli, quando li hai conservati, e che cosa c’è di nuovo. Con la AI configurata può anche rispondere, citando gli articoli conservati che ha usato.
 

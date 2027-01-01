@@ -351,6 +351,7 @@ export const uk: Words = {
     goPodcasts: 'Подкасти',
     goLibrary: 'Бібліотека',
     goKept: 'У пам’яті',
+    goGalaxy: 'Галактика',
     goExplore: 'Огляд',
     goSettings: 'Налаштування',
     next: 'Наступна',

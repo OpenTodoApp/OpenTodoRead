@@ -115,7 +115,7 @@ In a list, `j` and `k`, or the arrows, move; `Enter` or `→` opens, `d` puts of
 
 In an article, `j` and `k` go to the next and the previous one, and the arrows scroll the text or, in pages, turn it, as the space bar does. `n` marks it read and goes to the next, `u` leaves it unread and goes to the next, `m` marks it read or unread. `f` reads the whole text from its page, or goes back to the feed's. `s` keeps it, `v` opens the original and `Esc` goes back.
 
-From anywhere, `/` searches, and `g` followed by a letter goes to a place: `t` Today, `h` Podcasts, `l` Library, `m` what you kept, `e` Explore, `s` Settings. `?` shows all the keys, those of the screen you are on first.
+From anywhere, `/` searches, and `g` followed by a letter goes to a place: `t` Today, `h` Podcasts, `l` Library, `m` what you kept, `g` the Galaxy, `e` Explore, `s` Settings. `?` shows all the keys, those of the screen you are on first.
 
 Every key can be changed in **Settings › Keyboard**. Press **+** beside what it does, then the key: up to four for each. Press a key's cap to take it away. A key does one thing in one place, so it leaves what had it before. **Use the arrows** makes them do everything: up and down change article too, right opens and left goes back; the letters stay. The command bar keeps its key. From a terminal: `otr theme -key 'next=j,↓'`.
 

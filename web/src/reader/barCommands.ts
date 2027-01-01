@@ -86,6 +86,14 @@ export function barCommands({
     { ...go, id: 'read', label: words.library.tabs.read, icon: 'check', run: () => onTab('read') },
     {
       ...go,
+      id: 'galaxy',
+      label: words.galaxy.title,
+      icon: 'orbit',
+      shortcut: 'goGalaxy',
+      run: () => onHome('galaxy'),
+    },
+    {
+      ...go,
       id: 'explore',
       label: words.explore,
       icon: 'compass',
@@ -94,7 +102,6 @@ export function barCommands({
     },
     { ...go, id: 'all', label: words.everything, icon: 'inbox', run: () => onPlace({ show: 'all' }) },
     { ...go, id: 'sources', label: words.sources, icon: 'rss', run: () => onPage('/sources') },
-    { ...go, id: 'galaxy', label: words.galaxy.title, icon: 'orbit', run: () => onPage('/galaxy') },
     { ...go, id: 'stats', label: words.stats.title, icon: 'chart-column', run: () => onPage('/statistics') },
     { ...go, id: 'settings', label: words.settings, icon: 'settings', shortcut: 'goSettings', run: () => onSettings() },
     ...sections.map((s): Command => ({

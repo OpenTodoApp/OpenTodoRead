@@ -29,6 +29,18 @@ updates:
       web-minor-and-patch:
         update-types: [minor, patch]
 
+  # The Android app: AndroidX, the Android Gradle plugin, Kotlin, the Gradle wrapper.
+  - package-ecosystem: gradle
+    directory: /mobile/android
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    groups:
+      android:
+        patterns: ['*']
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
