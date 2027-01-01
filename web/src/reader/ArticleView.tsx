@@ -69,6 +69,17 @@ const AHEAD = 4000
 
 /** One article on a quiet page: a few icon actions, the title large, then the text in a serif. Similar articles and
  * the summary come from the container, which fetches them. */
+/** That its site says it is behind a paywall, with the padlock that says it in the lists. */
+const Paid = ({ words }: { words: Words }) => (
+  <>
+    {' · '}
+    <span className="whitespace-nowrap">
+      <Icon name="lock" size="xs" className="me-1 inline-block align-[-0.1em]" />
+      {words.paid}
+    </span>
+  </>
+)
+
 export function ArticleView({
   words,
   item,
@@ -588,6 +599,7 @@ export function ArticleView({
             </>
           )}
           {minutes ? ` · ${words.minutes(minutes)}` : ''}
+          {item.paid && <Paid words={words} />}
           {item.read ? ` · ${whereIs(item, words, lang)}` : ''}
         </span>
       </p>
@@ -785,6 +797,7 @@ export function ArticleView({
               <time dateTime={item.published}>{date}</time>
               {item.author && item.author !== item.source ? ` · ${item.author}` : ''}
               {length ? ` · ${words.minutes(length)}` : ''}
+              {item.paid && <Paid words={words} />}
             </p>
             <Episode words={words} item={item} />
           </header>

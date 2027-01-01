@@ -26,12 +26,25 @@ Scegli **Nuova regola** in **Impostazioni › Regole**, o una delle quattro da c
 - **Fonte, Cartella**: da dove arriva.
 - **Tipo**: articolo, podcast o newsletter.
 - **Durata**: i minuti di lettura o di ascolto.
+- **A pagamento**: ciò che il sito dice riservato a chi paga. Più sotto i dettagli.
 
 Accanto a ogni nome puoi rovesciarlo: **non contiene**, **non è**. Almeno un blocco deve dire che cosa prendere.
 
 La durata è quella del testo che dà il feed, o dell’episodio. Quando non si sa, come con un feed che dà solo le prime righe, la regola lascia stare l’articolo.
 
 Mentre la costruisci, la pagina mostra gli articoli degli ultimi 30 giorni che avrebbe preso, con le parole che li hanno scelti. Una regola salvata agisce sui nuovi articoli quando arrivano, e su quelli ancora da leggere.
+
+## Gli articoli a pagamento
+
+Molti giornali mescolano articoli gratuiti e articoli solo per abbonati. Se non sei abbonato, una regola può segnarli come letti: scegli **A pagamento**, aggiungi la fonte o la sua cartella, e poi **Segna come letto**. Girata su **no**, prende gli altri.
+
+I giornali dicono su ogni pagina, per i motori di ricerca, se l’articolo è gratuito. Read guarda la pagina di ogni articolo che rispetta gli altri blocchi, e prende per buono quello che dice il sito. Un articolo che sa essere a pagamento ha un piccolo lucchetto negli elenchi.
+
+- Guarda prima di salvare. La pagina dice quante pagine sono ancora da guardare, e **Prova sui 10 più recenti** guarda quelle. Alcuni siti dicono che è tutto per abbonati, anche quello che ti lasciano leggere: con quelli la regola segnerebbe tutto.
+- Agisce entro alcuni minuti da quando arriva un articolo.
+- Un sito che non dice niente, come quasi tutti i blog, per Read non è a pagamento. Di uno che non si apre a un server, come alcuni grandi giornali, non si sa: la regola lascia stare i suoi articoli, che tu abbia scelto sì o no.
+- Read chiede una pagina per ogni articolo: indica le fonti o la cartella dove ti serve.
+- Riconosce soltanto che un articolo è a pagamento. Per leggere per intero quello che paghi, vedi [Gli articoli che paghi](sources.md).
 
 ## Cambiarla e sospenderla
 

@@ -7119,6 +7119,9 @@
                         "page": {
                           "type": "string"
                         },
+                        "paid": {
+                          "type": "boolean"
+                        },
                         "picture": {
                           "type": "string"
                         },
@@ -16876,6 +16879,9 @@
                                 "field": {
                                   "type": "string"
                                 },
+                                "not": {
+                                  "type": "boolean"
+                                },
                                 "values": {
                                   "items": {
                                     "type": "string"
@@ -16884,8 +16890,7 @@
                                 }
                               },
                               "required": [
-                                "field",
-                                "values"
+                                "field"
                               ],
                               "type": "object"
                             },
@@ -16987,6 +16992,9 @@
                         "field": {
                           "type": "string"
                         },
+                        "not": {
+                          "type": "boolean"
+                        },
                         "values": {
                           "items": {
                             "type": "string"
@@ -17086,8 +17094,7 @@
                               }
                             },
                             "required": [
-                              "field",
-                              "values"
+                              "field"
                             ],
                             "type": "object"
                           },
@@ -17144,6 +17151,16 @@
               }
             },
             "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
           },
           "409": {
             "content": {
@@ -17428,6 +17445,9 @@
                             "items": {},
                             "type": "array"
                           },
+                          "paid": {
+                            "type": "boolean"
+                          },
                           "published": {
                             "format": "date-time",
                             "type": "string"
@@ -17484,6 +17504,9 @@
                     },
                     "unread": {
                       "type": "integer"
+                    },
+                    "unseen": {
+                      "type": "integer"
                     }
                   },
                   "required": [
@@ -17521,7 +17544,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "What a rule would have caught in the last 30 days, without saving it; with ask, the AI reads the newest 20 for a rule on what articles are about.",
+        "summary": "What a rule would have caught in the last 30 days, without saving it; with ask, the AI reads the newest 20 for a rule on what articles are about, and Read looks at the pages of the newest 10 for one on what is behind a paywall.",
         "tags": [
           "Rules"
         ]

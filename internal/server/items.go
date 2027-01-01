@@ -67,7 +67,10 @@ type itemView struct {
 	// SaidBy is the model that wrote what is said, when the podcast did not publish it.
 	SaidBy string `json:"saidBy,omitempty"`
 	// ByService says that the whole text is from the person's own service for the source, not from the article's page.
-	ByService bool   `json:"byService,omitempty"`
+	ByService bool `json:"byService,omitempty"`
+	// Paid says that the article's own site declares it to be for those who pay. Known once its page was read, or looked at
+	// for a rule.
+	Paid      bool   `json:"paid,omitempty"`
 	Published string `json:"published"`
 	Read      bool   `json:"read"`
 	// Edited is when what the article says was last found changed, after it came out; …/changes says how.
@@ -188,6 +191,7 @@ func itemOf(it *store.Item) itemView {
 		v.Duration, v.Position = it.Seconds, it.Heard
 		v.ListenedAt = stamp(it.HeardAt)
 	}
+	v.Paid = it.Paid
 	if it.FromPage {
 		v.Page = "read"
 		if it.Page.Said {
@@ -806,7 +810,7 @@ type ruleChange struct {
 	Paused *bool `json:"paused"`
 }
 
-// addedRule keeps a new rule, and has the AI read for it soon when it asks.
+// addedRule keeps a new rule, and has the AI read, or Read look at pages, for it soon when it needs that.
 func (s *Server) addedRule(ctx context.Context, r *store.Rule) (int, error) {
 	if err := s.canAsk(ctx, r); err != nil {
 		return 0, err

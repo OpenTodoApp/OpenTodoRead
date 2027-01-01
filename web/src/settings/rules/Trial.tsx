@@ -22,6 +22,16 @@ export function Trial({
   const author = body ? wordsIn(body.when, 'author', 'any') : []
   const about = !!body && asks(body.when)
   const top = Math.max(1, ...(seen?.perDay ?? []))
+  // Of some, their site was not asked yet: they may be taken too.
+  const unseen = !!seen?.unseen && (
+    <div className="mt-3 space-y-3">
+      <p className="text-meta text-muted">{words.rulePaid.waiting(seen.unseen)}</p>
+      <Button className="max-lg:min-h-11" disabled={asking} onClick={ask}>
+        {asking ? words.rulePaid.looking : words.ruleAsk(Math.min(seen.unseen, 10))}
+      </Button>
+      {problem !== undefined && <Notice tone="danger">{problem || words.offline}</Notice>}
+    </div>
+  )
   return (
     <section
       id="rule-trial"
@@ -42,7 +52,8 @@ export function Trial({
               {asking ? words.ruleAsking : words.ruleAsk(Math.min(seen.matches, 20))}
             </Button>
           )}
-          {problem !== undefined && <Notice tone="danger">{problem || words.offline}</Notice>}
+          {!seen.matches && unseen}
+          {!unseen && problem !== undefined && <Notice tone="danger">{problem || words.offline}</Notice>}
         </div>
       ) : (
         <>
@@ -68,6 +79,7 @@ export function Trial({
               {about ? words.ruleAskNow(seen.unread) : words.ruleNow(seen.unread)}
             </p>
           )}
+          {unseen}
           {seen.items.length > 0 && (
             <ul className="mt-3 divide-y divide-soft border-t border-soft">
               {seen.items.map((it) => {

@@ -93,6 +93,9 @@ export function CompactRow({
         </button>
         <div className="flex min-w-0 shrink-0 items-center gap-3 text-meta text-muted @max-2xl:ps-5">
           {sourced && <span className="w-32 truncate @max-2xl:w-auto @max-2xl:min-w-0">{item.source}</span>}
+          <span className="w-3.5 shrink-0 @max-2xl:empty:hidden">
+            {item.paid && <Icon name="lock" size="xs" label={words.paid} />}
+          </span>
           <span className="w-12 shrink-0 text-end tabular-nums @max-2xl:hidden">
             {!!minutes && words.minutes(minutes)}
           </span>

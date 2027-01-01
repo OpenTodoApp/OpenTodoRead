@@ -88,6 +88,7 @@ export function LibraryRow({
               : (item.position && !over ? words.minutesLeft : words.minutes)(minutes)}
           </span>
         )}
+        {item.paid && <Icon name="lock" size="xs" label={words.paid} className="shrink-0" />}
         {editedSince(item) && <span className="shrink-0 font-medium text-default">· {words.editedShort}</span>}
         {item.labels.length > 0 && (
           <span className="min-w-0 truncate max-lg:hidden">· {item.labels.map(levels).join(', ')}</span>

@@ -199,6 +199,7 @@ export function ItemRow({
                       </span>
                     </>
                   ) : null}
+                  {item.paid && <Icon name="lock" size="xs" label={words.paid} className="shrink-0" />}
                   {editedSince(item) && (
                     <>
                       <span aria-hidden="true">·</span>

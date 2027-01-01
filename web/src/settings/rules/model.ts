@@ -2,8 +2,19 @@ import type { RuleAction, RuleBody, RuleCondition, RuleWordsField } from '../../
 import { type Hue, type IconName } from '../../ui'
 
 /** The kinds of block a condition is built with; longer and shorter share one. */
-export type BlockId = RuleWordsField | 'about' | 'source' | 'folder' | 'kind' | 'length'
-export const BLOCKS: BlockId[] = ['about', 'title', 'text', 'author', 'any', 'source', 'folder', 'kind', 'length']
+export type BlockId = RuleWordsField | 'about' | 'source' | 'folder' | 'kind' | 'length' | 'paid'
+export const BLOCKS: BlockId[] = [
+  'about',
+  'title',
+  'text',
+  'author',
+  'any',
+  'source',
+  'folder',
+  'kind',
+  'length',
+  'paid',
+]
 export const blockIcon: Record<BlockId, IconName> = {
   about: 'sparkles',
   title: 'a-large-small',
@@ -14,6 +25,7 @@ export const blockIcon: Record<BlockId, IconName> = {
   folder: 'folder',
   kind: 'layers',
   length: 'clock',
+  paid: 'lock',
 }
 
 export type Do = RuleAction['do']
@@ -39,6 +51,8 @@ export function actionHue(a: RuleAction, hueOf: (collection: string) => Hue): Hu
 
 export const isLength = (c: RuleCondition): c is Extract<RuleCondition, { minutes: number }> =>
   c.field === 'longer' || c.field === 'shorter'
+/** That it is behind a paywall, which has nothing to fill in. */
+export const isPaid = (c: RuleCondition): c is Extract<RuleCondition, { field: 'paid' }> => c.field === 'paid'
 export const blockOf = (c: RuleCondition): BlockId => (isLength(c) ? 'length' : c.field)
 export const isWords = (id: BlockId): id is RuleWordsField =>
   id === 'title' || id === 'text' || id === 'author' || id === 'any'
@@ -48,13 +62,19 @@ export type Draft = { when: (RuleCondition & { key: number })[]; then: RuleActio
 let keys = 0
 const keyed = <T extends RuleCondition>(c: T) => ({ ...c, key: ++keys })
 export const newBlock = (id: BlockId) =>
-  keyed(id === 'length' ? { field: 'longer', minutes: 10 } : ({ field: id, values: [] } as RuleCondition))
+  keyed(
+    id === 'length'
+      ? { field: 'longer', minutes: 10 }
+      : id === 'paid'
+        ? { field: 'paid' }
+        : ({ field: id, values: [] } as RuleCondition),
+  )
 export const draftOf = (r: RuleBody): Draft => ({ when: r.when.map(keyed), then: r.then })
 
 /** What the draft says so far, without the blocks not filled in yet; undefined when it cannot be tried. */
 export function bodyOf(d: Draft): RuleBody | undefined {
   const when = d.when
-    .filter((c) => (isLength(c) ? c.minutes >= 1 : c.values.length > 0))
+    .filter((c) => (isPaid(c) ? true : isLength(c) ? c.minutes >= 1 : c.values.length > 0))
     .map(({ key: _, ...c }) => c as RuleCondition)
   return when.some((c) => isLength(c) || !c.not) ? { when, then: d.then } : undefined
 }
@@ -77,9 +97,12 @@ export const starterHue: Record<StarterId, Hue> = { ads: 'slate', subject: 'blue
 /** Whether the rule needs the AI to say what an article is about. */
 export const asks = (when: RuleCondition[]) => when.some((c) => c.field === 'about')
 
+/** Whether the rule needs the page of each article, where its site says whether it is behind a paywall. */
+export const looks = (when: RuleCondition[]) => when.some(isPaid)
+
 /** The words a rule looks for in a field, to show where they are. */
 export const wordsIn = (when: RuleCondition[], ...fields: RuleWordsField[]) =>
-  when.flatMap((c) => (!isLength(c) && !c.not && (fields as string[]).includes(c.field) ? c.values : []))
+  when.flatMap((c) => (!isLength(c) && !isPaid(c) && !c.not && (fields as string[]).includes(c.field) ? c.values : []))
 
 const plain = (c: string) => c.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 

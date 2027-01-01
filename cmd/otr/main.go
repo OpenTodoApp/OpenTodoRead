@@ -172,7 +172,9 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            met, -do for more actions. FIELD is title, text, author, any, source, folder, kind (article,
                            podcast, newsletter), longer or shorter (minutes); not-FIELD is none of these. ACTION is read,
                            keep, label=NAME or later[=tomorrow|weekend|someday]. With -preview and -change ID too
-                           about="WHAT IT IS ABOUT", in your words, has your AI read every article to judge it
+                           about="WHAT IT IS ABOUT", in your words, has your AI read every article to judge it;
+                           paid=yes takes what its own site says is behind a paywall, paid=no the rest: Read looks at the page
+                           of each article that meets the other conditions, so name a source or a folder
   otr rules -say SENTENCE  a rule written by your AI from your own words: shown, not saved, with the command that adds it
   otr rules -pause ID      stop a rule without removing it; -resume ID starts it again, on what arrives from then on
   otr rules -rm ID         remove a rule
@@ -585,6 +587,7 @@ type article struct {
 	Place     int      `json:"place"`
 	Published string   `json:"published"`
 	Edited    string   `json:"edited"`
+	Paid      bool     `json:"paid"`
 	Read      bool     `json:"read"`
 	State     string   `json:"state"`
 	Touched   string   `json:"touched"`
@@ -1273,6 +1276,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		if when, err := time.Parse(time.RFC3339, a.Edited); err == nil {
 			meta += " · edited " + when.Local().Format("2 January 2006")
+		}
+		if a.Paid {
+			meta += " · behind a paywall"
 		}
 		fmt.Fprintf(out, "%s\n%s\n%s\n\n%s\n", a.Title, meta, a.URL, text)
 		return nil
@@ -2013,7 +2019,11 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 				hits += ", paused"
 			}
 			if r.Waiting > 0 {
-				hits += fmt.Sprintf(", %d for the AI to read", r.Waiting)
+				what := "for the AI to read"
+				if looks(r.When) {
+					what = "pages to look at"
+				}
+				hits += fmt.Sprintf(", %d %s", r.Waiting, what)
 			}
 			if len(r.Words) == 0 && len(r.When) > 0 {
 				return fmt.Sprintf("%s\t%s\t→ %s\t%s", r.ID, sayConditions(r.When), sayActions(r.Then), hits)
@@ -2111,7 +2121,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 					then = []map[string]any{{"do": "read"}} // a preview is only of what it takes
 				}
 				said := map[string]any{"when": when, "then": then}
-				if *preview && slices.ContainsFunc(when, func(c map[string]any) bool { return c["field"] == "about" }) {
+				if *preview && slices.ContainsFunc(when, func(c map[string]any) bool { return c["field"] == "about" || c["field"] == "paid" }) {
 					said["ask"] = true
 				}
 				body = said
@@ -2128,8 +2138,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			}
 			if *preview {
 				var r struct {
-					Matches, Total, Unread, Days, Asked int
-					Items                               []article
+					Matches, Total, Unread, Days, Asked, Unseen int
+					Items                                       []article
 				}
 				if err := c.call(ctx, method, path, body, &r); err != nil {
 					return err
@@ -2142,6 +2152,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 				for _, a := range r.Items {
 					fmt.Fprintf(out, "  %d  %s · %s\n", a.ID, a.Title, a.Source)
 				}
+				if r.Unseen > 0 {
+					fmt.Fprintf(out, "%d more may be: their pages were not looked at yet. Again, Read looks at the newest 10.\n", r.Unseen)
+				}
 				return nil
 			}
 			var r struct {
@@ -2150,6 +2163,10 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			}
 			if err := c.call(ctx, method, path, body, &r); err != nil {
 				return err
+			}
+			if r.Rule.Waiting > 0 && looks(r.Rule.When) {
+				fmt.Fprintf(out, "%s\nRead is looking at the pages of %d unread articles for it.\n", strings.ReplaceAll(show(r.Rule), "\t", "  "), r.Rule.Waiting)
+				return nil
 			}
 			if r.Rule.Waiting > 0 {
 				fmt.Fprintf(out, "%s\nThe AI is reading %d unread articles for it.\n", strings.ReplaceAll(show(r.Rule), "\t", "  "), r.Rule.Waiting)
@@ -3621,6 +3638,15 @@ func ruleCondition(v string) (map[string]any, error) {
 		}
 		return map[string]any{"field": field, "minutes": n}, nil
 	}
+	if field == "paid" {
+		switch strings.TrimSpace(value) {
+		case "yes":
+			return map[string]any{"field": field}, nil
+		case "no":
+			return map[string]any{"field": field, "not": true}, nil
+		}
+		return nil, fmt.Errorf("%q: paid is yes or no", v)
+	}
 	if name := strings.TrimPrefix(field, "not-"); name == "about" { // a description, commas and all
 		c := map[string]any{"field": name, "values": []string{value}}
 		if name != field {
@@ -3657,10 +3683,22 @@ func ruleAction(v string) (map[string]any, error) {
 	return a, nil
 }
 
+// looks says whether a rule waits for the pages of articles, and no AI.
+func looks(when []ruleCond) bool {
+	has := func(field string) bool {
+		return slices.ContainsFunc(when, func(c ruleCond) bool { return c.Field == field })
+	}
+	return has("paid") && !has("about")
+}
+
 func sayConditions(when []ruleCond) string {
 	var all []string
 	for _, c := range when {
 		switch {
+		case c.Field == "paid" && c.Not:
+			all = append(all, "not behind a paywall")
+		case c.Field == "paid":
+			all = append(all, "behind a paywall")
 		case c.Minutes > 0:
 			all = append(all, fmt.Sprintf("%s than %d min", c.Field, c.Minutes))
 		case c.Not:
@@ -3680,6 +3718,14 @@ func ruleArgs(when []ruleCond, then []ruleActionOut) string {
 	}
 	for _, c := range when {
 		name := c.Field
+		if name == "paid" {
+			if c.Not {
+				arg("-if", "paid=no")
+			} else {
+				arg("-if", "paid=yes")
+			}
+			continue
+		}
 		if c.Not {
 			name = "not-" + name
 		}

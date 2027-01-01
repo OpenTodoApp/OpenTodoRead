@@ -380,6 +380,8 @@ export type Item = {
   page?: 'read' | 'said' | 'wanted' | 'demo'
   /** The whole text is from the person's own service, not from the article's page. */
   byService?: boolean
+  /** Its own site says it is behind a paywall. Known once its page was read, or looked at for a rule. */
+  paid?: boolean
   /** The podcast publishes what is said in the episode. */
   transcript?: boolean
   /** The model that wrote what is said, when the podcast did not publish it. */
@@ -475,16 +477,18 @@ export type Order = 'newest' | 'oldest' | 'own'
 export type RuleWordsField = 'title' | 'text' | 'author' | 'any'
 export type RuleKind = 'article' | 'podcast' | 'newsletter'
 /** A condition of a rule: one of values is there, or none with not. Words in the text fields, ids in source, names in
- * folder, RuleKind in kind; in about the one value says in the person's words what an article is about, and the AI judges; longer and shorter compare minutes. */
+ * folder, RuleKind in kind; in about the one value says in the person's words what an article is about, and the AI judges; longer and shorter compare minutes;
+ * paid is that its own site says it is behind a paywall. */
 export type RuleCondition =
   | { field: RuleWordsField | 'about' | 'source' | 'folder' | 'kind'; not?: boolean; values: string[] }
   | { field: 'longer' | 'shorter'; minutes: number }
+  | { field: 'paid'; not?: boolean }
 export type RuleUntil = 'tomorrow' | 'weekend' | 'someday'
 export type RuleAction =
   { do: 'read' } | { do: 'keep' } | { do: 'queue' } | { do: 'label'; label: string } | { do: 'later'; until: RuleUntil }
 /** What a rule says: an article that meets every condition of when gets every action of then. */
 export type RuleBody = { when: RuleCondition[]; then: RuleAction[] }
-/** waiting is how many articles the AI has still to read for it. */
+/** waiting is how many articles the AI has still to read for it, or Read to look at the page of. */
 export type Rule = RuleBody & { id: string; paused: boolean; hits: number; waiting?: number }
 /** A rule written by the AI from a sentence, not kept; left is what the sentence asks for and the rule does not do. */
 export type RuleDraft = { rule: RuleBody; left?: string }
@@ -500,6 +504,8 @@ export type RulePreview = {
   asks?: boolean
   /** How many of them the AI read, the newest; then matches and items are those it took. */
   asked?: number
+  /** How many more may be behind a paywall: nobody looked at their pages yet. Asked, Read looks at the newest 10. */
+  unseen?: number
 }
 /** A rule the reader proposes, from what is skipped: a word of a source that is never opened. */
 export type Suggestion = { key: string; sourceId: string; source: string; word: string; skipped: number }

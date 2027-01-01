@@ -109,8 +109,11 @@ func (s *Server) about(ctx context.Context, m *ai.Model, r *store.Rule, batch []
 // errRuleAI says that a rule cannot be kept because nobody would read the articles for it.
 var errRuleAI = &failure{http.StatusConflict, "no_ai", "A rule on what an article is about needs an AI, and none is set up on this server. Set one up in Settings, or use words."}
 
-// canAsk refuses a rule that needs the AI on a server without one.
+// canAsk refuses a rule that needs the AI on a server without one, and one that needs pages on the demo, which reads none.
 func (s *Server) canAsk(ctx context.Context, r *store.Rule) error {
+	if r.Looks() && s.Demo {
+		return errDemo
+	}
 	if !r.Asks() {
 		return nil
 	}
@@ -121,12 +124,15 @@ func (s *Server) canAsk(ctx context.Context, r *store.Rule) error {
 	return err
 }
 
-// readFor has the AI start on the articles that wait for a rule just kept, and says how many it acted on: n, as nothing
+// readFor has the AI, or who looks at pages, start on the articles that wait for a rule just kept, and says how many it acted on: n, as nothing
 // waits for a model here. The demo's pretend one answers at once, and a visitor's Read has no work behind it, so there it
 // reads them now.
 func (s *Server) readFor(ctx context.Context, r *store.Rule, n int) (int, error) {
 	switch {
 	case r.Waiting == 0:
+	case r.Looks():
+		s.wakePages()
+		s.wakeTagger()
 	case !s.Demo:
 		s.wakeTagger()
 	default:
@@ -158,12 +164,15 @@ type ruleSeen struct {
 	// how many of those, the newest, it read when it was asked to: then Matches and Items are the ones it took.
 	Asks  bool `json:"asks,omitempty"`
 	Asked int  `json:"asked,omitempty"`
+	// Unseen is how many more meet the rest of a rule on who may read them, and have a page nobody looked at: they are not
+	// among Matches. Asked to, Read looks at the newest looksMost of them first.
+	Unseen int `json:"unseen,omitempty"`
 
 	sample []store.Item
 }
 
 // seeRule says what a rule would match in the last previewDays, before it is kept. With ask, a rule on what articles are
-// about has the AI read the newest that meet its other conditions.
+// about has the AI read the newest that meet its other conditions, and one on who may read them has Read look at pages.
 func (s *Server) seeRule(ctx context.Context, v *visitor, r *store.Rule, ask bool) (*ruleSeen, error) {
 	most := 5
 	if ask {
@@ -173,7 +182,15 @@ func (s *Server) seeRule(ctx context.Context, v *visitor, r *store.Rule, ask boo
 	if err != nil {
 		return nil, ruleErr(err)
 	}
-	out := &ruleSeen{Matches: seen.Matches, Total: seen.Total, Unread: seen.Unread, PerDay: seen.PerDay, Days: previewDays, Asks: r.Asks()}
+	if ask && len(seen.Unseen) > 0 && !s.Demo {
+		if err := s.lookNow(ctx, seen.Unseen[:min(looksMost, len(seen.Unseen))]); err != nil {
+			return nil, err
+		}
+		if seen, err = s.Store.PreviewRule(ctx, r, s.Now(), previewDays, most); err != nil {
+			return nil, ruleErr(err)
+		}
+	}
+	out := &ruleSeen{Matches: seen.Matches, Total: seen.Total, Unread: seen.Unread, PerDay: seen.PerDay, Days: previewDays, Asks: r.Asks(), Unseen: len(seen.Unseen)}
 	sample := seen.Sample
 	switch {
 	case !out.Asks:
@@ -222,6 +239,7 @@ The conditions, by "field"; any one of its "values" is enough, and "not": true a
 - "source": names from the list of sources. "folder": names from the list of folders.
 - "kind": "article", "podcast" or "newsletter".
 - "longer" or "shorter": no values, but "minutes": a number, to read or to listen to.
+- "paid": no values; the article's own site says it is behind a paywall, for subscribers only. With "not": true, it does not say so.
 Use words when the person says which words, or names a person, a product, a company or anything that is always called by its name. Use "about" when they describe a subject, a tone or a sort of article that no short list of words would find. Never use both for the same thing. At least one condition must not have "not".
 
 The actions, by "do": "read" marks as read, also for hiding, skipping or not wanting; "keep" keeps for good in the memory; "label" puts in the collection named in "label", written as in the list of collections when it is there; "later" puts off, with "until": "tomorrow", "weekend" or "someday"; "queue" adds to what they will listen to. "read" and "later" cannot be together.

@@ -4,7 +4,8 @@ import { asks } from './model'
 
 export type Preview = {
   seen: RulePreview | undefined
-  /** Has the AI read the newest articles, for a rule on what they are about. */
+  /** Has the AI read the newest articles, for a rule on what they are about, or Read look at the pages of the newest, for one on
+   * who may read them. */
   ask: () => void
   asking: boolean
   /** Why it could not: what the server said, or nothing when it was not reached. */

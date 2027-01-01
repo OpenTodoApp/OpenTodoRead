@@ -287,6 +287,7 @@ export const uk: Words = {
   pageByService: 'Повний текст, від вашого сервісу',
   pageBack: 'Показати текст стрічки',
   editedOn: (when: string) => `Змінено ${when}`,
+  paid: 'Платна стаття',
   editedShort: 'Змінено',
   editedCompare: 'З чим порівняти',
   editedSinceOut: 'Відколи вийшла',
@@ -534,6 +535,14 @@ export const uk: Words = {
   ruleAskNow: (n) => `Після збереження ШІ прочитає й непрочитані: ${n > 200 ? '200 найновіших' : n}`,
   ruleWaiting: (n) => `ШІ ще має прочитати ${n} ${p(n, 'статтю', 'статті', 'статей')}`,
   ruleNoAI: 'Очікує: ШІ не налаштовано',
+  rulePaid: {
+    yes: 'так',
+    no: 'ні',
+    said: 'платна',
+    saidNot: 'не платна',
+    waiting: (n) => `Ще переглянути ${n} ${p(n, 'сторінку', 'сторінки', 'сторінок')}`,
+    looking: 'Read переглядає сторінки…',
+  },
   ruleStarts: 'Коли надходить стаття',
   ruleJoin: { with: 'де', and: 'і', then: 'тоді' },
   ruleFields: {
@@ -546,6 +555,7 @@ export const uk: Words = {
     folder: 'Папка',
     kind: 'Тип',
     length: 'Тривалість',
+    paid: 'Платна',
   },
   ruleOps: {
     has: 'містить',

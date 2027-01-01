@@ -8,7 +8,8 @@ import (
 )
 
 // Rules that ask the AI what an article is about (Condition about). The articles that meet the other conditions wait in
-// rule_waiting until the server's pass has the AI read them (internal/server/judge.go); then the rule acts, or not.
+// rule_waiting until the server's pass has the AI read them (internal/server/rulewords.go); then the rule acts, or not. Those
+// of a rule on who may read them wait there too, for their page (access.go).
 const (
 	// askedDays is how old an article can be for the AI to read it for a rule, and askMost how many of those there are
 	// already it reads when a rule is made: the newest.
@@ -16,7 +17,7 @@ const (
 	askMost   = 200
 )
 
-// askLater has articles wait for the AI, for a rule: the newest askMost of those published in the last askedDays. It
+// askLater has articles wait for the AI or for their page, for a rule: the newest askMost of those published in the last askedDays. It
 // says how many.
 func askLater(ctx context.Context, tx *sql.Tx, ruleID string, ids []int64, now time.Time) (int, error) {
 	if len(ids) == 0 {
@@ -39,13 +40,19 @@ type Asking struct {
 	Items []ToTag
 }
 
+// endOldWaits ends the wait of what the person read meanwhile, or grew old.
+func (s *Store) endOldWaits(ctx context.Context, now time.Time) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM rule_waiting WHERE
+		EXISTS (SELECT 1 FROM item_states st WHERE st.item_id = rule_waiting.item_id AND st.read_at > 0)
+		OR EXISTS (SELECT 1 FROM items i WHERE i.id = rule_waiting.item_id AND i.published < ?)`, now.AddDate(0, 0, -askedDays).Unix())
+	return err
+}
+
 // RulesAsking lists the rules with articles that wait for the AI, up to limit articles each. What the person read
 // meanwhile, or grew old, waits no more.
 func (s *Store) RulesAsking(ctx context.Context, now time.Time, limit int) ([]Asking, error) {
 	since := now.AddDate(0, 0, -askedDays)
-	if _, err := s.db.ExecContext(ctx, `DELETE FROM rule_waiting WHERE
-		EXISTS (SELECT 1 FROM item_states st WHERE st.item_id = rule_waiting.item_id AND st.read_at > 0)
-		OR EXISTS (SELECT 1 FROM items i WHERE i.id = rule_waiting.item_id AND i.published < ?)`, since.Unix()); err != nil {
+	if err := s.endOldWaits(ctx, now); err != nil {
 		return nil, err
 	}
 	rules, err := s.Rules(ctx)
@@ -54,10 +61,14 @@ func (s *Store) RulesAsking(ctx context.Context, now time.Time, limit int) ([]As
 	}
 	var all []Asking
 	for _, r := range rules {
-		if r.Paused || r.Waiting == 0 {
+		if r.Paused || r.Waiting == 0 || !r.Asks() {
 			continue
 		}
-		items, err := s.toTag(ctx, "EXISTS (SELECT 1 FROM rule_waiting w WHERE w.item_id = i.id AND w.rule_id = ?)", since, limit, r.ID)
+		waits := "EXISTS (SELECT 1 FROM rule_waiting w WHERE w.item_id = i.id AND w.rule_id = ?)"
+		if r.Looks() { // first its page says whether the rule can take it, which costs nothing
+			waits += " AND " + accessKnown
+		}
+		items, err := s.toTag(ctx, waits, since, limit, r.ID)
 		if err != nil {
 			return nil, err
 		}

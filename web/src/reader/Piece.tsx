@@ -262,6 +262,7 @@ export function From({ item, words, children }: { item: Item; words: Words; chil
           <span className="shrink-0">{(item.position ? words.minutesLeft : words.minutes)(minutes)}</span>
         </>
       ) : null}
+      {item.paid && <Icon name="lock" size="xs" label={words.paid} className="shrink-0" />}
       {editedSince(item) && (
         <>
           <span aria-hidden="true">·</span>
