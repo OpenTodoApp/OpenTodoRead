@@ -2,6 +2,7 @@ package store
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 )
@@ -182,5 +183,45 @@ func TestALongFeedGivesEachArticleOnce(t *testing.T) {
 				t.Fatalf("again: %d came, %d unread", added, unread())
 			}
 		})
+	}
+}
+
+// A feed that names its articles anew at every fetch does not fill the disk: what is noted of those there was no room for
+// has an end, and those the feed still has are still known.
+func TestAFeedOfNewNamesHasAnEnd(t *testing.T) {
+	ctx := t.Context()
+	s, err := Open(ctx, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	now := time.Unix(1_800_000_000, 0)
+	src, err := s.Subscribe(ctx, "https://anew.example/feed", "Anew", "", "", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	long := strings.Repeat("x", 30_000)
+	fetch := func(at int) (added int) {
+		items := make([]NewItem, KeepItems+100)
+		for i := range items {
+			items[i] = NewItem{GUID: fmt.Sprint(at, " ", i, long), URL: "https://anew.example/", Title: "post"}
+		}
+		if added, err = s.AddItems(ctx, src.ID, items, now.Add(time.Duration(at)*time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+		return added
+	}
+	for at := range 4 {
+		fetch(at)
+	}
+	var noted int
+	if err := s.db.QueryRowContext(ctx, "SELECT sum(length(url)) FROM page_links").Scan(&noted); err != nil {
+		t.Fatal(err)
+	}
+	if noted == 0 || noted > mostLeft {
+		t.Fatalf("%d bytes noted of a source, want some and at most %d", noted, mostLeft)
+	}
+	if added := fetch(3); added != 0 {
+		t.Fatalf("%d articles came back as new", added)
 	}
 }

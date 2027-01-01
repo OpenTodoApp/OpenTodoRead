@@ -255,6 +255,8 @@ A feed, a site, or whoever controls its DNS.
   never run, at most 200,000 nodes, 5,000 links and 200 articles. Only http(s) links without user info become articles, their
   titles and lines are text, escaped, then through `content.Clean`. The part of the page is a path of tags and classes of at
   most 300 characters, without pseudo-classes, also when it comes from an OPML file (`feed.CheckPath`).
+  The names of articles there was no room for, and the links seen in a page, are noted so that they do not come back as new: beyond
+  4 MB of one source, those no longer in it are forgotten (`leave` in `internal/store/items.go`, `TestAFeedOfNewNamesHasAnEnd`).
   A page watched for what changes in it (`internal/feed/watch.go`, `internal/fetch/watch.go`) is fetched by the same client and never
   run: at most 200,000 nodes, 2,000 lines of 2,000 characters and 200 kB of text are kept, and looking for a
   piece ends after 400,000 nodes, or 40 MB of text, however deep the page (`TestDeepPages`). A page that differs is asked for once more, two seconds
