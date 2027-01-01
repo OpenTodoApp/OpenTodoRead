@@ -23,6 +23,7 @@ import { Edits } from './Edits'
 import { EditionView } from './EditionView'
 import { ExplorePage } from './ExplorePage'
 import { notSearched, sites } from '../discover/fixtures'
+import { starters } from '../sources/fixtures'
 import { FirstSource } from './FirstSource'
 import { ItemRow, type Decide } from './ItemRow'
 import { Piece } from './Piece'
@@ -420,7 +421,8 @@ export const FirstAddress: StoryObj = {
         words={words}
         onLook={nothing}
         onSubject={nothing}
-        onImport={nothing}
+        onStart={nothing}
+        subjects={starters}
         onMail={nothing}
         onMenu={nothing}
       />

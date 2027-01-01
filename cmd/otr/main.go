@@ -58,11 +58,15 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            Search; -in en, it, uk or ru. otr find -refuse URL never proposes one again
   otr follows ACCOUNT [-only NAME,… | -all] [-folder NAME]   whom an account of Bluesky (@name.bsky.social) or
       Mastodon (@name@server) follows; -only follows these, -all every one
+  otr starters [SUBJECT] [-all]   a few sources on each of some subjects, chosen by hand, to start from: -all follows those of
+                           one; -in it lists those in Italian first
   otr preview URL -watch page   what can be watched of a page for changes: its price, all its text or, with -words TEXT, the
                            piece that has the words. otr add URL -watch PART then brings an article for each change
                            (-notify on tells your devices too)
   otr add URL [-folder NAME] [-list PATH]   follow a site or a feed; -list follows a page without a feed by that part
       -login NAME, here and in preview, when the site asks for a name and a password
+  otr add URL… | -file FILE [-folder NAME]   many at once: the addresses given, or all those in a file: an OPML file, the
+                           bookmarks of a browser, any text (- reads standard input). otr preview takes the same and only shows them
   otr list [flags] [words] articles, newest first: unread by default, or those with the words
       -all -source ID -folder NAME -label NAME -n 20
       -show recent|toread|read|new   the lists of your library: what you touched, the last first; what you put off or left
@@ -948,9 +952,14 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintf(t, "%s\t%s\t%d\t%d/%d\t%+d\t%s\t%s\n", s.ID, c, week, s.Opened30, s.Articles30, s.Weight, s.Name, s.Folder)
 		}
 		return t.Flush()
+	case "starters":
+		return starters(ctx, c, words, *inLanguage, *all, *asJSON, out)
 	case "preview":
+		if len(words) > 1 || *themeFile != "" && len(words) == 0 {
+			return many(ctx, c, words, *themeFile, folder, false, *asJSON, out)
+		}
 		if len(words) != 1 {
-			return errors.New("otr preview URL [-list PATH] [-watch page] [-words TEXT] [-login NAME]")
+			return errors.New("otr preview URL [-list PATH] [-watch page] [-words TEXT] [-login NAME] | URL… | -file FILE")
 		}
 		body := map[string]any{"url": words[0]}
 		if given, err := withLogin(); err != nil {
@@ -2147,8 +2156,11 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		return nil
 	case "add":
+		if len(words) > 1 || *themeFile != "" && len(words) == 0 {
+			return many(ctx, c, words, *themeFile, folder, true, *asJSON, out)
+		}
 		if len(words) != 1 {
-			return errors.New("otr add URL [-folder NAME] [-list PATH] [-watch PART] [-notify on] [-login NAME]")
+			return errors.New("otr add URL [-folder NAME] [-list PATH] [-watch PART] [-notify on] [-login NAME] | URL… | -file FILE")
 		}
 		body := map[string]any{"url": words[0]}
 		if given, err := withLogin(); err != nil {

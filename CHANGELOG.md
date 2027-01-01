@@ -5,6 +5,15 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Add a source with whatever you have in hand.** A video gives its channel, an article its site, a link copied from Feedly or Inoreader the feed inside
+  it, a page on GitHub the project's releases. On 109 real addresses of every kind, Read now finds the feed of 80, and before of 55. Most of the others are on
+  networks that give no feed, such as Instagram or X: Read says which, and offers to look for the name on the web.
+- **Many sources at once.** Paste a message full of links, or open or drop a file (the OPML of another reader, the bookmarks of a browser, any text): each
+  source appears as it is found, and one press follows those you leave ticked.
+- **Somewhere to start.** Ten subjects, each with a few sources chosen by hand, in Italian and English, on the first screen and where you add a source.
+- **The articles of what you just followed appear by themselves,** and a feed that does not answer right now can be followed all the same.
+- *For scripts and agents:* `POST /api/v1/sources/look`, `POST /api/v1/sources/many` and `GET /api/v1/sources/starters`; `otr preview` and `otr add` with
+  several addresses or `-file`, and `otr starters`; the tools `preview_sources`, `follow_sources` and `starter_sources`.
 - **OpenTodo Wall among your other apps.** When Wall is on the list in your OpenTodo, its icon is at the foot of the sidebar, beside the
   others.
 - **A feed cannot fill the disk of your server.** One that gave its articles a new name at every fetch left a few more names noted each

@@ -4,9 +4,28 @@ Una fonte è qualunque cosa segui: un sito, un blog, un podcast, un feed o una [
 
 ## Seguirne una
 
-La prima volta Read ti chiede un sito che ti piace. Poi scegli **Aggiungi una fonte** e scrivi l’indirizzo di un sito, come faresti nel browser: Read cerca il suo feed, anche quando il sito non dice di averlo. Vanno bene anche un canale YouTube, un podcast su Apple Podcasts, un progetto su GitHub o una comunità su Reddit. E anche gli account di Mastodon e Bluesky, pure scritti come `@nome@server` o `@nome.bsky.social`. Non conosci un indirizzo? Scrivi un argomento, e Read [cerca i siti sul web](explore.md). Prima di seguirla vedi i suoi ultimi articoli, quanto scrive e la cartella in cui starebbe bene.
+Scegli **Aggiungi una fonte** e dalle quello che hai: l’indirizzo di un sito, come lo scriveresti nel browser, un video, un articolo, un profilo, o un link copiato da un altro lettore. Read trova il feed che c’è dietro, anche quando il sito non dice di averlo: di un video prendi il canale, di un articolo il suo sito, di una pagina di GitHub le versioni del progetto. Vanno bene anche gli account di Mastodon e Bluesky, pure scritti come `@nome@server` o `@nome.bsky.social`, e le comunità di Reddit, come `r/nome`. Un indirizzo incollato viene guardato da solo.
 
-Arrivi da un altro lettore? Importa il suo file OPML da **Scaricamento e OPML**.
+Prima di seguirla vedi i suoi ultimi articoli, quanto scrive e la cartella in cui starebbe bene. Non conosci un indirizzo? Scrivi un argomento, e Read [cerca i siti sul web](explore.md).
+
+Alcune reti non danno un feed alle altre app: X, Instagram, Facebook, TikTok, LinkedIn e poche altre. Read lo dice, e ti propone di cercare lo stesso nome sul web, dove molti hanno anche un sito o una newsletter.
+
+## Seguirne tante insieme
+
+Incolla più indirizzi insieme, o un messaggio intero con dei link: ognuno compare appena Read lo trova, con quanto scrive, o con il motivo per cui non si può seguire. Togli la spunta a quelli che non vuoi e scegli **Segui**. Read guarda 50 indirizzi alla volta: un pulsante prosegue con gli altri.
+
+**Apri un file** fa lo stesso con un file, e puoi anche trascinarlo lì:
+
+- il file OPML di un altro lettore, che mantiene le sue cartelle;
+- i segnalibri esportati da un browser;
+- gli elenchi di account di Mastodon e YouTube;
+- qualunque testo con degli indirizzi dentro.
+
+Ogni fonte va nella cartella adatta, o in quella che scrivi.
+
+## Cominciare da un argomento
+
+Sotto l’indirizzo ci sono alcuni argomenti, come Scienza o Cucina. Ognuno apre una piccola selezione di fonti scelte a mano, prima in italiano e poi in inglese. Cinque hanno la spunta: cambiale come vuoi. Nessun sito viene contattato finché non ne segui uno.
 
 ## Bluesky, Mastodon e YouTube
 

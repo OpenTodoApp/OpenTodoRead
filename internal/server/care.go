@@ -252,6 +252,10 @@ type preview struct {
 	Description string `json:"description,omitempty"`
 	// Following says the person already follows it.
 	Following bool `json:"following"`
+	// Waiting says that its feed is there but does not answer now: it is without articles, and Read asks again once it is followed.
+	Waiting bool `json:"waiting,omitempty"`
+	// Proxy says that the site answers this server only through the owner's proxy.
+	Proxy bool `json:"proxy,omitempty"`
 	// PerDay is how many articles it writes a day, from the oldest in its feed to now; Minutes is how long they take to read.
 	PerDay   float64          `json:"perDay"`
 	Minutes  int              `json:"minutes"`
@@ -352,7 +356,7 @@ func (s *Server) preview(ctx context.Context, in previewed) (*preview, error) {
 	if s.Demo && !demoAllows(found.URL) {
 		return nil, errDemoURL
 	}
-	p := preview{Network: networkOf(found.URL), URL: found.URL, Title: found.Title, SiteURL: found.SiteURL, Articles: []previewArticle{}, Alike: []string{}, Cites: []cited{}}
+	p := preview{Network: networkOf(found.URL), URL: found.URL, Title: found.Title, SiteURL: found.SiteURL, Waiting: found.Silent, Proxy: found.Proxy, Articles: []previewArticle{}, Alike: []string{}, Cites: []cited{}}
 	if found.Feed != nil {
 		p.Description = content.Shorten(strings.TrimSpace(found.Feed.Description), 280)
 	}

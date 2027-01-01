@@ -260,10 +260,10 @@ describe('SourcesPage', () => {
     )
     fireEvent.click(await screen.findByRole('button', { name: en.addSource }))
     // What is not an address says what to write, in the app's words.
-    fireEvent.change(screen.getByLabelText(en.address), { target: { value: 'nothing here' } })
+    fireEvent.change(screen.getByLabelText(en.several.fieldPlain), { target: { value: 'nothing here' } })
     fireEvent.click(screen.getByRole('button', { name: en.look }))
     expect(await screen.findByText(en.sourceRefused.address)).toBeTruthy()
-    fireEvent.change(screen.getByLabelText(en.address), { target: { value: 'sea.test' } })
+    fireEvent.change(screen.getByLabelText(en.several.fieldPlain), { target: { value: 'sea.test' } })
     fireEvent.click(screen.getByRole('button', { name: en.look }))
     expect(await screen.findByText(en.previewWrites(2.4, 3))).toBeTruthy()
     expect(screen.getByText('Whales sing')).toBeTruthy()
@@ -294,7 +294,7 @@ describe('SourcesPage', () => {
       />,
     )
     fireEvent.click(await screen.findByRole('button', { name: en.addSource }))
-    fireEvent.change(screen.getByLabelText(en.address), { target: { value: 'sea.test' } })
+    fireEvent.change(screen.getByLabelText(en.several.fieldPlain), { target: { value: 'sea.test' } })
     expect(screen.queryByLabelText(en.loginPassword)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: en.look }))
     // The site that asks is named: it is not the address written.
@@ -462,7 +462,7 @@ describe('SourcesPage', () => {
     )
     render(page)
     fireEvent.click(await screen.findByRole('button', { name: en.addSource }))
-    fireEvent.change(screen.getByLabelText(en.address), { target: { value: 'shop.test/lamp' } })
+    fireEvent.change(screen.getByLabelText(en.several.fieldPlain), { target: { value: 'shop.test/lamp' } })
     fireEvent.click(screen.getByRole('button', { name: en.look }))
     // A page with nothing to follow is offered for its changes, its price first.
     expect(await screen.findByText(en.watching.noFeed)).toBeTruthy()

@@ -11,6 +11,7 @@ func TestDiscover(t *testing.T) {
 	for name, c := range map[string]struct {
 		page                    string
 		named, linked, sections []string
+		comments                []string
 		whole                   int
 		moved                   string
 	}{
@@ -22,10 +23,10 @@ func TestDiscover(t *testing.T) {
 		"named in the body, as YouTube does": {
 			page:  `<body><div><link rel="alternate" type="application/rss+xml" href="/late.xml"></div></body>`,
 			named: []string{home + "late.xml"}},
-		"comments last": {
+		"comments apart": {
 			page: `<link rel="alternate" type="application/rss+xml" title="Quay » Comments Feed" href="/c"><link rel="alternate" type="application/rss+xml" href="/comments/feed/">
 				<link rel="alternate" type="application/rss+xml" href="/feed/">`,
-			named: []string{home + "feed/", home + "c", home + "comments/feed/"}},
+			named: []string{home + "feed/"}, comments: []string{home + "c", home + "comments/feed/"}},
 		"linked": {
 			page: `<a href="/tag/feedback">Feedback</a><a href="https://feeds.other.test/quay">x</a><a href="/novita/rss.xml">x</a><a href="/f">RSS feed</a>
 				<a href="feed://harbour.test/g">x</a><a href="https://other.test/news.rss">partner</a><a href="/s" title="RSS"></a>`,
@@ -42,9 +43,13 @@ func TestDiscover(t *testing.T) {
 		"a page that reloads itself": {page: `<meta http-equiv="refresh" content="300; url=/">`},
 	} {
 		h := Discover([]byte(c.page), at(t, home))
-		if !slices.Equal(h.Named, c.named) || !slices.Equal(h.Linked, c.linked) || !slices.Equal(h.Sections, c.sections) || h.Moved != c.moved || c.whole > 0 && h.Whole != c.whole {
+		if !slices.Equal(h.Named, c.named) || !slices.Equal(h.Comments, c.comments) || !slices.Equal(h.Linked, c.linked) || !slices.Equal(h.Sections, c.sections) || h.Moved != c.moved || c.whole > 0 && h.Whole != c.whole {
 			t.Errorf("%s: %+v", name, h)
 		}
+	}
+	category := `<link rel="alternate" type="application/rss+xml" href="/latest.rss"><link rel="alternate" type="application/rss+xml" href="/c/news/8.rss">`
+	if h := Discover([]byte(category), at(t, home+"c/news/8")); h.Named[0] != home+"c/news/8.rss" {
+		t.Errorf("the feed of the category is not first: %v", h.Named)
 	}
 	if h := Discover([]byte("<title> Quay </title>"), at(t, home)); h.Title != "Quay" {
 		t.Errorf("title %q", h.Title)
@@ -57,6 +62,12 @@ func TestKnown(t *testing.T) {
 		"https://m.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB3": "https://www.youtube.com/feeds/videos.xml?playlist_id=PLZHQObOWTQDNU6R1_67000Dx_ZCJB3",
 		"https://www.youtube.com/playlist?list=x%26y":                         "",
 		"https://www.youtube.com/@veritasium":                                 "", // its page names it
+		"https://old.reddit.com/r/golang/comments/1a/x/":                      "https://www.reddit.com/r/golang/.rss",
+		"https://karpathy.medium.com/software-2-0-a64152b37c35":               "https://karpathy.medium.com/feed",
+		"https://github.com/golang/go/blob/master/README.md":                  "https://github.com/golang/go/releases.atom",
+		"https://mastodon.social/tags/rss":                                    "https://mastodon.social/tags/rss.rss",
+		"https://www.nytimes.com/section/technology":                          "https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml",
+		"https://www.ansa.it/sito/notizie/tecnologia/tecnologia.shtml":        "https://www.ansa.it/sito/notizie/tecnologia/tecnologia_rss.xml",
 		"https://www.reddit.com/r/programming/":                               "https://www.reddit.com/r/programming/.rss",
 		"https://github.com/golang/go":                                        "https://github.com/golang/go/releases.atom",
 		"https://github.com/golang/go/commits/master":                         "https://github.com/golang/go/commits/master.atom",

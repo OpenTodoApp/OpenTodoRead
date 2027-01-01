@@ -4,9 +4,28 @@ A source is anything you follow: a site, a blog, a podcast, a feed or a [newslet
 
 ## Following one
 
-The first time, Read asks for one site you like. After that, choose **Add a source** and write the address of a site, as you would in a browser: Read looks for its feed, also when the site does not say it has one. A YouTube channel, a podcast on Apple Podcasts, a GitHub project or a Reddit community work too. So do accounts on Mastodon and Bluesky, also written as `@name@server` or `@name.bsky.social`. You do not know an address? Write a subject instead, and Read [searches the web](explore.md) for sites. Before you follow it you see its latest articles, how much it writes and the folder it would fit in.
+Choose **Add a source** and give it what you have: the address of a site, as you would write it in a browser, a video, an article, a profile, or a link copied from another reader. Read finds the feed behind it, also when the site does not say it has one: of a video you get its channel, of an article its site, of a page on GitHub the releases of the project. Accounts on Mastodon and Bluesky work too, also written as `@name@server` or `@name.bsky.social`, and so do communities on Reddit, as `r/name`. An address you paste is looked at by itself.
 
-Coming from another reader? Import its OPML file from **Fetching and OPML**.
+Before you follow it you see its latest articles, how much it writes and the folder it would fit in. You do not know an address? Write a subject instead, and Read [searches the web](explore.md) for sites.
+
+Some networks give no feed to other apps: X, Instagram, Facebook, TikTok, LinkedIn and a few more. Read says so, and offers to look for the same name on the web, where many people also have a site or a newsletter.
+
+## Following many at once
+
+Paste several addresses together, or a whole message with links in it: each appears as soon as Read has found it, with how much it writes, or why it cannot be followed. Untick those you do not want and choose **Follow**. Read looks at 50 addresses at a time: a button goes on with the others.
+
+**Open a file** does the same with a file, and you can also drop it there:
+
+- the OPML file of another reader, which keeps its folders;
+- the bookmarks exported from a browser;
+- the lists of accounts from Mastodon and YouTube;
+- any text with addresses in it.
+
+Each source goes in the folder it fits in, or in the one you write.
+
+## Starting from a subject
+
+Under the address there are a few subjects, such as Science or Cooking. Each opens a small selection of sources, chosen by hand, in your language when there are some and then in English. Five are ticked: change them as you like. No site is asked until you follow one.
 
 ## Bluesky, Mastodon and YouTube
 

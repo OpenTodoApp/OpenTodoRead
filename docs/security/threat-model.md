@@ -333,6 +333,10 @@ A feed, a site, or whoever controls its DNS.
 - **Defended, too:** a list of feeds that would turn the server into a fetcher of thousands of addresses, or keep
   private addresses as sources: an OPML import checks each address as the fetcher will (`Client.Check`) and skips the
   refused ones, and the server follows at most `store.MaxSources` (2,000) sources, by hand or by import.
+  Of a text with many addresses, `POST /api/v1/sources/look` asks at most 50, four at a time and 40 seconds each, through the same
+  fetcher, redirects included; the feeds of a file are only listed, not asked. A password in an address is not given back. What
+  sites say comes back as titles, shown as text. Closed on the demo. Verified by `TestManySourcesAtOnce`,
+  `TestManyReachesNoPrivateAddress`, `TestManyIsClosedOnTheDemo` (`internal/server/many_test.go`).
 - **A source's name and password** (HTTP Basic) go to the site they were given for and nowhere else: same host and port,
   never from https to http; not to a subdomain, a redirect elsewhere, or a feed that moved to another site, which has to be
   given them anew. `outbound.Login` decides it for the first request and every redirect (`signIn`), whatever the caller asks.

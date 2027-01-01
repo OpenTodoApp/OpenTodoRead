@@ -351,7 +351,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			limit = maxSaved
 		case r.URL.Path == "/api/v1/files":
 			limit = maxDocument
-		case r.URL.Path == "/api/v1/opml":
+		case r.URL.Path == "/api/v1/opml", r.URL.Path == "/api/v1/sources/look", r.URL.Path == "/api/v1/sources/many":
 			limit = maxOPML
 		case r.URL.Path == partsPath:
 			limit = maxPart
@@ -406,10 +406,11 @@ type failure struct {
 
 func (f *failure) Error() string { return f.Code }
 
-// failureAt is a failure about an address that may not be the one asked for: the answer says which.
+// failureAt is a failure about an address that may not be the one asked for, or about a network: the answer says which.
 type failureAt struct {
 	*failure
-	url string
+	url     string
+	network string
 }
 
 func (f *failureAt) Unwrap() error { return f.failure }
@@ -442,7 +443,12 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	}
 	said := map[string]string{"code": f.Code, "message": f.Message}
 	if at := (*failureAt)(nil); errors.As(err, &at) {
-		said["url"] = at.url
+		if at.url != "" {
+			said["url"] = at.url
+		}
+		if at.network != "" {
+			said["network"] = at.network
+		}
 	}
 	s.answer(w, f.status, map[string]any{"error": said})
 }
