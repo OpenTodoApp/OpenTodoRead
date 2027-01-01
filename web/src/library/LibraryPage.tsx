@@ -1,6 +1,7 @@
 import { MenuButton } from '../reader/MenuButton'
 import { useMemo, useState, type ReactNode, type RefObject } from 'react'
 import type { Item, Source } from '../api'
+import { GalaxyDoor } from '../galaxy/GalaxyDoor'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { Dialog } from '../reader/Dialog'
@@ -48,6 +49,7 @@ export function LibraryPage({
   onAdd,
   onWatch,
   onMute,
+  onGalaxy,
   onMenu,
   onSelect,
   choosing,
@@ -81,6 +83,7 @@ export function LibraryPage({
   onAdd?: () => void
   onWatch: (words: string) => void
   onMute: (words: string) => void
+  onGalaxy: () => void
   /** Opens the sidebar on a phone. */
   onMenu: () => void
   /** Choosing many articles; absent where none are shown. */
@@ -194,6 +197,7 @@ export function LibraryPage({
             onMute={() => onMute(typed)}
             onAskMemory={() => onAskMemory(typed)}
           />
+          {!typed && <GalaxyDoor words={words} onOpen={onGalaxy} />}
         </div>
         <div className="mt-4 flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
           {/* A search looks everywhere: the parts are back once it is over. */}

@@ -508,8 +508,8 @@ part of the text that is highlighted, copied or heard.
 ### Requirement: Where the memory opens
 
 The memory SHALL be Kept in the library. It SHALL open on the collections by name, those inside another left to it, three
-highlights given back, one on a phone, others every day, and what was kept last. The whole list,
-what is in no collection and the galaxy SHALL be at its end. A collection SHALL open its page. Choosing the library again SHALL open it at its first page. Something kept, or a subject to ask about,
+highlights given back, one on a phone, others every day, and what was kept last. The whole list
+and what is in no collection SHALL be at its end. A collection SHALL open its page. Choosing the library again SHALL open it at its first page. Something kept, or a subject to ask about,
 opened from elsewhere SHALL be shown at once. The API SHALL say what came last in each collection at the top.
 
 #### Scenario: A shelf

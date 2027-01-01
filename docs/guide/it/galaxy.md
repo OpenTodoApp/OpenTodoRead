@@ -2,6 +2,8 @@
 
 Tutti gli articoli che segui o conservi, su una mappa. Due articoli che dicono quasi la stessa cosa sono vicini, anche se vengono da fonti diverse o sono in lingue diverse. Se la primavera scorsa hai conservato qualcosa sugli oceani, quello che è uscito dopo è lì accanto.
 
+È nella barra laterale, sotto la libreria (`g` e poi `g`). Sul telefono è la striscia di stelle in cima alla libreria.
+
 ## Muoversi
 
 - Trascina per spostarti, scorri o pizzica per ingrandire, e scegli **Vedi tutto** per tornare.
