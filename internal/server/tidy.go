@@ -115,6 +115,8 @@ const (
 	// A folder is proposed when it has at least looseVotes of the articles close to those, and looseShare of them.
 	looseVotes = 4
 	looseShare = 0.6
+	// looseNear is how much of the search's threshold is enough: many articles say together what one alone does not.
+	looseNear = 0.8
 )
 
 // proposeFolders finds a folder for the sources without one, from the vectors the articles already have.
@@ -161,7 +163,7 @@ func (s *Server) proposeFolders(ctx context.Context) ([]proposedFolder, error) {
 		}
 		votes, all := map[string]int{}, 0
 		if err := s.Store.VectorsOf(ctx, e.Name(), ids, func(_ int64, vec, _ []byte) {
-			for _, near := range s.nearestOf(embed.Decode(vec), e.Threshold(), closeTo, folderOf, sourceOf) {
+			for _, near := range s.nearestOf(embed.Decode(vec), looseNear*e.Threshold(), closeTo, folderOf, sourceOf) {
 				votes[folderOf[near]]++
 				all++
 			}
