@@ -372,6 +372,10 @@ export const Mute: StoryObj = {
       <MuteDialog words={words} typed="elezioni" onClose={nothing} onMuted={nothing} />
     </div>
   ),
+  // The preview is asked a moment after the words: a slow machine drew the picture before it.
+  play: async ({ canvas }) => {
+    await canvas.findByText(words.mutePreview(14))
+  },
 }
 
 // A collection shared as a feed: the switch, the address, what each article has, a new address.
