@@ -32,6 +32,19 @@ export function dress(root: HTMLElement, words: Words): boolean {
     // It scrolls: the arrows move it once it has the keyboard.
     pre.tabIndex = 0
   }
+  for (const img of root.querySelectorAll('img')) {
+    if (img.classList.contains('look') || !mayLook(img)) continue
+    img.classList.add('look')
+    // In a grid they are small: so are their files.
+    if (img.closest('[data-gallery]') && img.getAttribute('src')?.startsWith('/api/v1/image?') && !img.dataset.large) {
+      img.dataset.large = img.getAttribute('src')!
+      img.src = `${img.dataset.large}&w=640`
+    }
+    if (img.closest('a')) continue
+    img.tabIndex = 0
+    img.setAttribute('role', 'button')
+    img.setAttribute('aria-label', [words.pictures.look, img.alt].filter(Boolean).join(': '))
+  }
   for (const a of root.querySelectorAll<HTMLAnchorElement>('figure > a[href^="https://www.youtube.com/watch?v="]')) {
     if (!a.querySelector('img') || a.classList.contains('video-still')) continue
     a.classList.add('video-still')
@@ -41,6 +54,22 @@ export function dress(root: HTMLElement, words: Words): boolean {
   for (const a of root.querySelectorAll('a[href*="#"]')) if (backward(a.textContent ?? '')) a.classList.add('way-back')
   for (const table of root.querySelectorAll('table')) figures(table)
   return drawFormulas(root)
+}
+
+/** Whether a picture may be one to look at, by what its page says of it before it is here. */
+function mayLook(img: HTMLImageElement) {
+  const [w, h] = [Number(img.getAttribute('width')), Number(img.getAttribute('height'))]
+  return !img.closest('.tex') && !(w > 0 && h > 0 && (Math.max(w, h) < 120 || Math.min(w, h) < 48)) && !still(img)
+}
+const still = (img: HTMLImageElement) => !!img.closest('figure > a[href^="https://www.youtube.com/watch?v="]')
+
+/** A picture that did not come: its words in a quiet line, or nothing when it has none. */
+export function missing(img: HTMLImageElement) {
+  img.classList.add('broken')
+  img.classList.remove('look')
+  img.removeAttribute('role')
+  img.removeAttribute('aria-label')
+  img.removeAttribute('tabindex')
 }
 
 /** Whether a link only says "back to the number of this note". */

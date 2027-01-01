@@ -43,6 +43,8 @@ You also choose the typeface: the one of your device, **Literata**, made for boo
 
 The number of a note opens the note right there: beside it on a computer, where resting the pointer is enough, and at the foot of the screen on a phone. **Go to it in the text** takes you to it, and **Back to where you were** returns you to your line. Code has a button that copies it, formulas are drawn, and a wide table scrolls sideways on its own.
 
+Press a picture to see it as large as your screen. The arrows, or a swipe, go through the pictures of the article; two taps, two fingers or the wheel bring one closer; `Esc`, or a swipe down, takes you back to the text.
+
 Leave an article half read and it opens at the same paragraph the next time, on your other devices too. Once you have reached its end it opens from the top.
 
 ## What changed in an article

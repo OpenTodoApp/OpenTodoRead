@@ -43,6 +43,8 @@ Scegli anche il carattere: quello del dispositivo, **Literata**, fatto per i lib
 
 Il numero di una nota apre la nota lì dove sei: accanto, sul computer, dove basta fermarci sopra il puntatore, e in fondo allo schermo sul telefono. **Vai alla nota nel testo** ti porta fin lì, e **Torna dov’eri** ti riporta alla tua riga. Il codice ha un pulsante che lo copia, le formule sono disegnate, e una tabella larga scorre di lato da sola.
 
+Premi un’immagine per vederla grande quanto lo schermo. Le frecce, o uno scorrimento di lato, passano da un’immagine dell’articolo all’altra; due tocchi, due dita o la rotella la avvicinano; `Esc`, o uno scorrimento verso il basso, ti riporta al testo.
+
 Se lasci un articolo a metà, la volta dopo si apre allo stesso paragrafo, anche sugli altri tuoi dispositivi. Quando sei arrivato in fondo riparte dall’inizio.
 
 ## Che cosa è cambiato in un articolo

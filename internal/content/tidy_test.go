@@ -40,7 +40,14 @@ func TestTidy(t *testing.T) {
 		"a Vimeo video":                  {`<iframe src="https://player.vimeo.com/video/123?h=1"></iframe>`, []string{`<p><a href="https://vimeo.com/123"`}, nil},
 		"another frame":                  {`<p>a</p><iframe src="https://ads.example/1"></iframe>`, nil, []string{"ads.example"}},
 		"a picture that waits":           {`<img src="data:image/gif;base64,R0" data-src="/a.jpg"><img srcset="/b,1.jpg 300w, /c,2.jpg 1200w, /d.jpg 9000w">`, []string{"%2Fa.jpg", "%2Fc%2C2.jpg"}, []string{"data:"}},
-		"a counter":                      {`<img src="https://t.example/p.gif" width="1" height="1">`, nil, []string{"img"}},
+		"the best size for a screen":     {`<img src="/orig.jpg" srcset="/a.jpg 300w, /b.jpg 1024w">`, []string{"%2Fb.jpg"}, []string{"orig", "data-large"}},
+		"a larger copy": {`<a href="/full/a.JPG?x=1"><img src="/a-300.jpg"></a><a href="https://w.org/wiki/File:B.jpg"><img src="//upload.wikimedia.org/w/thumb/b/B.jpg/250px-B.jpg?u=1" data-file-width="4000"></a>`,
+			[]string{`data-large="/api/v1/image?u=https%3A%2F%2Fblog.example%2Ffull%2Fa.JPG`, "1280px-B.jpg"}, nil},
+		"a thumbnail of an encyclopaedia": {`<figure><a href="/wiki/File:B.jpg"><img src="//upload.wikimedia.org/w/thumb/b/B.jpg/250px-B.jpg" width="250" height="170" data-file-width="4000"></a></figure>`, []string{"1280px-B.jpg", `width="941"`, `height="640"`}, []string{"data-large"}},
+		"a gallery": {`<div class="wp-block-gallery columns-3"><figure><a href="/1"><img src="/1.jpg"></a><figcaption>One</figcaption></figure><div><div><img src="/2.jpg"></div><noscript>no</noscript></div><p>All of them</p></div><ul class="gallery"><li><img src="/3.jpg"></li><li><img src="/4.jpg"><p>Four</p></li></ul>`,
+			[]string{`<p>All of them</p><div data-gallery=""><figure><a href="https://blog.example/1"`, `<figcaption>One</figcaption></figure><figure><img`, `<div data-gallery=""><figure><img`, `<figcaption>Four</figcaption>`}, []string{"<ul", "<li", ">no"}},
+		"a page of galleries": {`<div class="gallery page"><p>` + strings.Repeat("Words. ", 200) + `</p><img src="/1.jpg"><p>More</p><img src="/2.jpg"></div>`, nil, []string{"data-gallery"}},
+		"a counter":           {`<img src="https://t.example/p.gif" width="1" height="1">`, nil, []string{"img"}},
 	} {
 		got, _ := Clean(c.html, base, Signer{Key: []byte("k")})
 		for _, w := range c.want {

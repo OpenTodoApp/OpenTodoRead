@@ -1205,6 +1205,64 @@
     height: auto;
     border-radius: 0.5rem;
   }
+  & img.look {
+    cursor: zoom-in;
+    &:focus-visible {
+      outline: 2px solid var(--ot-focus);
+      outline-offset: 2px;
+    }
+  }
+  /* One that did not come: its words, quietly, or nothing. */
+  & img.broken {
+    display: inline-block;
+    padding: 0.5em 0.75em;
+    font: 0.75em / 1.5 var(--font-sans);
+    color: var(--ot-muted);
+    background: var(--ot-sunken);
+    max-height: 7.5em;
+    overflow: hidden;
+    &:not([alt]),
+    &[alt=''] {
+      display: none;
+    }
+  }
+  /* A group of pictures, side by side and as tall as each other; whole when one is looked at. */
+  & [data-gallery] {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 45%), 1fr));
+    gap: 1rem 0.75rem;
+    margin-block: 1.5em;
+    & figure {
+      margin: 0;
+    }
+    & a {
+      display: block;
+    }
+    & img {
+      width: 100%;
+      aspect-ratio: 4/3;
+      object-fit: cover;
+      background: var(--ot-sunken);
+    }
+    & img.broken {
+      display: block;
+      max-height: none;
+      visibility: hidden;
+    }
+    & a:has(> img.broken) {
+      border-radius: 0.5rem;
+      background: var(--ot-sunken);
+    }
+    & figcaption {
+      margin-top: 0.4em;
+      font-size: 0.7em;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      overflow: hidden;
+      text-wrap: wrap;
+    }
+  }
   & figure,
   & .code,
   & table {
@@ -1498,6 +1556,53 @@
   & .tex:has(mark[data-mark]) math {
     background: var(--color-highlight);
     color: var(--ot-highlight-text);
+  }
+}
+/* The pictures of an article, over everything and on black in every theme (rich/PictureViewer.tsx). */
+.picture-viewer {
+  background: black;
+  color: white;
+  border: 0;
+  padding: 0;
+  &::backdrop {
+    background: black;
+  }
+  &[open] {
+    animation: arrive var(--duration-ui) ease-out;
+  }
+  & img {
+    will-change: transform;
+  }
+  & .picture-above {
+    background: linear-gradient(to bottom, rgb(0 0 0 / 0.6), transparent);
+  }
+  & .picture-below {
+    background: linear-gradient(to top, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.55) 60%, transparent);
+  }
+}
+.picture-tool {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  color: white;
+  background: rgb(0 0 0 / 0.4);
+  cursor: pointer;
+  transition: background var(--duration-ui);
+  &:hover {
+    background: rgb(255 255 255 / 0.2);
+  }
+  &:focus-visible {
+    outline: 2px solid white;
+  }
+  &:disabled {
+    visibility: hidden;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
   }
 }
 @keyframes landed {

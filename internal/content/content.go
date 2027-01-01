@@ -62,7 +62,7 @@ func Direct(safe string) string {
 	var walk func(*html.Node)
 	walk = func(n *html.Node) {
 		for i, a := range n.Attr {
-			if a.Key != "src" {
+			if a.Key != "src" && a.Key != largeKey {
 				continue
 			}
 			if u, err := url.Parse(a.Val); err == nil && u.Path == imageRoute {
@@ -84,7 +84,7 @@ func Direct(safe string) string {
 }
 
 // viaImage is an address of ImagePath in HTML that Clean made safe.
-var viaImage = regexp.MustCompile(`(src|poster)="/api/v1/image\?u=([^"&]*)&amp;s=([\w-]+)"`)
+var viaImage = regexp.MustCompile(`(src|poster|data-large)="/api/v1/image\?u=([^"&]*)&amp;s=([\w-]+)"`)
 
 // Direct is HTML that Clean made safe with its images at their own addresses, for a reader that is not this app and
 // cannot ask this server for them.
@@ -107,6 +107,8 @@ var policy = func() *bluemonday.Policy {
 	p.AddTargetBlankToFullyQualifiedLinks(true)
 	p.AllowURLSchemes("http", "https", "mailto")
 	p.AllowAttrs("data-language").Matching(regexp.MustCompile(`^[a-z0-9+#-]{1,20}$`)).OnElements("pre")
+	p.AllowAttrs(largeKey).Matching(regexp.MustCompile(`^/api/v1/image\?`)).OnElements("img")
+	p.AllowAttrs("data-gallery").Matching(regexp.MustCompile(`^$`)).OnElements("div")
 	p.AllowNoAttrs().OnElements(mathElements...)
 	p.AllowAttrs("display", "displaystyle", "scriptlevel", "mathvariant", "stretchy", "fence", "separator", "form", "lspace", "rspace",
 		"accent", "accentunder", "linethickness", "columnalign", "rowalign", "columnspan", "rowspan", "largeop", "movablelimits", "symmetric",
@@ -156,7 +158,7 @@ func clean(doc *html.Node, base *url.URL, signer Signer) (safe, text string) {
 				case a.Key == "srcset" || strings.HasPrefix(a.Key, "on") || a.Key == "style":
 					continue // srcset would load images directly; scripts and styles are not shown
 				case a.Key == "href" && toPlace.MatchString(a.Val):
-				case a.Key == "href" || a.Key == "src" || a.Key == "poster":
+				case a.Key == "href" || a.Key == "src" || a.Key == "poster" || a.Key == largeKey:
 					u := absolute(base, a.Val)
 					if u == "" {
 						continue

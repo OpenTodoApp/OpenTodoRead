@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"golang.org/x/net/html"
+	"golang.org/x/net/html/atom"
 )
 
 // What a page draws with its own styles and scripts is put in plain HTML before both are taken away: its formulas, its
@@ -33,6 +34,10 @@ func tidy(doc *html.Node) {
 }
 
 func tidyElement(n *html.Node) {
+	if slices.Contains([]string{"div", "ul", "ol", "figure", "section"}, n.Data) && gallery.MatchString(attr(n, "class")) && !isGallery(n) {
+		tidyGallery(n)
+		return
+	}
 	switch n.Data {
 	case "math":
 		tidyMath(n)
@@ -188,12 +193,164 @@ func tidyImage(n *html.Node) {
 		remove(n)
 		return
 	}
-	// A picture the page loads later has a blank one in its place.
-	if src := strings.TrimSpace(attr(n, "src")); src == "" || strings.HasPrefix(src, "data:") {
-		if real := firstOf(attr(n, "data-src"), attr(n, "data-lazy-src"), attr(n, "data-original"), largest(attr(n, "srcset")), largest(attr(n, "data-srcset"))); real != "" {
+	// The page offers sizes for each screen: the best for this one, not the one for the oldest. A picture it loads later has a
+	// blank one in its place.
+	if best := firstOf(largest(attr(n, "srcset")), largest(attr(n, "data-srcset")), largest(attr(n, "data-lazy-srcset"))); best != "" {
+		setAttr(n, "src", best)
+	} else if src := strings.TrimSpace(attr(n, "src")); src == "" || strings.HasPrefix(src, "data:") {
+		if real := firstOf(attr(n, "data-src"), attr(n, "data-lazy-src"), attr(n, "data-original")); real != "" {
 			setAttr(n, "src", real)
 		}
 	}
+	to := larger(n)
+	if to == "" || to == attr(n, "src") {
+		return
+	}
+	// A thumbnail beside the words of an encyclopaedia is the picture of its place in a single column.
+	if wikiThumb.MatchString(to) && w >= 150 && h > 0 && within(n, "figure") && !within(n, "table") {
+		grow := min(float64(wikiScreen)/float64(w), 640/float64(h))
+		if grow > 1 {
+			setAttr(n, "width", strconv.Itoa(int(float64(w)*grow)))
+			setAttr(n, "height", strconv.Itoa(int(float64(h)*grow)))
+			setAttr(n, "src", to)
+			return
+		}
+	}
+	setAttr(n, largeKey, to)
+}
+
+// largeKey is the attribute with a larger copy of a picture, for who looks at it alone.
+const largeKey = "data-large"
+
+// pictureFile is the address of a picture itself, not of a page about it.
+var pictureFile = regexp.MustCompile(`(?i)\.(jpe?g|png|webp|gif|avif)$`)
+
+// wikiThumb is the size in the address of a small copy Wikimedia makes of a picture.
+var wikiThumb = regexp.MustCompile(`^((?:https?:)?//[\w.-]+\.wikimedia\.org/.*/thumb/.*/)(\d+)px-([^/]*)$`)
+
+// larger is a larger copy of a picture: what it links to, or the size Wikimedia makes for a screen.
+func larger(n *html.Node) string {
+	for p := n.Parent; p != nil; p = p.Parent {
+		if p.Data == "a" {
+			if to := strings.TrimSpace(attr(p, "href")); pictureFile.MatchString(strings.Split(to, "?")[0]) && !strings.Contains(to, "/wiki/") {
+				return to
+			}
+			break
+		}
+	}
+	if m := wikiThumb.FindStringSubmatch(attr(n, "src")); m != nil {
+		real, _ := strconv.Atoi(attr(n, "data-file-width"))
+		shown, _ := strconv.Atoi(m[2])
+		for _, size := range []int{wikiScreen, 960, 500} {
+			if real > size && shown < size {
+				return m[1] + strconv.Itoa(size) + "px-" + m[3]
+			}
+		}
+	}
+	return ""
+}
+
+// wikiScreen is the largest of the sizes Wikimedia makes that is asked for, in pixels.
+const wikiScreen = 1280
+
+// within says whether an element is in one with that tag.
+func within(n *html.Node, tag string) bool {
+	for p := n.Parent; p != nil; p = p.Parent {
+		if p.Data == tag {
+			return true
+		}
+	}
+	return false
+}
+
+// gallery is the class of a group of pictures in the ways sites say it.
+var gallery = regexp.MustCompile(`(?i)(^|[\s_-])(gallery|galleries|photogrid|image-grid)([\s_-]|$)`)
+
+// tidyGallery makes a group of pictures a plain row of figures, each with its words, whatever boxes the page had around
+// them. It leaves alone a part of a page that only has the name: one with more words than pictures.
+func tidyGallery(n *html.Node) {
+	all := elements(n, "img")
+	if len(all) < 2 || len(all) > mostPictures || find(n, "table") != nil || slices.ContainsFunc(elements(n, "div"), isGallery) {
+		return
+	}
+	// The part of each picture: the largest box around it alone.
+	holds := map[*html.Node]int{}
+	for _, img := range all {
+		for p := img; p != nil && p != n; p = p.Parent {
+			holds[p]++
+		}
+	}
+	rest := len(shownText(n))
+	parts, texts := make([]*html.Node, len(all)), make([]string, len(all))
+	for i, img := range all {
+		part := img
+		for part.Parent != n && holds[part.Parent] == 1 {
+			part = part.Parent
+		}
+		parts[i], texts[i] = part, shownText(part)
+		if rest -= len(texts[i]); len(texts[i]) > mostWords {
+			return
+		}
+	}
+	if rest > mostWords {
+		return
+	}
+	box := &html.Node{Type: html.ElementNode, Data: "div", DataAtom: atom.Div, Attr: []html.Attribute{{Key: "data-gallery"}}}
+	for i, img := range all {
+		f := &html.Node{Type: html.ElementNode, Data: "figure", DataAtom: atom.Figure}
+		into := f
+		for p := img.Parent; p != nil && p != n; p = p.Parent {
+			if p.Data == "a" {
+				into = &html.Node{Type: html.ElementNode, Data: "a", DataAtom: atom.A, Attr: p.Attr}
+				f.AppendChild(into)
+				break
+			}
+		}
+		remove(img)
+		into.AppendChild(img)
+		if texts[i] != "" {
+			c := &html.Node{Type: html.ElementNode, Data: "figcaption", DataAtom: atom.Figcaption}
+			c.AppendChild(&html.Node{Type: html.TextNode, Data: texts[i]})
+			f.AppendChild(c)
+		}
+		if parts[i] != img {
+			remove(parts[i])
+		}
+		box.AppendChild(f)
+	}
+	if n.Data == "ul" || n.Data == "ol" {
+		replace(n, box)
+		return
+	}
+	n.AppendChild(box) // after what is said of all of them
+}
+
+const (
+	mostPictures = 300 // of one gallery
+	mostWords    = 700 // characters, beside a picture of a gallery or around them all
+)
+
+func isGallery(n *html.Node) bool {
+	return slices.ContainsFunc(n.Attr, func(a html.Attribute) bool { return a.Key == "data-gallery" })
+}
+
+// shownText is the text in n that a person sees, on one line.
+func shownText(n *html.Node) string {
+	var all []string
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		if n.Type == html.TextNode {
+			all = append(all, strings.Fields(n.Data)...)
+		}
+		if n.Data == "script" || n.Data == "style" || n.Data == "noscript" {
+			return
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(n)
+	return strings.Join(all, " ")
 }
 
 // widest is the widest picture worth taking of those a page offers, in pixels: a screen with twice the dots.

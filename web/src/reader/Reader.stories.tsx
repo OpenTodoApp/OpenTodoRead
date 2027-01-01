@@ -592,6 +592,10 @@ const paper: Item = {
     '<p>Twice a day the water climbs the shore and twice a day it leaves, pulled by the moon and, with less than half the strength, by the sun.</p><p>Figure 1. The height of the water over two weeks, in metres.</p>',
 }
 
+/** Stands for an article's own picture. */
+const picture = (from: string, to: string) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><circle cx="290" cy="105" r="46" fill="white" opacity=".55"/></svg>`)}`
+
 const hard: Item = {
   ...article,
   id: 79,
@@ -616,6 +620,37 @@ export const HardText: StoryObj = {
   },
 }
 
+const views: Item = {
+  ...article,
+  id: 81,
+  title: 'Sei mattine sul fiume',
+  author: 'Ada Sample',
+  content:
+    `<p>Una fotografia ogni giorno, dallo stesso ponte.</p><figure><img src="${picture('sandybrown', 'steelblue')}" alt="Il fiume all’alba" width="400" height="300"><figcaption>La prima, alle sei e un quarto.</figcaption></figure><p>Le altre, in ordine.</p><div data-gallery="">` +
+    [
+      ['plum', 'midnightblue', 'Nebbia'],
+      ['gold', 'seagreen', 'Secca'],
+      ['lightblue', 'slategray', 'Pioggia'],
+      ['coral', 'indigo', 'Vento'],
+      ['khaki', 'teal', 'Sereno'],
+    ]
+      .map(([a, b, c]) => `<figure><img src="${picture(a, b)}" alt="${c}"><figcaption>${c}</figcaption></figure>`)
+      .join('') +
+    '</div>',
+}
+
+export const Gallery: StoryObj = { render: () => reading(views) }
+
+// A picture looked at alone, in the middle of the others.
+export const PictureAlone: StoryObj = {
+  render: () => reading(views),
+  play: async ({ canvasElement }) => {
+    const img = canvasElement.querySelector<HTMLImageElement>('[data-gallery] img')
+    await img?.decode()
+    img?.click()
+  },
+}
+
 export const RightToLeft: StoryObj = {
   render: () =>
     reading({
@@ -630,10 +665,6 @@ export const RightToLeft: StoryObj = {
 
 // A PDF is read as text; the switch above it shows its pages as they are.
 export const Document: StoryObj = { beforeEach: withFile, render: () => reading(paper) }
-
-/** Stands for an article's own picture. */
-const picture = (from: string, to: string) =>
-  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><circle cx="290" cy="105" r="46" fill="white" opacity=".55"/></svg>`)}`
 
 const videoArticle: Item = {
   ...saidEpisode,

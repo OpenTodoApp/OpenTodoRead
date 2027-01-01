@@ -8,8 +8,10 @@ import type { From } from './out'
 import { QuotePicture } from './QuotePicture'
 import { NoteCard } from '../rich/NoteCard'
 import { colourCode } from '../rich/code'
-import { copied as sayCopied, dress, playHere } from '../rich/dress'
+import { copied as sayCopied, dress, missing, playHere } from '../rich/dress'
 import { noteOf, placeOf } from '../rich/notes'
+import { PictureViewer } from '../rich/PictureViewer'
+import { isPicture, pictureOf, picturesIn, type Picture } from '../rich/pictures'
 import { loadDrawer } from '../rich/tex'
 import { layBeside, paint, selected, unpaint, writeBeside } from './marks'
 
@@ -68,6 +70,8 @@ export function Prose({
   /** Where one was before a link took them elsewhere in the text. */
   const [left, setLeft] = useState<HTMLElement>()
   const [drawn, setDrawn] = useState(0)
+  /** The pictures being looked at, and the first of them. */
+  const [looked, setLooked] = useState<{ all: Picture[]; at: number }>()
   const [copied, setCopied] = useState(false)
 
   useLayoutEffect(() => {
@@ -109,6 +113,15 @@ export function Prose({
     setLeft(undefined)
   }
 
+  // A picture that does not come says so once, and an error does not go up to what holds it.
+  useEffect(() => {
+    const root = text.current!
+    const gone = (e: Event) => e.target instanceof HTMLImageElement && missing(e.target)
+    root.addEventListener('error', gone, true)
+    for (const img of root.querySelectorAll('img')) if (img.complete && img.src && !img.naturalWidth) missing(img)
+    return () => root.removeEventListener('error', gone, true)
+  }, [html])
+
   // A selection that ends inside the text shows the bar near it; any other click hides it.
   useEffect(() => {
     if (!onMark) return
@@ -139,6 +152,12 @@ export function Prose({
         (done) => done && sayCopied(copy, words.copied),
       )
     const link = on.closest<HTMLElement>('a[href]')
+    // A link around a picture, pressed or with the keyboard, is the picture's: the viewer has the way to where it led.
+    const img = on instanceof HTMLImageElement ? on : on === link ? pictureAlone(link) : undefined
+    if (img && !e.ctrlKey && !e.metaKey && !e.shiftKey && isPicture(img)) {
+      e.preventDefault()
+      return look(img)
+    }
     if (!link) return clickMark(e)
     // With a key held a link is for the browser: another tab, another window.
     if (e.ctrlKey || e.metaKey || e.shiftKey) return
@@ -150,6 +169,11 @@ export function Prose({
     const note = noteOf(link, to)
     if (note) return setAside({ note, link, to })
     jump(link, to)
+  }
+
+  function look(img: HTMLImageElement) {
+    const all = picturesIn(text.current!)
+    setLooked({ all: all.map(pictureOf), at: all.indexOf(img) })
   }
 
   function jump(from: HTMLElement, to: HTMLElement) {
@@ -206,6 +230,12 @@ export function Prose({
         className={`article relative text-default ${quotes ? 'article--quotes' : ''}`}
         onClick={click}
         onPointerOver={stand}
+        onKeyDown={(e) => {
+          if (!(e.target instanceof HTMLImageElement) || (e.key !== 'Enter' && e.key !== ' ')) return
+          e.preventDefault()
+          e.stopPropagation()
+          look(e.target)
+        }}
         dangerouslySetInnerHTML={{ __html: html }}
       />
       {bar && (
@@ -340,6 +370,20 @@ export function Prose({
           </div>
         </form>
       )}
+      {looked && (
+        <PictureViewer
+          words={words}
+          pictures={looked.all}
+          start={looked.at}
+          onClose={(last) => {
+            setLooked(undefined)
+            const img = text.current && picturesIn(text.current)[last]
+            if (!img) return
+            if (last !== looked.at) bring(img, { block: 'center' })
+            ;(img.closest('a') ?? img).focus({ preventScroll: true })
+          }}
+        />
+      )}
       {aside && (
         <NoteCard
           words={words}
@@ -383,6 +427,10 @@ function WayBack({ words, onBack, onClose }: { words: Words; onBack: () => void;
     </div>
   )
 }
+
+/** The picture a link holds, when it holds nothing else. */
+const pictureAlone = (link: HTMLElement) =>
+  link.textContent?.trim() ? undefined : (link.querySelector('img') ?? undefined)
 
 /** Goes to an element of a text, and the keyboard and what reads the screen with it. */
 function goTo(to: HTMLElement) {

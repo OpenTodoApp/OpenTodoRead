@@ -9,6 +9,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
   line. Code has colours and a button to copy it, tables keep their words whole on a phone, a YouTube video inside an article plays in its
   place, and texts in Arabic or Hebrew start from the right. Articles already on your server keep the text they were saved with: formulas and videos
   come with the new ones.
+- **Look at the pictures.** Press one to see it as large as your screen, and go through all those of the article with the arrows or a
+  swipe. Two taps, two fingers or the wheel bring it closer. Galleries are a grid, thumbnails of Wikipedia are as wide as the text, and large photographs that did
+  not come now do, up to 25 MB.
 - **OpenTodo Wall among your other apps.** When Wall is on the list in your OpenTodo, its icon is at the foot of the sidebar, beside the
   others.
 - **A feed cannot fill the disk of your server.** One that gave its articles a new name at every fetch left a few more names noted each
