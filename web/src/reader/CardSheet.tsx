@@ -12,7 +12,7 @@ import { Dialog } from './Dialog'
 import type { Decide } from './ItemRow'
 import { ReasonList } from './ReasonList'
 import type { Reason } from './reasons'
-import { VersionList } from './Versions'
+import { VersionList } from './VersionList'
 
 /** What a card has no room for: every reason the article is here, and its actions by name. On a phone it comes from the
  * bottom, where the thumb is. A decision closes it, but for the collections, which may be more

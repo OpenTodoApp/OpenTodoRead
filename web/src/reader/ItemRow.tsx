@@ -18,7 +18,7 @@ import { stateOf } from './state'
 import { Swipe } from './Swipe'
 import { narrowThumb, Thumb, wideThumb } from './Thumb'
 import { useHold } from './useHold'
-import { MoreSources, VersionList } from './Versions'
+import { MoreSources, VersionList } from './VersionList'
 
 /** What a card can decide without opening the article (the triage the maintainer chose: A, in the list). */
 export type Decide = {
