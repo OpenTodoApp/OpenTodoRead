@@ -177,6 +177,12 @@ describe("the person's own keys", () => {
     expect(press([{ key: 'k', ctrlKey: true }], 'list', undefined, 100, { commands: ['c'] }).ran).toEqual(['commands'])
   })
 
+  it('stay where the person gave them, also when the app has a use for one later', () => {
+    const own = { keep: ['h'] }
+    expect(press(['h'], 'article', undefined, 100, own).ran).toEqual(['keep'])
+    expect(give(own, 'keep', ['s'])).toEqual({})
+  })
+
   it('are the arrows for everything, for who wants them', () => {
     const list = ['ArrowRight', down({ shiftKey: true }), down({ ctrlKey: true })]
     expect(press(list, 'list').ran).toEqual(['open', 'unreadNext', 'readNext'])

@@ -33,6 +33,20 @@ until 1.0, a new 0.x may need a step, and it is written here.
   `mend_source` and `propose_folders`. `care` of a source can now be `noisy`.
 - *For scripts and agents:* `POST /api/v1/sources/look`, `POST /api/v1/sources/many` and `GET /api/v1/sources/starters`; `otr preview` and `otr add` with
   several addresses or `-file`, and `otr starters`; the tools `preview_sources`, `follow_sources` and `starter_sources`.
+- **Hard texts read well.** Formulas are drawn, also those a page writes in TeX. The number of a note opens the note where you are, without losing the
+  line. Code has colours and a button to copy it, tables keep their words whole on a phone, a YouTube video inside an article plays in its
+  place, and texts in Arabic or Hebrew start from the right. Articles already on your server keep the text they were saved with: formulas and videos
+  come with the new ones.
+- **Look at the pictures.** Press one to see it as large as your screen, and go through all those of the article with the arrows or a
+  swipe. Two taps, two fingers or the wheel bring it closer. Galleries are a grid, thumbnails of Wikipedia are as wide as the text, and large photographs that did
+  not come now do, up to 25 MB.
+- **The contents beside the text.** A long article alone in a wide window has its chapters in the margin, with the one you are in and the minutes
+  left. After going to a chapter, one press brings you back to where you were.
+- **On to the next article.** Pull past the end of an article on a phone, or press the space bar there once more, and the next one opens at once.
+- **Highlight from the keyboard.** `.` and `,` go from paragraph to paragraph, `h` highlights it and `a` writes a note on it, or on the words you
+  selected. Any key you had chosen yourself keeps doing what you gave it.
+- **The minutes to read are true.** They were counted on everything a page is made of, its links too: a page of Wikipedia said 206 minutes
+  for what takes 72. Rules and filters by minutes (`minutes:<10`) go by the new count. Nothing is counted again for the days already in your statistics.
 
 ## 0.13.0 - 2027-01-01
 

@@ -62,7 +62,7 @@ func Direct(safe string) string {
 	var walk func(*html.Node)
 	walk = func(n *html.Node) {
 		for i, a := range n.Attr {
-			if a.Key != "src" {
+			if a.Key != "src" && a.Key != largeKey {
 				continue
 			}
 			if u, err := url.Parse(a.Val); err == nil && u.Path == imageRoute {
@@ -84,7 +84,7 @@ func Direct(safe string) string {
 }
 
 // viaImage is an address of ImagePath in HTML that Clean made safe.
-var viaImage = regexp.MustCompile(`(src|poster)="/api/v1/image\?u=([^"&]*)&amp;s=([\w-]+)"`)
+var viaImage = regexp.MustCompile(`(src|poster|data-large)="/api/v1/image\?u=([^"&]*)&amp;s=([\w-]+)"`)
 
 // Direct is HTML that Clean made safe with its images at their own addresses, for a reader that is not this app and
 // cannot ask this server for them.
@@ -106,11 +106,25 @@ var policy = func() *bluemonday.Policy {
 	p.RequireNoReferrerOnLinks(true)
 	p.AddTargetBlankToFullyQualifiedLinks(true)
 	p.AllowURLSchemes("http", "https", "mailto")
+	p.AllowAttrs("data-language").Matching(regexp.MustCompile(`^[a-z0-9+#-]{1,20}$`)).OnElements("pre")
+	p.AllowAttrs(largeKey).Matching(regexp.MustCompile(`^/api/v1/image\?`)).OnElements("img")
+	p.AllowAttrs("data-gallery").Matching(regexp.MustCompile(`^$`)).OnElements("div")
+	p.AllowNoAttrs().OnElements(mathElements...)
+	p.AllowAttrs("display", "displaystyle", "scriptlevel", "mathvariant", "stretchy", "fence", "separator", "form", "lspace", "rspace",
+		"accent", "accentunder", "linethickness", "columnalign", "rowalign", "columnspan", "rowspan", "largeop", "movablelimits", "symmetric",
+		"minsize", "maxsize", "width", "height", "depth", "voffset").Matching(mathValue).OnElements(mathElements...)
+	p.AllowAttrs("alttext").OnElements("math")
 	return p
 }()
 
+// mathValue is a length, a word or a few of them: what the attributes of a formula are made of.
+var mathValue = regexp.MustCompile(`^[\w.%+ -]{1,200}$`)
+
 // MaxText is the most characters of plain text kept of an article, for search: the longest novels have three million.
 const MaxText = 4_000_000
+
+// toPlace is a link to a place of the same text, as CleanFile and placesIn write them.
+var toPlace = regexp.MustCompile(`^#in-\d+$`)
 
 // Clean returns the safe HTML of content, with relative addresses resolved against base and images through this
 // server, and its plain text, up to MaxText characters.
@@ -122,10 +136,14 @@ func Clean(content string, base *url.URL, signer Signer) (safe, text string) {
 	return clean(doc, base, signer)
 }
 
-// clean is Clean of a page already parsed, which it changes. A link to a place in the page itself (#in-1) stays one when
-// base is a file, whose links CleanFile wrote.
+// clean is Clean of a page already parsed, which it changes. A link to a place in the page itself (#in-1) stays one; those
+// of a file CleanFile wrote.
 func clean(doc *html.Node, base *url.URL, signer Signer) (safe, text string) {
 	inFile := base != nil && InFile.MatchString(base.String())
+	tidy(doc)
+	if !inFile {
+		placesIn(doc, base)
+	}
 	var plain strings.Builder
 	var walk func(*html.Node)
 	walk = func(n *html.Node) {
@@ -139,8 +157,8 @@ func clean(doc *html.Node, base *url.URL, signer Signer) (safe, text string) {
 				switch {
 				case a.Key == "srcset" || strings.HasPrefix(a.Key, "on") || a.Key == "style":
 					continue // srcset would load images directly; scripts and styles are not shown
-				case inFile && a.Key == "href" && strings.HasPrefix(a.Val, "#"):
-				case a.Key == "href" || a.Key == "src" || a.Key == "poster":
+				case a.Key == "href" && toPlace.MatchString(a.Val):
+				case a.Key == "href" || a.Key == "src" || a.Key == "poster" || a.Key == largeKey:
 					u := absolute(base, a.Val)
 					if u == "" {
 						continue

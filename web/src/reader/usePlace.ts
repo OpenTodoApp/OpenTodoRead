@@ -12,7 +12,8 @@ export const BRIEF = 10_000
 const STILL = 300
 const TELL = 1500
 
-const paragraphs = 'p, li, h1, h2, h3, h4, h5, h6, blockquote, pre, figure, tr'
+/** What a text is made of, one thing to read at a time. */
+export const paragraphs = 'p, li, h1, h2, h3, h4, h5, h6, blockquote, pre, figure, tr'
 
 /** Goes on from where the person stopped in an article, and remembers where they are: the paragraph at the top of the
  * page, as a character of the plain text, like a highlight's. Once the end is in view the next time starts from the top.

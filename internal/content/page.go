@@ -53,6 +53,7 @@ func ReadPage(page []byte, contentType string, at *url.URL, signer Signer) (p Pa
 			p, err = Page{}, fmt.Errorf("reading the page: %v", r)
 		}
 	}()
+	tidy(doc) // before the classes that tell its formulas and its code are gone
 	parser := readability.NewParser()
 	parser.MaxElemsToParse = maxElements
 	found, err := parser.ParseAndMutate(doc, at)

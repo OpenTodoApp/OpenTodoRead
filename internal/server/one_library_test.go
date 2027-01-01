@@ -66,7 +66,7 @@ func TestOneLibrary(t *testing.T) {
 	// Its row says how long there is to its end, and where it is kept.
 	b.must(204, "PATCH", bridges, map[string]int{"place": 8000})
 	b.must(201, "POST", "/api/v1/memory", map[string]any{"itemId": ids["Bridges"], "category": "Building"})
-	if a := b.must(200, "GET", "/api/v1/items?show=recent", nil)["items"].([]any)[0].(map[string]any); a["minutes"] != 10.0 || a["left"] != 5.0 || a["keptIn"] != "Building" {
+	if a := b.must(200, "GET", "/api/v1/items?show=recent", nil)["items"].([]any)[0].(map[string]any); a["minutes"] != 12.0 || a["left"] != 7.0 || a["keptIn"] != "Building" {
 		t.Errorf("left: %v of %v, kept in %v", a["left"], a["minutes"], a["keptIn"])
 	}
 	now = now.Add(time.Hour)

@@ -1300,7 +1300,7 @@ export function Reader({
   }
   useKeys(scope, {
     commands: () => setCommanding(true),
-    search,
+    search: () => search(),
     sidebar: () => setColumns({ strip: !columns.strip }),
     columns: () => setColumns({ one: !columns.one }),
     help: () => setKeysShown(true),
@@ -2181,6 +2181,7 @@ export function Reader({
                         seen={article.seen}
                         onOpenKept={(id) => void goKept(id)}
                         next={nextAfter(open)}
+                        onNextNear={article.comeNext}
                         onOpenTodo={article.sendToOpenTodo}
                       />
                     ) : (

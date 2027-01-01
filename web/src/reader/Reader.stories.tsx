@@ -561,7 +561,7 @@ const withFile = () => {
   }
 }
 
-const reading = (item: Item) => (
+const reading = (item: Item, more?: Partial<ComponentProps<typeof ArticleView>>) => (
   <article className="bg-surface">
     <ArticleView
       decide={() => deciding(false)}
@@ -582,6 +582,7 @@ const reading = (item: Item) => (
       onMark={nothing}
       onMarkNote={nothing}
       onUnmark={nothing}
+      {...more}
     />
   </article>
 )
@@ -598,12 +599,79 @@ const paper: Item = {
     '<p>Twice a day the water climbs the shore and twice a day it leaves, pulled by the moon and, with less than half the strength, by the sun.</p><p>Figure 1. The height of the water over two weeks, in metres.</p>',
 }
 
-// A PDF is read as text; the switch above it shows its pages as they are.
-export const Document: StoryObj = { beforeEach: withFile, render: () => reading(paper) }
-
 /** Stands for an article's own picture. */
 const picture = (from: string, to: string) =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><circle cx="290" cy="105" r="46" fill="white" opacity=".55"/></svg>`)}`
+
+const hard: Item = {
+  ...article,
+  id: 79,
+  title: 'Quanto pesa un passo',
+  author: 'Ada Sample',
+  content:
+    '<p>Ogni passo \\(x_t\\) lascia un’impronta, e la media<sup><a href="#in-1">1</a></sup> di tutte è quella che conta, come dice <a href="https://example.com/passi">chi le misura</a>:</p>' +
+    '<p>$$\\bar{x} = \\frac{1}{n}\\sum_{t=1}^{n} x_t \\qquad \\sigma = \\sqrt{\\frac{1}{n}\\sum_{t=1}^{n}(x_t-\\bar{x})^2}$$</p>' +
+    '<h2>In poche righe</h2><pre data-language="python"># La media dei passi\ndef media(passi):\n    return sum(passi) / max(1, len(passi))  # mai zero</pre>' +
+    '<blockquote><p>Chi cammina piano misura meglio.</p></blockquote>' +
+    '<table><thead><tr><th>Terreno</th><th>Passo medio</th><th>Scarto</th><th>Misure</th></tr></thead><tbody><tr><td>Sabbia asciutta</td><td>61 cm</td><td>9 cm</td><td>1204</td></tr><tr><td>Lungofiume</td><td>74 cm</td><td>4 cm</td><td>880</td></tr></tbody></table>' +
+    '<ol><li id="in-1">La media aritmetica. Quella dei passi lunghi è un’altra cosa.</li></ol>',
+}
+
+// Formulas, a note opened where its number is, code, a table.
+export const HardText: StoryObj = {
+  render: () => reading(hard),
+  play: async ({ canvasElement }) => {
+    for (let i = 0; i < 100 && !canvasElement.querySelector('math[data-drawn]'); i++)
+      await new Promise((done) => setTimeout(done, 50))
+    canvasElement.querySelector<HTMLElement>('.article sup a')?.click()
+  },
+}
+
+const views: Item = {
+  ...article,
+  id: 81,
+  title: 'Sei mattine sul fiume',
+  author: 'Ada Sample',
+  content:
+    `<p>Una fotografia ogni giorno, dallo stesso ponte.</p><figure><img src="${picture('sandybrown', 'steelblue')}" alt="Il fiume all’alba" width="400" height="300"><figcaption>La prima, alle sei e un quarto.</figcaption></figure><p>Le altre, in ordine.</p><div data-gallery="">` +
+    [
+      ['plum', 'midnightblue', 'Nebbia'],
+      ['gold', 'seagreen', 'Secca'],
+      ['lightblue', 'slategray', 'Pioggia'],
+      ['coral', 'indigo', 'Vento'],
+      ['khaki', 'teal', 'Sereno'],
+    ]
+      .map(([a, b, c]) => `<figure><img src="${picture(a, b)}" alt="${c}"><figcaption>${c}</figcaption></figure>`)
+      .join('') +
+    '</div>',
+}
+
+export const Gallery: StoryObj = { render: () => reading(views) }
+
+// A picture looked at alone, in the middle of the others.
+export const PictureAlone: StoryObj = {
+  render: () => reading(views),
+  play: async ({ canvasElement }) => {
+    const img = canvasElement.querySelector<HTMLImageElement>('[data-gallery] img')
+    await img?.decode()
+    img?.click()
+  },
+}
+
+export const RightToLeft: StoryObj = {
+  render: () =>
+    reading({
+      ...article,
+      id: 80,
+      title: 'القهوة في الصباح',
+      author: 'Ada Sample',
+      content:
+        '<p>القهوة مشروب يُحضّر من بذور البن المحمصة، ويُشرب في الصباح في مدن كثيرة حول العالم.</p><blockquote><p>الصباح يبدأ بفنجان صغير.</p></blockquote><ul><li>ماء ساخن</li><li>بن مطحون</li></ul><pre data-language="sh">brew install coffee</pre>',
+    }),
+}
+
+// A PDF is read as text; the switch above it shows its pages as they are.
+export const Document: StoryObj = { beforeEach: withFile, render: () => reading(paper) }
 
 const videoArticle: Item = {
   ...saidEpisode,
@@ -1296,6 +1364,21 @@ export const Contents: StoryObj = {
     window.scrollBy(0, -80)
     await drawn()
     canvasElement.querySelector<HTMLElement>(`[aria-label="${words.contents}"]`)!.click()
+  },
+}
+
+/** Alone in a wide window the contents are in the margin; the keys are on a paragraph. On a phone, its end with the next. */
+export const Beside: StoryObj = {
+  render: () => <PlayerContext value={still(null)}>{reading(book, { whole: true, next: paper })}</PlayerContext>,
+  play: async ({ canvasElement }) => {
+    const drawn = () => new Promise((done) => setTimeout(done, 200))
+    await document.fonts.ready
+    await drawn()
+    if (innerWidth < 1024) return window.scrollTo(0, document.documentElement.scrollHeight)
+    canvasElement.querySelectorAll('.article h3')[1].scrollIntoView()
+    await drawn()
+    for (const key of ['.', '.']) window.dispatchEvent(new KeyboardEvent('keydown', { key }))
+    await drawn()
   },
 }
 

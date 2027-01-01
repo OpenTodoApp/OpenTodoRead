@@ -43,7 +43,7 @@ func TestThePageOutlivesAnEditOfTheFeed(t *testing.T) {
 	}
 	give("Second title", "other lines")
 	it := found("octopus")
-	if it == nil || it.Title != "Second title" || !it.FromPage || it.Content != "" || it.Size != len("<p>first lines and the octopus</p>") {
+	if it == nil || it.Title != "Second title" || !it.FromPage || it.Content != "" || it.Size != len("first lines and the octopus") {
 		t.Fatalf("after an edit %+v", it)
 	}
 	if it, err := s.Item(ctx, id); err != nil || it.Content != "<p>first lines and the octopus</p>" {

@@ -13,7 +13,8 @@ one step at a time; `border-default`, `border-soft`, `border-input`; `bg-accent`
 focus. A source or a label takes a palette hue with `data-hue` and `bg-hue-soft text-hue`. Type steps are `text-hint`,
 `text-meta`, `text-body`, `text-prose`, `text-h3`, `text-title`, `text-h2`, `text-h1`, `text-display`; an article's
 text is the system serif, unless the person chooses another typeface above an article (`web/src/reader/textLook.ts`):
-Literata, Inter or Atkinson Hyperlegible Next, all SIL OFL, in `web/src/assets/fonts/` (384 kB, loaded only once chosen).
+Literata, Inter or Atkinson Hyperlegible Next, all SIL OFL, in `web/src/assets/fonts/` (384 kB, loaded only once chosen). Formulas
+are in STIX Two Math (SIL OFL, 392 kB, loaded only by a text with formulas on a device without a typeface for them).
 
 `npm test` fails on a raw colour or a palette class in a screen, and when the two dark blocks differ.
 
@@ -176,6 +177,10 @@ A note is beside its highlight (`layBeside` in `web/src/memory/marks.ts`), in th
 A long text has its contents behind a button among the tools (proposal A of issue #229, chosen by pixari over a column beside the text
 and a list before it; `ContentsMenu.tsx`): a `Popover` on a computer, a `Dialog` with `sheet` on a phone. The tools stay five: Listen
 goes to the sheet of the three dots, there only.
+
+In the margin of an article that is alone in a window with room for it (`Outline.tsx`, 2027-01-01, after that choice, and only where it takes nothing from the text), the contents are beside the text in
+place of that button: only names, in the quiet grey of the small text, the one being read dark, the parts of that chapter and no
+others, and the minutes left. The paragraph the keys are on has a line beside it, `.at-hand`.
 
 A PDF is read as text, and "Text / Pages" among its tools shows its pages (`PdfPages.tsx`, #222): on `bg-paper`, white in dark
 too, as wide as the text and, larger, as the window; edge to edge on a phone; with one floating pill for the page and the zoom. What

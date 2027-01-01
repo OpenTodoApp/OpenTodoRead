@@ -1,13 +1,13 @@
-import { describe, expect, it } from 'vitest'
-import { PULL, pullFires, pullLockOf, pullOffset, pullStarts } from './pull'
+import { describe, expect, it, vi } from 'vitest'
+import { watchPull, PULL, pullFires, pullLockOf, pullOffset, pullStarts } from './pull'
 
-const at = { touches: 1, x: 120, scrollTop: 0, busy: false, modal: false, selecting: false, owned: false }
+const at = { touches: 1, x: 120, away: 0, busy: false, modal: false, selecting: false, owned: false }
 
 describe('pull to refresh', () => {
-  it('starts only with one finger, at the top, away from the edge, with nothing else going on', () => {
+  it('starts only with one finger, at the edge of the page, away from the edge, with nothing else going on', () => {
     expect(pullStarts(at)).toBe(true)
     expect(pullStarts({ ...at, touches: 2 })).toBe(false)
-    expect(pullStarts({ ...at, scrollTop: 40 })).toBe(false)
+    expect(pullStarts({ ...at, away: 40 })).toBe(false)
     expect(pullStarts({ ...at, x: 4 })).toBe(false)
     expect(pullStarts({ ...at, busy: true })).toBe(false)
     expect(pullStarts({ ...at, modal: true })).toBe(false)
@@ -28,5 +28,30 @@ describe('pull to refresh', () => {
     expect(pullOffset(1000)).toBe(PULL.max)
     expect(pullFires(pullOffset(2 * PULL.threshold))).toBe(true)
     expect(pullFires(pullOffset(2 * PULL.threshold - 2))).toBe(false)
+  })
+})
+
+describe('pull past the end', () => {
+  it('goes on with a finger that moves up at the end of the page, and far enough', () => {
+    const ends: boolean[] = []
+    const onPull = vi.fn()
+    const stop = watchPull(document.body, { busy: () => false, onPull, onEnd: (fire) => ends.push(fire) }, 'end')
+    const touch = (type: string, y?: number) => {
+      const touches = y === undefined ? [] : [{ identifier: 1, clientX: 200, clientY: y }]
+      document.body.dispatchEvent(Object.assign(new Event(type, { bubbles: true, cancelable: true }), { touches }))
+    }
+    const drag = (to: number) => {
+      touch('touchstart', 600)
+      touch('touchmove', 600 + Math.sign(to - 600) * 20)
+      touch('touchmove', to)
+      touch('touchend')
+    }
+    drag(700)
+    expect(ends).toEqual([])
+    drag(540)
+    drag(400)
+    expect(ends).toEqual([false, true])
+    expect(onPull).toHaveBeenLastCalledWith(PULL.max)
+    stop()
   })
 })

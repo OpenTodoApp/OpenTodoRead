@@ -171,6 +171,7 @@ export function KeptView({
             cite={
               k.onlyHighlights ? [k.author, k.title].filter(Boolean).join(', ') : `${k.title}, ${k.source}, ${k.url}`
             }
+            address={k.url}
             from={{ title: k.title, source: k.onlyHighlights ? k.author : k.source }}
             onMark={onMark}
             onNote={onMarkNote}
