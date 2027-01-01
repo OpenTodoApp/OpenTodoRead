@@ -167,7 +167,6 @@ export const en = {
   copyHas: (n: number, size: string) => `${n} ${n === 1 ? 'article' : 'articles'}, ${size}`,
   show: 'Show',
   addSource: 'Add a source',
-  addSourceBody: 'The address of a site, blog or feed. Read finds its articles.',
   watching: {
     offer: 'Tell me when this page changes',
     noFeed: 'This page has no feed and no list of articles. Read can tell you when it changes.',
@@ -182,6 +181,35 @@ export const en = {
     now: 'now',
     nothing: 'No change yet',
     saysNow: (says: string) => (says ? `Now it says: ${says}` : ''),
+  },
+  several: {
+    field: 'An address, a list or a subject',
+    fieldPlain: 'An address or a list',
+    file: 'Open a file',
+    subjects: 'Or take a ready selection',
+    all: 'Pick all',
+    noneOf: 'Pick none',
+    looking: (n: number, of: number) => (of ? `Looking, ${n} of ${of}…` : 'Looking…'),
+    found: (n: number) => (n === 0 ? 'No source found' : `${n} ${n === 1 ? 'source' : 'sources'}`),
+    left: (n: number) => `Look at ${n} more`,
+    asInFile: 'As in the file',
+    asFound: 'The one each fits in',
+    none: 'There is no address in it.',
+    signIn: 'Sign in',
+    problem: {
+      no_feed: 'No feed and no list of articles',
+      unreachable: 'Could not be reached',
+      twice: 'The same source as another here',
+      login_wanted: 'Asks for a name and a password',
+      address: 'Not an address Read can ask',
+      private_address: 'On a private network',
+    } as Record<string, string>,
+    closed: (network: string) => `${network} gives no feed to other apps, so Read cannot follow it.`,
+    closedShort: (network: string) => `${network} gives no feed to other apps`,
+    closedFind: (name: string) => `Look for “${name}” on the web`,
+    waiting: 'It gives no articles right now: they come as soon as it does.',
+    arriving: 'The articles are on their way…',
+    waitingShort: 'Its articles come later',
   },
   sourceRefused: {
     no_text: 'Without its scripts this page has no text, so Read cannot tell what changes.',
@@ -792,14 +820,44 @@ export const en = {
       : `${articles} ${articles === 1 ? 'article' : 'articles'}; you opened ${opened || 'none'}` +
         // Where most of the reading comes from says something only when it is fewer than all of them.
         (opened > 1 && few < all ? `, most of them (80%) from ${few} ${few === 1 ? 'source' : 'sources'}.` : '.')),
-  careName: { broken: 'Not working', quiet: 'Gone quiet', never: 'Never read', loved: 'Loved' } as Record<
-    string,
-    string
-  >,
+  /** Keeping many sources in order (sources/Tidy.tsx). */
+  tidy: {
+    mend: (n: number) => `Try ${n} again`,
+    mending: (done: number, n: number) => `${done} of ${n}`,
+    mended: (works: number, moved: number, still: number) =>
+      [
+        works > 0 && `${works} ${works === 1 ? 'works' : 'work'} again`,
+        moved > 0 && `${moved} found at a new address`,
+        still > 0 && `${still} still not working`,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    lessRoom: (n: number) => `Show ${n} less often`,
+    quieter: (n: number) => (n === 1 ? 'It has less room in your five now.' : `${n} have less room in your five now.`),
+    folders: 'These fit in folders you have',
+    move: (n: number) => `Move ${n}`,
+    answered: (code: string) => `error ${code}`,
+    order: 'Order',
+    orders: {
+      folder: 'By folder',
+      writes: 'Writes most',
+      unread: 'Read least',
+      silent: 'Silent longest',
+      name: 'By name',
+    },
+  },
+  careName: {
+    broken: 'Not working',
+    quiet: 'Gone quiet',
+    never: 'Never read',
+    noisy: 'Too noisy',
+    loved: 'Loved',
+  } as Record<string, string>,
   careHint: {
     broken: 'Their last fetch failed',
     quiet: 'Nothing new in 30 days',
     never: 'They write, you never open them',
+    noisy: 'Five or more articles a day, and you open hardly any',
     loved: 'You open much of what they write',
   } as Record<string, string>,
   careAll: 'All',
@@ -857,6 +915,7 @@ export const en = {
     broken: 'Its last fetch failed: check the address, or try fetching it now.',
     quiet: 'It may have stopped. If you do not miss it, unfollow it.',
     never: 'If you do not miss it, give it less room in your five, or unfollow it.',
+    noisy: 'It writes a lot and you open little: give it less room in your five.',
     loved: 'It gets its room in your five; give it more if you want it there more often.',
     none: 'In your five it takes its turn like the others.',
   } as Record<string, string>,
@@ -971,7 +1030,6 @@ export const en = {
     field: 'Find new sites on the web',
     example: 'Find sites about a subject',
     first: 'Its address, or a subject',
-    orSubject: 'Or write a subject, to find new sites on the web.',
     search: 'Search',
     about: (subject: string) => `Sites about “${subject}”`,
     looking: 'Searching the web and opening the sites it finds…',
@@ -2110,7 +2168,6 @@ export const it: Words = {
   copyHas: (n: number, size: string) => `${n} ${n === 1 ? 'articolo' : 'articoli'}, ${size}`,
   show: 'Mostra',
   addSource: 'Aggiungi una fonte',
-  addSourceBody: 'L’indirizzo di un sito, un blog o un feed. Read ne trova gli articoli.',
   watching: {
     offer: 'Avvisami quando la pagina cambia',
     noFeed: 'Questa pagina non ha un feed, né un elenco di articoli. Read può avvisarti quando cambia.',
@@ -2125,6 +2182,35 @@ export const it: Words = {
     now: 'adesso',
     nothing: 'Ancora nessun cambiamento',
     saysNow: (says: string) => (says ? `Adesso dice: ${says}` : ''),
+  },
+  several: {
+    field: 'Un indirizzo, un elenco o un argomento',
+    fieldPlain: 'Un indirizzo o un elenco',
+    file: 'Apri un file',
+    subjects: 'Oppure prendi una selezione pronta',
+    all: 'Scegli tutte',
+    noneOf: 'Togli tutte',
+    looking: (n: number, of: number) => (of ? `Guardo, ${n} di ${of}…` : 'Guardo…'),
+    found: (n: number) => (n === 0 ? 'Nessuna fonte trovata' : `${n} ${n === 1 ? 'fonte' : 'fonti'}`),
+    left: (n: number) => `Guarda gli altri ${n}`,
+    asInFile: 'Come nel file',
+    asFound: 'Quella adatta a ognuna',
+    none: 'Non contiene nessun indirizzo.',
+    signIn: 'Accedi',
+    problem: {
+      no_feed: 'Nessun feed e nessun elenco di articoli',
+      unreachable: 'Non si riesce a raggiungere',
+      twice: 'La stessa fonte di un altro qui',
+      login_wanted: 'Chiede un nome e una password',
+      address: 'Read non può chiedere a questo indirizzo',
+      private_address: 'In una rete privata',
+    },
+    closed: (network: string) => `${network} non dà un feed alle altre app: Read non può seguirlo.`,
+    closedShort: (network: string) => `${network} non dà un feed alle altre app`,
+    closedFind: (name: string) => `Cerca «${name}» sul web`,
+    waiting: 'Ora non dà articoli: arrivano appena ricomincia.',
+    arriving: 'Gli articoli stanno arrivando…',
+    waitingShort: 'I suoi articoli arrivano più tardi',
   },
   sourceRefused: {
     no_text: 'Senza i suoi script questa pagina non ha testo: Read non può dire che cosa cambia.',
@@ -2729,16 +2815,44 @@ export const it: Words = {
       : `${all === 1 ? 'ha' : 'hanno'} scritto ${articles} ${articles === 1 ? 'articolo' : 'articoli'}; ` +
         (opened === 0 ? 'non ne hai aperto nessuno' : `ne hai ${opened === 1 ? 'aperto' : 'aperti'} ${opened}`) +
         (opened > 1 && few < all ? `, quasi tutti (80%) da ${few} ${few === 1 ? 'fonte' : 'fonti'}.` : '.')),
+  tidy: {
+    mend: (n: number) => `Riprova (${n})`,
+    mending: (done: number, n: number) => `${done} di ${n}`,
+    mended: (works: number, moved: number, still: number) =>
+      [
+        works > 0 && `${works} ${works === 1 ? 'funziona' : 'funzionano'} di nuovo`,
+        moved > 0 && `${moved} ${moved === 1 ? 'ritrovata' : 'ritrovate'} a un nuovo indirizzo`,
+        still > 0 && `${still} ancora ${still === 1 ? 'ferma' : 'ferme'}`,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    lessRoom: (n: number) => `Mostrane meno (${n})`,
+    quieter: (n: number) =>
+      n === 1 ? 'Ora ha meno spazio nei tuoi 5.' : `Ora ${n} fonti hanno meno spazio nei tuoi 5.`,
+    folders: 'Queste stanno bene in cartelle che hai',
+    move: (n: number) => `Sposta (${n})`,
+    answered: (code: string) => `errore ${code}`,
+    order: 'Ordine',
+    orders: {
+      folder: 'Per cartella',
+      writes: 'Scrivono di più',
+      unread: 'Le leggi meno',
+      silent: 'Ferme da più tempo',
+      name: 'Per nome',
+    },
+  },
   careName: {
     broken: 'Non funzionano',
     quiet: 'Si sono fermate',
     never: 'Non le leggi mai',
+    noisy: 'Troppo rumorose',
     loved: 'Le ami',
   } as Record<string, string>,
   careHint: {
     broken: 'L’ultimo scaricamento è fallito',
     quiet: 'Niente di nuovo da 30 giorni',
     never: 'Scrivono, e non le apri mai',
+    noisy: 'Cinque o più articoli al giorno, e ne apri pochissimi',
     loved: 'Apri molto di quello che scrivono',
   } as Record<string, string>,
   careAll: 'Tutte',
@@ -2793,6 +2907,7 @@ export const it: Words = {
     broken: 'L’ultimo scaricamento è fallito: controlla l’indirizzo, o prova a scaricarla ora.',
     quiet: 'Forse ha smesso. Se non ti manca, smetti di seguirla.',
     never: 'Se non ti manca, dalle meno spazio nei tuoi 5, o smetti di seguirla.',
+    noisy: 'Scrive tanto e ne apri poco: dalle meno spazio nei tuoi 5.',
     loved: 'Ha il suo spazio nei tuoi 5; dagliene di più se la vuoi più spesso.',
     none: 'Nei tuoi 5 fa il suo turno come le altre.',
   } as Record<string, string>,
@@ -2904,7 +3019,6 @@ export const it: Words = {
     field: 'Cerca nuovi siti sul web',
     example: 'Trova siti su un argomento',
     first: 'Il suo indirizzo, o un argomento',
-    orSubject: 'Oppure scrivi un argomento, per trovare nuovi siti sul web.',
     search: 'Cerca',
     about: (subject: string) => `Siti su «${subject}»`,
     looking: 'Cerco sul web e apro i siti che trovo…',

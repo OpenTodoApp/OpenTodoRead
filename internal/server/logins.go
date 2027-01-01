@@ -44,6 +44,7 @@ func (l *login) at(address *url.URL) (*outbound.Login, error) {
 // the one kept for the source followed there. It answers with the address without them. An address that cannot be read is
 // left for the fetcher to refuse.
 func (s *Server) loginFor(ctx context.Context, address string, given *login) (string, *outbound.Login, error) {
+	address = feed.InHand(address)
 	if page, _ := feed.Account(address); page != "" {
 		return address, nil, nil // @name@server: what is before the server is not a name to sign in with
 	}
@@ -99,9 +100,9 @@ func withoutLogin(address string) string {
 // they would go to another site.
 func loginFailure(e *fetch.LoginError) error {
 	if e.Refused {
-		return &failureAt{&failure{http.StatusUnprocessableEntity, "login_refused", "The site does not accept this name and password."}, e.URL}
+		return &failureAt{&failure{http.StatusUnprocessableEntity, "login_refused", "The site does not accept this name and password."}, e.URL, ""}
 	}
-	return &failureAt{&failure{http.StatusUnprocessableEntity, "login_wanted", e.URL + " asks for a name and a password. Give them with that address."}, e.URL}
+	return &failureAt{&failure{http.StatusUnprocessableEntity, "login_wanted", e.URL + " asks for a name and a password. Give them with that address."}, e.URL, ""}
 }
 
 // loginState is what a source's view says of its name and password.

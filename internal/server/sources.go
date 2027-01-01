@@ -23,6 +23,7 @@ func (s *Server) sourceRoutes() {
 	s.handle("GET /api/v1/sources", signedIn, s.sources)
 	s.handle("POST /api/v1/sources", signedIn, s.addSource)
 	s.followsRoutes()
+	s.manyRoutes()
 	s.handle("PUT /api/v1/sources/order", signedIn, s.arrangeSources)
 	s.handle("PATCH /api/v1/sources/{id}", signedIn, s.renameSource)
 	s.handle("DELETE /api/v1/sources/{id}", signedIn, s.removeSource)
@@ -229,6 +230,9 @@ func (s *Server) followOne(ctx context.Context, in following) (*store.Subscripti
 	if s.Demo && !demoAllows(found.URL) {
 		return nil, errDemoURL
 	}
+	if found.Gone {
+		return nil, errNoFeed
+	}
 	if found.List != "" && in.List == "" { // the person has not seen what the page would bring
 		return nil, errOnlyPage
 	}
@@ -237,9 +241,12 @@ func (s *Server) followOne(ctx context.Context, in following) (*store.Subscripti
 
 func findError(err error) error {
 	var asks *fetch.LoginError
+	var closed fetch.ClosedError
 	switch {
 	case errors.As(err, &asks):
 		return loginFailure(asks)
+	case errors.As(err, &closed):
+		return &failureAt{&failure{http.StatusUnprocessableEntity, "closed_site", closed.Error() + "."}, "", closed.Network}
 	case errors.Is(err, fetch.ErrNoFeed):
 		return errNoFeed
 	case errors.Is(err, feed.ErrNoList), errors.Is(err, feed.ErrPath):
@@ -474,7 +481,7 @@ func (s *Server) importOPML(w http.ResponseWriter, r *http.Request, v *visitor) 
 			return &failure{http.StatusBadRequest, "not_opml", "This file is not an OPML list of feeds."}
 		}
 	}
-	done, err := s.followAll(r.Context(), entries)
+	done, err := s.followAll(r.Context(), entries, nil)
 	if err != nil {
 		return err
 	}
@@ -490,8 +497,9 @@ type joined struct {
 	Message string `json:"message"`
 }
 
-// followAll follows every feed of a list. Each is fetched in the background, at its turn.
-func (s *Server) followAll(ctx context.Context, entries []opml.Entry) (*joined, error) {
+// followAll follows every feed of a list, through the proxy those proxied names by their address. Each is fetched in the
+// background, at its turn.
+func (s *Server) followAll(ctx context.Context, entries []opml.Entry, proxied map[string]bool) (*joined, error) {
 	done := &joined{}
 	for i, e := range entries {
 		u, err := url.Parse(e.URL)
@@ -506,13 +514,18 @@ func (s *Server) followAll(ctx context.Context, entries []opml.Entry) (*joined, 
 		if title == "" {
 			title = u.Hostname()
 		}
-		_, err = s.Store.SubscribePage(ctx, u.String(), title, e.SiteURL, e.Folder, store.Way{List: e.List, Watch: e.Watch}, s.Now())
+		src, err := s.Store.SubscribePage(ctx, u.String(), title, e.SiteURL, e.Folder, store.Way{List: e.List, Watch: e.Watch}, s.Now())
 		if errors.Is(err, store.ErrTooManySources) {
 			done.Skipped += len(entries) - i
 			done.Full = true
 			break
 		} else if err != nil {
 			return nil, err
+		}
+		if proxied[e.URL] {
+			if err := s.Store.ChooseProxy(ctx, src.ID, true, s.Now()); err != nil {
+				return nil, err
+			}
 		}
 		done.Added++
 	}

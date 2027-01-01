@@ -51,8 +51,11 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | A short summary of an article | `summarize_article` (needs the AI) |
 | How summaries are written | `get_summary_prompt`; `set_summary_prompt` only when they ask |
 | How long Read waits for a slow AI | `get_ai_wait`; `set_ai_wait` only when they ask |
-| Which sources are broken, quiet or never opened | `source_care` |
+| Which sources are broken, quiet, too noisy or never opened | `source_care`; `mend_source` tries a broken one again and at its site's new address |
+| A folder for the sources that have none | `propose_folders`; show them, then `change_sources` with those they agree to |
 | New sites to follow about a subject | `find_sources`: show them with who recommends them, then `follow_source` for those they choose; `refuse_site` only when they never want one again |
+| Many sites at once: a list, a message with links, an OPML file | `preview_sources` with the whole text; show what was found and why some cannot be followed, then `follow_sources` with those they choose |
+| Something to start from, when they follow little | `starter_sources`: a few sources on each of some subjects; `follow_sources` for those they choose, in a folder named as the subject |
 | Whether a site is worth following | `preview_source`; `follow_source` follows it, only when they ask |
 | Their watchers and what they found | `list_watchers`, `watcher_news` |
 | Their rules, and rules Read suggests | `list_rules`, `rule_suggestions` |

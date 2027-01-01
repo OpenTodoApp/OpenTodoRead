@@ -130,7 +130,7 @@ export type Login = { name: string; password: string }
 /** When a source's articles are read whole from their pages, if its feed cuts them. */
 export type Pages = 'opened' | 'always' | 'never'
 /** The care group of a source: its fetch fails, it wrote nothing in 30 days, it is never opened, or it is loved. */
-export type Care = 'broken' | 'quiet' | 'never' | 'loved'
+export type Care = 'broken' | 'quiet' | 'never' | 'noisy' | 'loved'
 /** The whole of what a person follows. */
 export type CareSummary = {
   all: number
@@ -139,6 +139,10 @@ export type CareSummary = {
   /** The last 7 days: articles in, opened, and how many sources gave 80% of those opened. */
   week: { articles: number; opened: number; few: number }
 }
+/** One of the person's folders, and the sources without one that fit in it. */
+export type FolderFor = { folder: string; sources: { id: string; name: string }[] }
+/** What became of a broken source: it works, it works at a new address, or still not. */
+export type Mended = 'works' | 'moved' | 'still'
 /** What a source would bring, before following it. */
 export type Preview = {
   url: string
@@ -146,6 +150,8 @@ export type Preview = {
   siteUrl: string
   description?: string
   following: boolean
+  /** Its feed does not answer now: its articles come once it does. */
+  waiting?: boolean
   perDay: number
   minutes: number
   articles: { title: string; url: string; published?: string }[]
@@ -162,6 +168,29 @@ export type Preview = {
   parts?: PagePart[]
   /** Bluesky or Mastodon, when it is an account there: it may follow others. */
   network?: string
+}
+/** An address among many, and the source there, or the code of why there is none. */
+export type Looked = {
+  address: string
+  url?: string
+  title?: string
+  siteUrl?: string
+  folder?: string
+  list?: string
+  watch?: string
+  proxy?: boolean
+  perDay?: number
+  latest?: string
+  following?: boolean
+  waiting?: boolean
+  problem?: string
+  network?: string
+}
+/** A few sources on a subject, chosen by hand, to start from. */
+export type Starter = {
+  id: string
+  name: string
+  sources: { title: string; url: string; siteUrl: string; lang: string; following?: boolean }[]
 }
 /** The accounts that one of Bluesky or Mastodon follows; `left` are those of networks without a feed. */
 export type Follows = {
@@ -647,11 +676,14 @@ export class Refusal extends Error {
   readonly code: string
   /** The address it is about, when it may not be the one asked for. */
   readonly url?: string
-  constructor(status: number, code: string, message: string, url?: string) {
+  /** The network that gives no feed, with the code closed_site. */
+  readonly network?: string
+  constructor(status: number, code: string, message: string, url?: string, network?: string) {
     super(message)
     this.status = status
     this.code = code
     this.url = url
+    this.network = network
   }
 }
 
@@ -752,8 +784,13 @@ async function call<T>(
   }
   heard(r)
   if (r.status === 204) return undefined as T
-  const json = (await r.json().catch(() => ({}))) as { error?: { code: string; message: string; url?: string } }
-  if (!r.ok) throw new Refusal(r.status, json.error?.code ?? 'internal', json.error?.message ?? '', json.error?.url)
+  const json = (await r.json().catch(() => ({}))) as {
+    error?: { code: string; message: string; url?: string; network?: string }
+  }
+  if (!r.ok) {
+    const e = json.error
+    throw new Refusal(r.status, e?.code ?? 'internal', e?.message ?? '', e?.url, e?.network)
+  }
   return json as T
 }
 
@@ -773,14 +810,19 @@ export type EngineId = 'tavily' | 'brave' | 'exa' | 'searxng'
 export type Engine = { engine: EngineId | ''; url?: string; hasKey: boolean; ready: boolean }
 export type EngineInput = { engine: EngineId; url?: string; key?: string }
 
-/** Searches the web for sites about a subject, and calls onSite with each as it is found. */
-async function discover(about: string, lang: string, onSite: (site: FoundSite) => void, signal: AbortSignal) {
+/** Asks for something that comes a line at a time, and calls onLine with each until the one that says it is done. */
+async function lines<T extends { done?: boolean }>(
+  path: string,
+  body: unknown,
+  onLine: (line: T) => void,
+  signal: AbortSignal,
+) {
   let r: Response
   try {
-    r = await fetch('/api/v1/discover', {
+    r = await fetch(path, {
       method: 'POST',
       headers: { Accept: 'application/x-ndjson, application/json', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ about, lang }),
+      body: JSON.stringify(body),
       signal,
     })
   } catch {
@@ -797,12 +839,12 @@ async function discover(about: string, lang: string, onSite: (site: FoundSite) =
     for (let rest = ''; ;) {
       const { value, done } = await reader.read()
       if (done) break
-      const lines = (rest + value).split('\n')
-      rest = lines.pop() ?? ''
-      for (const line of lines) {
-        const said = JSON.parse(line) as { site?: FoundSite; done?: boolean }
-        if (said.site) onSite(said.site)
+      const whole = (rest + value).split('\n')
+      rest = whole.pop() ?? ''
+      for (const line of whole) {
+        const said = JSON.parse(line) as T
         if (said.done) return
+        onLine(said)
       }
     }
   } catch {
@@ -810,6 +852,31 @@ async function discover(about: string, lang: string, onSite: (site: FoundSite) =
   }
   throw new Refusal(0, 'offline', '')
 }
+
+/** Searches the web for sites about a subject, and calls onSite with each as it is found. */
+const discover = (about: string, lang: string, onSite: (site: FoundSite) => void, signal: AbortSignal) =>
+  lines<{ site?: FoundSite; done?: boolean }>(
+    '/api/v1/discover',
+    { about, lang },
+    (l) => l.site && onSite(l.site),
+    signal,
+  )
+
+/** Looks at everything a text has in it: how many there are, how many are left out and whether it is the list of another app, then each as it is known. */
+const lookAtMany = (
+  text: string,
+  /** How many addresses were looked at before. */
+  from: number,
+  onTotal: (total: number, left: number, listed: boolean) => void,
+  onSource: (s: Looked) => void,
+  signal: AbortSignal,
+) =>
+  lines<{ total?: number; left?: number; listed?: boolean; source?: Looked; done?: boolean }>(
+    '/api/v1/sources/look',
+    { text, from: from || undefined },
+    (l) => (l.source ? onSource(l.source) : onTotal(l.total ?? 0, l.left ?? 0, !!l.listed)),
+    signal,
+  )
 
 /** Whether Read asks somewhere for the source: not of what the person saved, nor of what the watchers found on the web. */
 export const fetched = (s: Source) => s.url !== 'saved:' && s.url !== 'web:'
@@ -1029,6 +1096,8 @@ export const api = {
     ),
   /** The person's own order of the folders and of the sources in each; none is by name again. */
   arrange: (folders: Arranged[]) => call<{ sources: Source[] }>('PUT', '/api/v1/sources/order', { folders }),
+  mendSource: (id: string) => call<{ outcome: Mended; url: string }>('POST', `/api/v1/sources/${id}/mend`),
+  foldersForLoose: () => call<{ folders: FolderFor[] }>('GET', '/api/v1/sources/folders'),
   changeSources: (ids: string[], change: SourcesChange) =>
     call<{ sources: Source[]; care: CareSummary }>('POST', '/api/v1/sources/bulk', { ids, ...change }),
   otd: () => call<OTDView>('GET', '/api/v1/opentodo'),
@@ -1060,6 +1129,11 @@ export const api = {
   /** What an address would bring; with watch or words, what can be watched of a page. */
   previewSource: (url: string, login?: Login, look?: { watch: 'page' } | { words: string }) =>
     call<{ preview: Preview }>('POST', '/api/v1/sources/preview', { url, login, ...look }),
+  lookAtMany,
+  followMany: (sources: Pick<Looked, 'url' | 'title' | 'siteUrl' | 'folder' | 'list' | 'watch' | 'proxy'>[]) =>
+    call<{ added: number; skipped: number; full: boolean }>('POST', '/api/v1/sources/many', { sources }),
+  starters: (lang: string) =>
+    call<{ subjects: Starter[] }>('GET', `/api/v1/sources/starters?lang=${encodeURIComponent(lang)}`),
   follows: (account: string) => call<Follows>('GET', `/api/v1/sources/follows?account=${encodeURIComponent(account)}`),
   followFollows: (account: string, only: string[], folder: string) =>
     call<{ added: number }>('POST', '/api/v1/sources/follows', { account, only, folder }),

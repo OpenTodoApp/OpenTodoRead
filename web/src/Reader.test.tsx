@@ -57,6 +57,7 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     calls.push({ method: init.method ?? 'GET', url, body: init.body as string | undefined })
     const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200 })
+    if (url.startsWith('/api/v1/sources/starters')) return json({ subjects: [] })
     if (url.startsWith('/api/v1/galaxy')) return json({ state: 'few', needs: 30, themes: [], stars: [] })
     if (url.startsWith('/api/v1/sources'))
       return json({ sources: [{ id: 's1', url: '', name: 'Go', title: '', siteUrl: '', folder: '', unread: many }] })
