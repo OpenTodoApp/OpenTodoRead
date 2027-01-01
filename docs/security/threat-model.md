@@ -678,6 +678,8 @@ An operator, a backup, a stolen disk.
 - Releases are built in GitHub Actions only from a tag on main, after every check passed, with an SBOM and build
   provenance for the image and each binary (`.github/workflows/release.yml`). The image is not signed with cosign yet.
 - CodeQL, gosec and govulncheck on every pull request, on main and weekly (`.github/workflows/security.yml`).
+- `npm audit` of the packages that ship (high and critical) and a scan of the image (critical, with a fix) fail CI
+  (`.github/workflows/ci.yml`).
 
 ### The language asked of the AI
 
