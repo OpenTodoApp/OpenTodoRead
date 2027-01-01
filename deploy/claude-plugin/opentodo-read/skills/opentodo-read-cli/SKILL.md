@@ -60,6 +60,9 @@ otr change read -source ID -preview # how many articles it is about; without -pr
 otr change undo CODE               # takes the last change back, with the code it answered
 otr label Lavoro 42 43 -json       # a label (a collection); -undo takes it off
 otr labels -json                   # their labels; "temporary" ones the AI made. -keep NAME makes one theirs
+otr labels -make "Tech/Databases"  # an empty one. -rename NAME NEW, -hue COLOR NAME, -arrange NAME…; only when they ask: -merge NAME INTO, -remove NAME
+otr tidy -json                     # kept or put off and never filed, in groups, with where each belongs; with ids, where those belong. It files nothing
+otr change label Tech 42 kept:7    # kept:ID is what is kept, by its own id; otr change forget ID… takes it out of the memory, only when they ask
 otr collect 42 43 -json            # the AI puts articles in the labels they belong in; -undo takes off all it put
 otr share Weekend -json            # share a label as a feed anyone with its address reads: only when they ask, and give the address
                                    # only to them. -whole, -renew (ends the old address), -stop; otr share alone lists them
@@ -88,6 +91,9 @@ otr today -prompt "…" -json        # change how they are chosen; -prompt "" us
 otr today -weigh covered=1.5,recent=0 -json   # signals from 0 (off) to 2: covered, echo, taste, rule, recent
 otr today -again -json             # choose anew
 otr today -days 10 -json           # choose anew from the last 10 days, such as after a holiday; -again then gives the next five of them
+otr front -json                    # the pages like Today that they made for a theme; otr front ID -json gives its articles, -more the next few
+otr front -preview -about "regattas and boats" -folder Sea -json   # what such a page would hold, saving nothing; then -add NAME with the same flags, when they ask
+otr front -change ID -word regatta -json   # change one; otr front -rm ID removes it
 otr today -skip-rest -json         # skip the rest of those days, only when they ask; the answer's undo is for otr change undo
 ```
 
@@ -127,11 +133,16 @@ Prefer the user's existing collections (`otr labels`: they hold articles and wha
 
 ```bash
 otr sources -json                  # with articles last week, opened in 30 days, care group
-otr sources -care broken -json     # broken, quiet, never or loved
+otr sources -care broken -json     # broken, quiet, never, noisy or loved
+otr sources -mend -json            # tries the broken ones again, or those with the ids given, also at a new address on their site
+otr sources -tidy -json            # a folder for each source without one; with -all they are moved, only after their yes
 otr preview https://example.com    # what following it would bring, without following
 otr find physics made simple -json   # new sites on the web about a subject, with the engine they set up in the app; show them, and otr add what they choose
 otr find -refuse https://example.com # never propose a site again, only when they say so
 otr add https://example.com/feed.xml -folder Tech -json
+otr preview -file links.txt -json  # many at once: an OPML file, bookmarks, any text with addresses (- reads standard input); show what was found
+otr add -file links.txt -json      # follows all of them that can be, each in the folder it fits or in -folder NAME
+otr starters -json                 # a few sources on each of some subjects, to start from; otr starters science -all follows those of one
 otr add https://example.com/news -list 'main h2 > a' -json   # a page without a feed, by a part of it from otr preview
 otr preview https://example.com/lamp -watch page -words 'Sold out' -json   # what can be watched of a page: its price, all of it, or the piece with some words
 otr add https://example.com/lamp -watch price -notify on -json   # be told when a page changes: page, price or a piece from otr preview; each change is an article, "€49 → €39"
@@ -184,6 +195,7 @@ otr services notion -what marked -text=false -json   # what goes; -sync sends wh
 ```bash
 otr galaxy -json                   # the themes the articles make by meaning: names, unread, kept, by week
 otr galaxy 3 -json                 # the articles of theme 3 (numbers change: list the themes just before)
+otr galaxy -label Climate -json    # the articles close to a collection that are not in it, to file them
 otr stats -json                    # 30 days: arrived, opened, kept, sources, memory, AI use, and what stands out (insights)
 otr stats -period 365 -json        # 7, 30, 365 or all
 otr stats -prices claude-opus-5-6=5:25 -json   # what a million tokens in and out cost, only with the user's own prices

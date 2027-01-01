@@ -643,6 +643,9 @@ func (s *Server) markRead(w http.ResponseWriter, r *http.Request, v *visitor) er
 
 var errImage = &failure{http.StatusNotFound, "no_image", "This image could not be loaded."}
 
+// mostImage is the largest picture passed on, in bytes: a photograph as an agency or a museum publishes it.
+const mostImage = 25 << 20
+
 // image fetches an image of an article for the reader, so that the source does not learn who reads it. Only addresses
 // this server signed while cleaning an article are fetched.
 func (s *Server) image(w http.ResponseWriter, r *http.Request, _ *visitor) error {
@@ -674,7 +677,7 @@ func (s *Server) image(w http.ResponseWriter, r *http.Request, _ *visitor) error
 	if err != nil {
 		return err
 	}
-	ask := outbound.Request{URL: u, Login: login, Accept: "image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8", Limit: 10 << 20}
+	ask := outbound.Request{URL: u, Login: login, Accept: "image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8", Limit: mostImage}
 	a, err := s.Client.Get(r.Context(), ask)
 	if s.Client.HasProxy() && (err != nil && !errors.Is(err, outbound.ErrRefused) || err == nil && a.Status != 200) {
 		// Its address does not say whose image it is: one that does not load directly is asked through the proxy.
@@ -756,6 +759,15 @@ func (s *Server) labels(w http.ResponseWriter, r *http.Request, v *visitor) erro
 	}
 	if list == nil {
 		list = []store.LabelCount{}
+	}
+	if r.URL.Query().Get("covers") == "true" {
+		for i := range list {
+			c, err := s.Store.Cover(r.Context(), list[i].Label)
+			if err != nil {
+				return err
+			}
+			list[i].Cover = &c
+		}
 	}
 	s.answer(w, http.StatusOK, map[string]any{"labels": list})
 	return nil

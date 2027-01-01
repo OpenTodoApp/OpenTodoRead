@@ -46,7 +46,12 @@ const sources: Source[] = [
   source('internazionale', 'Internazionale', 'Notizie', [24, 28, 26, 30, 27, 25, 29, 28], 0.35),
   source('valigiablu', 'Valigia Blu', 'Notizie', [6, 8, 7, 5, 9, 6, 7, 8], 0.85, { care: 'loved', weight: 1 }),
   source('reuters', 'Reuters World', 'Notizie', [98, 102, 95, 110, 104, 99, 101, 97], 0, { care: 'never' }),
+  source('ansa', 'ANSA', 'Notizie', [210, 198, 220, 205, 214, 201, 208, 217], 0.02, { care: 'noisy' }),
   source('goblog', 'The Go Blog', 'Tecnologia', [1, 0, 2, 0, 1, 1, 0, 2], 1, { care: 'loved' }),
+  source('cplus', 'Ada Notes', 'Tecnologia', [1, 1, 0, 0, 0, 0, 0, 0], 0, {
+    care: 'broken',
+    error: 'the server answered 404',
+  }),
   source('sqlite', 'SQLite News', 'Tecnologia', [0, 0, 0, 0, 0, 0, 0, 0], 0, {
     care: 'broken',
     error: 'the server answered 404',
@@ -55,12 +60,15 @@ const sources: Source[] = [
   source('quanta', 'Quanta Magazine', 'Scienza', [5, 6, 4, 7, 5, 6, 8, 6], 0.9, { care: 'loved' }),
   source('lescienze', 'Le Scienze', 'Scienza', [12, 14, 13, 11, 15, 12, 13, 14], 0.1),
   source('olddesk', 'Old Desk', '', [3, 2, 1, 0, 0, 0, 0, 0], 0, { care: 'quiet' }),
+  source('apod', 'Astronomy Picture of the Day', '', [7, 7, 7, 7, 7, 7, 7, 7], 0.3),
+  source('simon', 'Simon Willison', '', [14, 12, 16, 13, 15, 11, 12, 14], 0.4),
+  source('esa', 'ESA', '', [4, 5, 3, 6, 4, 5, 4, 5], 0.2),
 ]
 
 const care: CareSummary = {
   all: 214,
   folders: 12,
-  groups: { broken: 3, quiet: 9, never: 27, loved: 12 },
+  groups: { broken: 3, quiet: 9, never: 27, noisy: 4, loved: 12 },
   week: { articles: 1840, opened: 63, few: 20 },
 }
 const fetching = { every: 30, choices: [15, 30, 60, 180, 360, 720, 1440] }
@@ -87,6 +95,41 @@ export const Card: StoryObj = {
   render: () => (
     <div className="bg-canvas p-4 lg:p-8">
       <Care {...props} opened="quanta" />
+    </div>
+  ),
+}
+
+/** The fix of a care group, and the folders proposed for the sources without one. */
+export const Broken: StoryObj = {
+  render: () => (
+    <div className="bg-canvas p-4 lg:p-8">
+      <Care {...props} shows="broken" />
+    </div>
+  ),
+}
+export const NeverRead: StoryObj = {
+  render: () => (
+    <div className="bg-canvas p-4 lg:p-8">
+      <Care {...props} shows="never" />
+    </div>
+  ),
+}
+export const LooseSources: StoryObj = {
+  render: () => (
+    <div className="bg-canvas p-4 lg:p-8">
+      <Care
+        {...props}
+        proposed={[
+          {
+            folder: 'Scienza',
+            sources: [
+              { id: 'apod', name: 'Astronomy Picture of the Day' },
+              { id: 'esa', name: 'ESA' },
+            ],
+          },
+          { folder: 'Tecnologia', sources: [{ id: 'simon', name: 'Simon Willison' }] },
+        ]}
+      />
     </div>
   ),
 }

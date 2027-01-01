@@ -4,18 +4,29 @@ import type { Shelf } from '../api'
 import type { Narrow } from './Narrow'
 import type { Place } from './place'
 
-// The reader's addresses, in one place: the pages beside the list (/library, /sources, /statistics, /galaxy, /explore, /podcasts) and what is kept (/memory), the place it opens on
+// The reader's addresses, in one place: the pages beside the list (/library, /sources, /statistics, /galaxy, /collections, /tidy, /explore, /podcasts, /fronts/ID) and what is kept (/memory), the place it opens on
 // (/?source=ID or /?watcher=ID), an article to open (/?item=ID) and an open article as a step in the history, so Back closes it.
 // Settings have their own (settings/route.ts) and lie over the reader: what is under them stays until they are left.
 
 /** A page in place of the list and the article. */
-export type Page = '/library' | '/sources' | '/statistics' | '/galaxy' | '/explore' | '/podcasts'
+export type Page =
+  '/library' | '/sources' | '/statistics' | '/galaxy' | '/collections' | '/tidy' | '/explore' | '/podcasts' | '/fronts'
 
-const pages = ['/library', '/sources', '/statistics', '/galaxy', '/explore', '/podcasts'] as const
+const pages = [
+  '/library',
+  '/sources',
+  '/statistics',
+  '/galaxy',
+  '/collections',
+  '/tidy',
+  '/explore',
+  '/podcasts',
+] as const
 
 export function pageAt(): Page | null {
   if (memoryFront()) return '/library'
   if (podcastAt() !== undefined) return '/podcasts'
+  if (frontAt()) return '/fronts'
   return pages.find((p) => p === location.pathname) ?? null
 }
 
@@ -26,6 +37,14 @@ function podcastAt(): string | undefined {
   if (top === 'listen') return ''
   return top === 'podcasts' ? decodeURIComponent(id) : undefined
 }
+
+/** The front page shown, by its id. */
+function frontAt(): string | undefined {
+  const [, top, id] = location.pathname.split('/')
+  return top === 'fronts' && id ? decodeURIComponent(id) : undefined
+}
+
+export const frontAddress = (id: string) => `/fronts/${encodeURIComponent(id)}`
 
 /** What is lined up to hear, in the place of a podcast's id. */
 export const queueAt = 'next'
@@ -108,8 +127,15 @@ export function stepBack(otherwise: () => void, only?: string) {
   else otherwise()
 }
 
-type At = { page: Page | null; tab: Tab; narrow: Narrow; memory?: MemoryAt; podcast?: string }
-const at = (): At => ({ page: pageAt(), tab: tabAt(), narrow: narrowAt(), memory: memoryAt(), podcast: podcastAt() })
+type At = { page: Page | null; tab: Tab; narrow: Narrow; memory?: MemoryAt; podcast?: string; front?: string }
+const at = (): At => ({
+  page: pageAt(),
+  tab: tabAt(),
+  narrow: narrowAt(),
+  memory: memoryAt(),
+  podcast: podcastAt(),
+  front: frontAt(),
+})
 
 /** What is in place of the list and the article, following the address: a page and, in the library, which part, or the
  * memory. Back and Forward change it, and choosing one makes a step. onPlace gives back the list of a step come to
@@ -152,6 +178,7 @@ export function usePage(onPlace: (place: Place) => void) {
     show({ page: '/library', tab, narrow }, tabAddress(tab, narrow), instead)
   const goPodcast = (id: string, instead?: boolean) =>
     show({ page: '/podcasts', podcast: id }, podcastAddress(id), instead)
+  const goFront = (id: string, instead?: boolean) => show({ page: '/fronts', front: id }, frontAddress(id), instead)
   const goMemory = (to: MemoryAt, instead?: boolean) =>
     inside(to) ? show({ page: null, memory: to }, memoryAddress(to), instead) : goLibrary('kept', instead)
   /** Makes room for an article opened from a page: a step on the reader's own address, so Back is on the page. */
@@ -163,7 +190,7 @@ export function usePage(onPlace: (place: Place) => void) {
     }
     setShown({ page: null, tab: 'recent', narrow: {} })
   }
-  return { ...shown, go, goLibrary, goMemory, goPodcast, goArticle }
+  return { ...shown, go, goLibrary, goMemory, goPodcast, goFront, goArticle }
 }
 
 /** Keeps the list shown in its step of the history, so that Back from a page is on that list and not on another. */

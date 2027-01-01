@@ -1,3 +1,4 @@
+import { inHand } from '../sources/inHand'
 import { useCallback, useRef, useState } from 'react'
 import { api, Refusal, type FoundSite, type Source } from '../api'
 
@@ -81,5 +82,6 @@ export type Discover = ReturnType<typeof useDiscover>
  * (@name@server) is an address. */
 export function isSubject(written: string): boolean {
   const w = written.trim()
-  return w !== '' && !/^[@]|:\/\/|^localhost\b/.test(w) && (/\s/.test(w) || !/[.:]/.test(w))
+  const has = inHand(w)
+  return w !== '' && !has.one && !has.many
 }

@@ -209,3 +209,105 @@ is in and to those in it. The person SHALL be able to go back over the highlight
 
 - **WHEN** a collection holds a book and no article
 - **THEN** its page lists the book, and does not say that it is empty
+
+### Requirement: Shaping the collections
+
+A person SHALL be able to make a collection with nothing in it, call one otherwise, put it inside another or take it out, join two in one, give
+one a colour, put them in an order and delete one, in the app, the API, MCP and the CLI. What was in a collection SHALL be in it under its new
+name, with what is in those below it, its pin, its rules and the address it is shared at. Joining SHALL be asked for: a name that another
+collection has SHALL otherwise be refused. Deleting a collection SHALL delete those below it, and SHALL leave in Read, and in any other
+collection, all that was in them; what is kept SHALL stay kept, and a rule that did nothing else SHALL be paused. The AI SHALL NOT make again a collection the
+person deleted. A collection made by hand, or given a colour or a place in the order, SHALL stay listed when it is empty. Renaming, moving inside, joining and
+deleting SHALL be taken back whole for as long as the server remembers them, the last 20, without undoing what was filed meanwhile.
+
+#### Scenario: Another name
+
+- **WHEN** a person calls "Tech" "Technology", while "Tech/Databases" has articles and a rule puts new ones there
+- **THEN** both collections have their new names with every article they had, and the rule puts the next ones in "Technology/Databases"
+
+#### Scenario: The name of another
+
+- **WHEN** a person gives a collection the name of another
+- **THEN** the app says that they will become one before doing it, and the API refuses it unless it is asked to join them
+
+#### Scenario: Deleted and taken back
+
+- **WHEN** a person deletes a collection, puts an article in another, and takes the deletion back
+- **THEN** the collection has all it had, and that article stays where it was put
+
+#### Scenario: Inside a shared one
+
+- **WHEN** a person puts a collection inside one that is shared, or joins it to that
+- **THEN** the app says first that whoever has the address will read these too
+
+#### Scenario: Two shared ones joined
+
+- **WHEN** a person joins a shared collection to another
+- **THEN** the address of the one that went in ends, and the other keeps its own, or has none if it was not shared
+
+### Requirement: The page of every collection
+
+The app SHALL have a page at `/collections` with every collection that is in no other, in the person's order, or by name until they choose one. Each SHALL show
+the pictures of the last things in it, or their titles on its colour, its name and the names of those right inside it, and SHALL open its own
+page. Nothing SHALL be counted. With a mouse a collection SHALL be dragged between two to put it there, or onto another to put it
+inside; its menu SHALL do the same without dragging. Every list of collections in the app SHALL follow the same order. A
+collection without a colour of its own SHALL have that of the one it is in, or the one that goes with its name, wherever it is named.
+
+#### Scenario: Ordered
+
+- **WHEN** a person drags "Work" before "Cooking"
+- **THEN** "Work" comes first there, in the menu that files an article and wherever collections are listed, on every device
+
+#### Scenario: Nothing in it
+
+- **WHEN** a person makes a collection and puts nothing in it
+- **THEN** it is there, on its colour, after a day too
+
+### Requirement: Tidying what was never filed
+
+The app SHALL have a page with every article and every other thing that is kept or put off and is in no collection. Those alike SHALL be in groups: with a
+collection of the person when it holds things like them, or else as a new one, whose name the person can change. The person SHALL leave out of
+a group what does not belong, file a group with one press or all of them, file one in another collection, and take it back. What resembles nothing SHALL be
+listed apart, to be chosen and filed by hand. Nothing SHALL be filed without the person, and no AI SHALL be asked. The API, MCP and the CLI SHALL give the
+same groups.
+
+#### Scenario: One press
+
+- **WHEN** a person put off three articles on space and has a collection with others on it
+- **THEN** the three are under that collection, and one press puts them there
+
+#### Scenario: A new one
+
+- **WHEN** several things are alike and no collection holds their like
+- **THEN** they are a group with a name for a new collection, or a place to write it
+
+#### Scenario: Taken back
+
+- **WHEN** a person files every group and then undoes it
+- **THEN** all of it is unfiled again and back on the page
+
+#### Scenario: Nothing to do
+
+- **WHEN** all that is kept or put off is in a collection
+- **THEN** the page says so
+
+### Requirement: The likely collections first
+
+Wherever a person chooses a collection for something, those that hold things like it SHALL come first, marked, and what is written in the field SHALL leave
+only those with it in their name, whatever the capitals and the accents. A suggestion that comes late SHALL NOT move the list. The arrows
+SHALL go through the list from the field.
+
+#### Scenario: Filing from the keyboard
+
+- **WHEN** a person on an article presses `c`, writes "spa" and presses the down arrow and Enter
+- **THEN** the article is in "Science/Space"
+
+### Requirement: Many kept things at once
+
+A person SHALL be able to choose many kept things in a list, or all of it, put them in a collection or take them out of one, and take them out of the
+memory after a question. One undo SHALL give each back its collections, its note, its highlights and its text.
+
+#### Scenario: Taken out and back
+
+- **WHEN** a person takes ten things out of the memory and undoes it
+- **THEN** the ten are kept as before, with their notes, highlights and collections

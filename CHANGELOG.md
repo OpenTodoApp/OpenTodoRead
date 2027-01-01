@@ -5,6 +5,58 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Front pages: more pages like Today, each for a theme of yours.** Say what one is about in your words, or give it words, folders, collections or
+  sources, and it is in the sidebar with up to five articles a day on that theme, and then it ends. You see what it would hold while you write. It works without an
+  AI, by what articles mean; with yours, the AI chooses. A list already open becomes one with **Make a front page of it**. Also with `otr front`, the API and MCP.
+- **Your collections, as you want them.** A new page, **Collections**, shows them all with what is in them. Make one before you have anything to put
+  there, give it another name or a colour, put it inside another, join two, drag them into your own order, or delete one: its articles stay in Read.
+  Rules, pins and shared addresses follow, and one press takes any of it back. The guide: [Collections](docs/guide/collections.md).
+- *For scripts and agents:* `POST`, `PUT`, `PATCH` and `DELETE` on `/api/v1/labels`, `covers=true` on `GET /api/v1/labels`, which now follows the person's order
+  and lists empty collections too; `otr labels -make`, `-rename`, `-merge`, `-hue`, `-arrange` and `-remove`; the tool `change_collection`.
+- **Tidy up, without the work.** In Collections, **Tidy up** gathers what you kept or put off and never filed, in groups, each with the collection it
+  belongs in or a name for a new one. One press files a group, another files them all, and it can be undone. It needs no AI.
+- **The right collection comes first** wherever you file something, and a few letters find any other. `c` opens the choice on an article, and `z` takes
+  back the last change.
+- **Choose many of the things you kept,** and put them all in a collection or take them out of the memory, with an undo.
+- *For scripts and agents:* `GET /api/v1/tidy` and `GET /api/v1/labels/suggested`; `kept` and `forget` in `POST /api/v1/items/bulk`; `otr tidy`, and `kept:ID`
+  and `forget` in `otr change`; the tool `suggest_collections`, and `kept` and `forget` in `change_articles`.
+- **Add a source with whatever you have in hand.** A video gives its channel, an article its site, a link copied from Feedly or Inoreader the feed inside
+  it, a page on GitHub the project's releases. On 109 real addresses of every kind, Read now finds the feed of 80, and before of 55. Most of the others are on
+  networks that give no feed, such as Instagram or X: Read says which, and offers to look for the name on the web.
+- **Many sources at once.** Paste a message full of links, or open or drop a file (the OPML of another reader, the bookmarks of a browser, any text): each
+  source appears as it is found, and one press follows those you leave ticked.
+- **Somewhere to start.** Ten subjects, each with a few sources chosen by hand, in Italian and English, on the first screen and where you add a source.
+- **The articles of what you just followed appear by themselves,** and a feed that does not answer right now can be followed all the same.
+- **Put right a whole group of sources in one press.** On the Sources page, those that do not work are tried again and looked for at a new address on their
+  site, keeping their articles; those gone quiet or never read are unfollowed together, after asking once more. A new group, **Too noisy**, has those
+  that write five or more articles a day of which you open hardly any, and gives them less room in your five.
+- **Folders for the sources without one.** Under **No folder**, Read proposes one of your folders for each source that fits, from what it writes.
+- **The list of sources has an order:** writes most, read least, silent longest, by name.
+- *For scripts and agents:* `POST /api/v1/sources/{id}/mend` and `GET /api/v1/sources/folders`; `otr sources -mend` and `-tidy`; the tools
+  `mend_source` and `propose_folders`. `care` of a source can now be `noisy`.
+- *For scripts and agents:* `POST /api/v1/sources/look`, `POST /api/v1/sources/many` and `GET /api/v1/sources/starters`; `otr preview` and `otr add` with
+  several addresses or `-file`, and `otr starters`; the tools `preview_sources`, `follow_sources` and `starter_sources`.
+- **Hard texts read well.** Formulas are drawn, also those a page writes in TeX. The number of a note opens the note where you are, without losing the
+  line. Code has colours and a button to copy it, tables keep their words whole on a phone, a YouTube video inside an article plays in its
+  place, and texts in Arabic or Hebrew start from the right. Articles already on your server keep the text they were saved with: formulas and videos
+  come with the new ones.
+- **Look at the pictures.** Press one to see it as large as your screen, and go through all those of the article with the arrows or a
+  swipe. Two taps, two fingers or the wheel bring it closer. Galleries are a grid, thumbnails of Wikipedia are as wide as the text, and large photographs that did
+  not come now do, up to 25 MB.
+- **The contents beside the text.** A long article alone in a wide window has its chapters in the margin, with the one you are in and the minutes
+  left. After going to a chapter, one press brings you back to where you were.
+- **On to the next article.** Pull past the end of an article on a phone, or press the space bar there once more, and the next one opens at once.
+- **Highlight from the keyboard.** `.` and `,` go from paragraph to paragraph, `h` highlights it and `a` writes a note on it, or on the words you
+  selected. Any key you had chosen yourself keeps doing what you gave it.
+- **The minutes to read are true.** They were counted on everything a page is made of, its links too: a page of Wikipedia said 206 minutes
+  for what takes 72. Rules and filters by minutes (`minutes:<10`) go by the new count. Nothing is counted again for the days already in your statistics.
+- **Work from the Galaxy.** Draw around some stars and mark those articles read, keep them or put them in a collection, all at once and
+  with a way back. Colour the map by theme, collection or source; come closer, and the stars open into cards with titles and pictures.
+  A collection shows the articles close to it that you have not filed yet, and a theme becomes a collection in one move. On a phone the
+  sky has the whole page, with the list on a sheet you pull up. **See in the Galaxy** takes you there from an article, a collection or a
+  source.
+- **Better names for the themes of the Galaxy**: the words closest to what a theme is about, and no longer those of a single title.
+
 ## 0.13.0 - 2027-01-01
 
 - **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no

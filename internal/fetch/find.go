@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -23,9 +24,18 @@ type Found struct {
 	// are all those the page has, the most likely first.
 	List  string
 	Lists []feed.List
+	// Gone says that there is no page at the address, and this is the feed of its site: a guess to show, not to follow unseen.
+	Gone bool
 	// Proxy says that the site answered only through the owner's proxy.
 	Proxy bool
+	// Silent says that the feed is there but does not answer now: it is without Feed, for the fetcher to ask later.
+	Silent bool
 }
+
+// ClosedError says that the address is of a network that gives other apps no feed.
+type ClosedError struct{ Network string }
+
+func (c ClosedError) Error() string { return c.Network + " gives no feed to other apps" }
 
 // ErrNoFeed says that no feed was found from the address, nor a list of articles on its page.
 var ErrNoFeed = errors.New("no feed at this address")
@@ -61,7 +71,12 @@ const (
 func (f *Fetcher) Find(ctx context.Context, address, list string, login *outbound.Login) (*Found, error) {
 	found, err := f.find(ctx, address, list, login, false)
 	var asks *LoginError
-	if err == nil || !f.Client.HasProxy() || ctx.Err() != nil || errors.Is(err, outbound.ErrRefused) ||
+	if err == nil && found.Silent && f.Client.HasProxy() && ctx.Err() == nil {
+		if again, err := f.find(ctx, address, list, login, true); err == nil {
+			return again, nil
+		}
+	}
+	if err == nil || !f.Client.HasProxy() || ctx.Err() != nil || errors.As(err, new(ClosedError)) || errors.Is(err, outbound.ErrRefused) ||
 		errors.Is(err, ErrNoFeed) || errors.Is(err, ErrNoAddress) || errors.Is(err, feed.ErrNoList) || errors.Is(err, feed.ErrPath) || errors.As(err, &asks) {
 		return found, err
 	}
@@ -79,7 +94,7 @@ func (f *Fetcher) find(ctx context.Context, address, list string, login *outboun
 }
 
 func (f *Fetcher) findFeed(ctx context.Context, address, list string, login *outbound.Login, proxy bool) (*Found, error) {
-	address = strings.TrimSpace(address)
+	address = feed.InHand(address)
 	if page, asks := feed.Account(address); page != "" {
 		address = f.accountPage(ctx, page, asks, proxy)
 	}
@@ -106,9 +121,22 @@ func (f *Fetcher) findFeed(ctx context.Context, address, list string, login *out
 	} else if chosen != nil {
 		return &Found{URL: address, Title: titleOr(chosen.Title, u), SiteURL: address, Feed: chosen, Proxy: proxy}, nil
 	}
+	if name := feed.Closed(u); name != "" {
+		return nil, ClosedError{name}
+	}
 	s := &search{f: f, login: login, proxy: proxy, asked: map[string]bool{}}
 	if found := s.platform(ctx, u); found != nil {
 		return found, nil
+	}
+	if s.busy != nil {
+		if s.busy.SiteURL == "" {
+			name := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.") + strings.TrimSuffix(u.Path, "/")
+			if sub, ok := strings.CutPrefix(s.busy.URL, "https://www.reddit.com/"); ok {
+				name = strings.TrimSuffix(sub, "/.rss")
+			}
+			s.busy.Title, s.busy.SiteURL = name, u.String()
+		}
+		return s.busy, nil // the address itself says which feed it is
 	}
 	s.asks = nil // a platform's refusal says nothing of the page the person typed
 	a, found, err := f.look(ctx, address, login, proxy)
@@ -129,6 +157,13 @@ func (f *Fetcher) findFeed(ctx context.Context, address, list string, login *out
 				return found, nil
 			}
 			if found := s.usual(ctx, refused.at, true); found != nil {
+				return found, nil
+			}
+		}
+		// An article taken away, or an address with a slip in it: the site is still there.
+		if errors.Is(err, ErrNoFeed) && strings.Trim(u.Path, "/") != "" {
+			if found := s.siteOf(ctx, u); found != nil {
+				found.Gone = true
 				return found, nil
 			}
 		}
@@ -160,6 +195,10 @@ type search struct {
 	// empty and silent are feeds to fall back on: one without articles yet, or with comments only, and one nobody wrote
 	// in for years.
 	empty, silent *Found
+	// busy is a feed the page or the platform names, whose server cannot answer now.
+	busy *Found
+	// comments are the feeds of comments of the page, which no guess may take for the site's.
+	comments []string
 	// asks says that a feed the page names wants a name and a password.
 	asks *LoginError
 }
@@ -167,7 +206,7 @@ type search struct {
 // try asks for address and gives back the feed there, if it has articles, or the answer when it is a page.
 func (s *search) try(ctx context.Context, address string, named bool) (*Found, *outbound.Answer) {
 	s.mu.Lock()
-	if address == "" || s.asked[address] || len(s.asked) >= searchAsks {
+	if address == "" || s.asked[address] || !named && slices.Contains(s.comments, address) || len(s.asked) >= searchAsks {
 		s.mu.Unlock()
 		return nil, nil
 	}
@@ -176,6 +215,9 @@ func (s *search) try(ctx context.Context, address string, named bool) (*Found, *
 	a, found, err := s.f.look(ctx, address, s.login, s.proxy)
 	if asks := (*LoginError)(nil); named && errors.As(err, &asks) {
 		s.asks = asks
+	}
+	if refused := (statusError{}); named && errors.As(err, &refused) && (refused.status == 429 || refused.status >= 500) && s.busy == nil {
+		s.busy = &Found{URL: address, Proxy: s.proxy, Silent: true} // whoever asked names it
 	}
 	if err != nil || found == nil {
 		return nil, a
@@ -213,6 +255,26 @@ func (s *search) platform(ctx context.Context, u *url.URL) *Found {
 	if found, _ := s.try(ctx, feed.Known(u), true); found != nil {
 		return found
 	}
+	if video := feed.Embed(u); video != "" {
+		_, a := s.try(ctx, video, false)
+		if a == nil {
+			return nil
+		}
+		author, err := url.Parse(feed.Author(a.Body))
+		if err != nil || author.Host == "" || feed.Embed(author) != "" {
+			return nil
+		}
+		if found := s.platform(ctx, author); found != nil {
+			return found
+		}
+		if _, page := s.try(ctx, author.String(), false); page != nil {
+			if found := s.hinted(ctx, feed.Discover(page.Body, page.URL)); found != nil {
+				return found
+			}
+			s.named(page)
+		}
+		return nil
+	}
 	if apple := feed.ApplePodcast(u); apple != "" {
 		if _, a := s.try(ctx, apple, true); a != nil {
 			found, _ := s.try(ctx, feed.PodcastFeed(a.Body), true)
@@ -240,12 +302,22 @@ func (s *search) site(ctx context.Context, a *outbound.Answer) (*Found, error) {
 	if s.asks != nil {
 		return nil, s.asks
 	}
+	if s.busy != nil { // what the page names stands before what could be guessed
+		s.named(a)
+		return s.busy, nil
+	}
+	s.comments = h.Comments
 	root := strings.Trim(a.URL.Path, "/") == ""
 	if found := s.usual(ctx, a.URL, root); found != nil {
 		return found, nil
 	}
 	if found, _ := s.try(ctx, feed.InPage(a.Body, a.URL), false); found != nil {
 		return found, nil
+	}
+	if h.Article && !root { // whoever brings an article wants the site it is from, not the links beside it
+		if found := s.siteOf(ctx, a.URL); found != nil {
+			return found, nil
+		}
 	}
 	lists, err := feed.Lists(a.Body, a.ContentType, a.URL)
 	hasList := err == nil && len(lists) > 0
@@ -275,10 +347,41 @@ func (s *search) site(ctx context.Context, a *outbound.Answer) (*Found, error) {
 		return pageFound(a.URL, s.proxy, lists), nil
 	case s.empty != nil:
 		return s.empty, nil
+	case s.commented(ctx, h) != nil:
+		return s.empty, nil
 	case s.silent != nil:
 		return s.silent, nil
 	}
 	return nil, ErrNoFeed
+}
+
+// siteOf is the feed of the site that an article is on: the one its first page names, or one at a usual address.
+func (s *search) siteOf(ctx context.Context, article *url.URL) *Found {
+	first := (&url.URL{Scheme: article.Scheme, Host: article.Host, Path: "/"}).String()
+	found, page := s.try(ctx, first, false)
+	if found == nil && page != nil {
+		found = s.hinted(ctx, feed.Discover(page.Body, page.URL))
+	}
+	if found == nil {
+		found = s.usual(ctx, article, true)
+	}
+	return found
+}
+
+// named gives the feed that does not answer now the name and the address of the page that names it.
+func (s *search) named(page *outbound.Answer) {
+	if s.busy != nil {
+		s.busy.Title = titleOr(strings.TrimSuffix(feed.Discover(page.Body, page.URL).Title, " - YouTube"), page.URL)
+		s.busy.SiteURL = page.URL.String()
+	}
+}
+
+// commented falls back on the comments of a page that has nothing else: somebody may want to follow just them.
+func (s *search) commented(ctx context.Context, h feed.Hints) *Found {
+	if len(h.Comments) > 0 {
+		s.try(ctx, h.Comments[0], true)
+	}
+	return s.empty
 }
 
 // hinted follows what a page says of its feeds. A link may lead to a page that lists many, by subject.

@@ -5,7 +5,7 @@ import { en as words } from '../i18n/words'
 import { PlayerContext } from '../player/usePlayer'
 import { still } from '../player/still'
 import { ArticleView } from './ArticleView'
-import { chaptersOf } from './contents'
+import { chaptersOf, inSight } from './contents'
 
 const text = (html: string) => {
   const el = document.createElement('div')
@@ -50,6 +50,18 @@ describe('the chapters of a text', () => {
     // Of too many, the deepest go first.
     const wide = chaptersOf(text(`<h1>Part</h1>${'<h2>A</h2>'.repeat(99)}`.repeat(4) + p(9)), 60)
     expect(wide.map((c) => c.name)).toEqual(['Part', 'Part', 'Part', 'Part'])
+  })
+})
+
+describe('the chapters in the margin', () => {
+  const all = [0, 1, 2, 2, 1, 2, 1].map((depth, at) => ({ name: `${at}`, depth, at }))
+
+  it('are the first ones, and the parts of the one being read', () => {
+    // One title over everything: what is under it is always there.
+    expect(inSight(all, -1)).toEqual([0, 1, 4, 6])
+    expect(inSight(all, 1)).toEqual([0, 1, 2, 3, 4, 6])
+    expect(inSight(all, 3)).toEqual([0, 1, 2, 3, 4, 6])
+    expect(inSight(all, 5)).toEqual([0, 1, 4, 5, 6])
   })
 })
 

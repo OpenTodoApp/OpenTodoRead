@@ -1,7 +1,7 @@
 import { MOD, scopeOf, shortcutsWith, type Scope, type Shortcut, type ShortcutId } from './shortcuts'
 
 /** What each key does now. One that answers false did nothing, and the key keeps its use in the browser. */
-export type Handlers = Partial<Record<ShortcutId, () => boolean | void>>
+export type Handlers = Partial<Record<ShortcutId, (e: KeyboardEvent) => boolean | void>>
 
 /** How long g waits for the letter after it, as in OpenTodo. */
 const WAIT = 800
@@ -52,7 +52,7 @@ export function keyPresses() {
     // A key a control has used, or one that writes a character with an input method, is not ours.
     if (e.defaultPrevented || e.isComposing) return
     if (isMod(e, 'k')) {
-      if (document.querySelector('dialog[open]') || !handlers.commands || handlers.commands() === false) return
+      if (document.querySelector('dialog[open]') || !handlers.commands || handlers.commands(e) === false) return
       return e.preventDefault()
     }
     if (at?.closest(TYPING) || document.querySelector('dialog[open]')) return
@@ -66,14 +66,14 @@ export function keyPresses() {
     const does = (scope: Scope) => shortcuts.find((s) => scopeOf(s) === scope && s.keys.includes(pressed))
     for (const s of [does(here), here === 'everywhere' ? undefined : does('everywhere')]) {
       const run = s && handlers[s.id]
-      if (!run || run() === false) continue
+      if (!run || run(e) === false) continue
       e.preventDefault()
       return
     }
-    // The letter after g is spent, also when it leads nowhere: g then x skips nothing.
-    if (waiting && !/^(Ctrl|Alt)\+/.test(key)) e.preventDefault()
-    // Only who has places to go waits for their letter.
-    else if (key === 'g' && shortcuts.some((s) => handlers[s.id] && s.keys.some((k) => k.startsWith('g '))))
-      since = e.timeStamp
+    const goes = shortcuts.some((s) => handlers[s.id] && s.keys.some((k) => k.startsWith('g ')))
+    // The letter after g is spent, also when it leads nowhere: g then x skips nothing. Who has no places to go (a page's
+    // own keys) lets it through to who has.
+    if (waiting && !/^(Ctrl|Alt)\+/.test(key)) return void (goes && e.preventDefault())
+    if (key === 'g') since = e.timeStamp
   }
 }

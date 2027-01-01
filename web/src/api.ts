@@ -130,7 +130,7 @@ export type Login = { name: string; password: string }
 /** When a source's articles are read whole from their pages, if its feed cuts them. */
 export type Pages = 'opened' | 'always' | 'never'
 /** The care group of a source: its fetch fails, it wrote nothing in 30 days, it is never opened, or it is loved. */
-export type Care = 'broken' | 'quiet' | 'never' | 'loved'
+export type Care = 'broken' | 'quiet' | 'never' | 'noisy' | 'loved'
 /** The whole of what a person follows. */
 export type CareSummary = {
   all: number
@@ -139,6 +139,10 @@ export type CareSummary = {
   /** The last 7 days: articles in, opened, and how many sources gave 80% of those opened. */
   week: { articles: number; opened: number; few: number }
 }
+/** One of the person's folders, and the sources without one that fit in it. */
+export type FolderFor = { folder: string; sources: { id: string; name: string }[] }
+/** What became of a broken source: it works, it works at a new address, or still not. */
+export type Mended = 'works' | 'moved' | 'still'
 /** What a source would bring, before following it. */
 export type Preview = {
   url: string
@@ -146,6 +150,8 @@ export type Preview = {
   siteUrl: string
   description?: string
   following: boolean
+  /** Its feed does not answer now: its articles come once it does. */
+  waiting?: boolean
   perDay: number
   minutes: number
   articles: { title: string; url: string; published?: string }[]
@@ -162,6 +168,29 @@ export type Preview = {
   parts?: PagePart[]
   /** Bluesky or Mastodon, when it is an account there: it may follow others. */
   network?: string
+}
+/** An address among many, and the source there, or the code of why there is none. */
+export type Looked = {
+  address: string
+  url?: string
+  title?: string
+  siteUrl?: string
+  folder?: string
+  list?: string
+  watch?: string
+  proxy?: boolean
+  perDay?: number
+  latest?: string
+  following?: boolean
+  waiting?: boolean
+  problem?: string
+  network?: string
+}
+/** A few sources on a subject, chosen by hand, to start from. */
+export type Starter = {
+  id: string
+  name: string
+  sources: { title: string; url: string; siteUrl: string; lang: string; following?: boolean }[]
 }
 /** The accounts that one of Bluesky or Mastodon follows; `left` are those of networks without a feed. */
 export type Follows = {
@@ -194,7 +223,7 @@ export type Fetching = { every: number; choices: number[]; proxy?: boolean }
 /** The five of today: what chose them, and why the AI did not when it was asked to. */
 /** One reason an article is a candidate for the five, said in words, with its weight in the choice. */
 export type Signal = {
-  kind: 'covered' | 'echo' | 'taste' | 'rule' | 'recent' | 'source' | 'only'
+  kind: 'covered' | 'echo' | 'taste' | 'rule' | 'recent' | 'source' | 'only' | 'words' | 'about'
   text: string
   weight: number
 }
@@ -214,6 +243,30 @@ export type Today = {
   /** The person is back after days away: the five are of all of them, and rest is how many others came in meanwhile. */
   away?: { since: string; until: string; days: number; rest: number }
 }
+/** What a front page draws from: an article fits when it comes from one of the places and is on the subject (says one of
+ * the words, or is about it); with either, one of the two is enough. */
+export type FrontDraws = {
+  about: string
+  words: string[]
+  except: string[]
+  sources: string[]
+  folders: string[]
+  collections: string[]
+  either: boolean
+}
+/** A page like Today that the person made for a theme. */
+export type Front = FrontDraws & { id: string; name: string }
+/** It with its articles of the day; more says that there are others to ask for. */
+export type FrontPage = Front & {
+  picks: Chosen[]
+  by: 'rules' | 'ai' | ''
+  pickedAt: string
+  note?: string
+  more: boolean
+}
+/** What a front page would hold now; fits is how many unread articles of the last 30 days fit, and ai that the AI will
+ * choose among them. */
+export type FrontTrial = { picks: Chosen[]; fits: number; ai: boolean }
 /** How the five are chosen: each signal's weight (0 off, 1 usual, 2 twice), what the corrections taught, the prompt. */
 export type How = {
   signals: { kind: Signal['kind']; weight: number }[]
@@ -415,7 +468,25 @@ export type RulePreview = {
 export type Suggestion = { key: string; sourceId: string; source: string; word: string; skipped: number }
 /** A collection the AI put an article in; temporary when the AI made it too and the person has not made it theirs. */
 export type AILabel = { label: string; temporary?: boolean }
-export type LabelCount = AILabel & { unread: number; shared?: boolean }
+export type LabelCount = AILabel & {
+  unread: number
+  shared?: boolean
+  /** The colour the person gave it. */
+  hue?: Hue
+  /** What it shows of itself, when asked for. */
+  cover?: LabelCover
+}
+/** The pictures and the titles of the last things in a collection, and how many it holds. */
+export type LabelCover = { pictures: string[]; titles: string[]; holds: number }
+/** What a change to a collection did, and the name that takes it back. */
+/** Articles, and kept things by their own id. */
+export type About = { ids?: number[]; kept?: number[] }
+/** Something in no collection: an article, by its id, what is kept, by its own, or both. */
+export type Loose = { id?: number; kept?: number; title: string; source: string; published?: string }
+/** Things that belong together, in a collection or in a new one, whose name may be empty. */
+export type TidyGroup = { label: string; new?: boolean; things: Loose[] }
+export type Tidy = { groups: TidyGroup[]; rest: Loose[] }
+export type LabelChanged = { label: string; changed: number; undo?: string }
 /** Where a collection is shared: whoever has the address reads it as a feed. */
 export type LabelFeed = { url: string; whole: boolean; since: string }
 
@@ -647,11 +718,14 @@ export class Refusal extends Error {
   readonly code: string
   /** The address it is about, when it may not be the one asked for. */
   readonly url?: string
-  constructor(status: number, code: string, message: string, url?: string) {
+  /** The network that gives no feed, with the code closed_site. */
+  readonly network?: string
+  constructor(status: number, code: string, message: string, url?: string, network?: string) {
     super(message)
     this.status = status
     this.code = code
     this.url = url
+    this.network = network
   }
 }
 
@@ -752,8 +826,13 @@ async function call<T>(
   }
   heard(r)
   if (r.status === 204) return undefined as T
-  const json = (await r.json().catch(() => ({}))) as { error?: { code: string; message: string; url?: string } }
-  if (!r.ok) throw new Refusal(r.status, json.error?.code ?? 'internal', json.error?.message ?? '', json.error?.url)
+  const json = (await r.json().catch(() => ({}))) as {
+    error?: { code: string; message: string; url?: string; network?: string }
+  }
+  if (!r.ok) {
+    const e = json.error
+    throw new Refusal(r.status, e?.code ?? 'internal', e?.message ?? '', e?.url, e?.network)
+  }
   return json as T
 }
 
@@ -773,14 +852,19 @@ export type EngineId = 'tavily' | 'brave' | 'exa' | 'searxng'
 export type Engine = { engine: EngineId | ''; url?: string; hasKey: boolean; ready: boolean }
 export type EngineInput = { engine: EngineId; url?: string; key?: string }
 
-/** Searches the web for sites about a subject, and calls onSite with each as it is found. */
-async function discover(about: string, lang: string, onSite: (site: FoundSite) => void, signal: AbortSignal) {
+/** Asks for something that comes a line at a time, and calls onLine with each until the one that says it is done. */
+async function lines<T extends { done?: boolean }>(
+  path: string,
+  body: unknown,
+  onLine: (line: T) => void,
+  signal: AbortSignal,
+) {
   let r: Response
   try {
-    r = await fetch('/api/v1/discover', {
+    r = await fetch(path, {
       method: 'POST',
       headers: { Accept: 'application/x-ndjson, application/json', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ about, lang }),
+      body: JSON.stringify(body),
       signal,
     })
   } catch {
@@ -797,12 +881,12 @@ async function discover(about: string, lang: string, onSite: (site: FoundSite) =
     for (let rest = ''; ;) {
       const { value, done } = await reader.read()
       if (done) break
-      const lines = (rest + value).split('\n')
-      rest = lines.pop() ?? ''
-      for (const line of lines) {
-        const said = JSON.parse(line) as { site?: FoundSite; done?: boolean }
-        if (said.site) onSite(said.site)
+      const whole = (rest + value).split('\n')
+      rest = whole.pop() ?? ''
+      for (const line of whole) {
+        const said = JSON.parse(line) as T
         if (said.done) return
+        onLine(said)
       }
     }
   } catch {
@@ -811,8 +895,35 @@ async function discover(about: string, lang: string, onSite: (site: FoundSite) =
   throw new Refusal(0, 'offline', '')
 }
 
+/** Searches the web for sites about a subject, and calls onSite with each as it is found. */
+const discover = (about: string, lang: string, onSite: (site: FoundSite) => void, signal: AbortSignal) =>
+  lines<{ site?: FoundSite; done?: boolean }>(
+    '/api/v1/discover',
+    { about, lang },
+    (l) => l.site && onSite(l.site),
+    signal,
+  )
+
+/** Looks at everything a text has in it: how many there are, how many are left out and whether it is the list of another app, then each as it is known. */
+const lookAtMany = (
+  text: string,
+  /** How many addresses were looked at before. */
+  from: number,
+  onTotal: (total: number, left: number, listed: boolean) => void,
+  onSource: (s: Looked) => void,
+  signal: AbortSignal,
+) =>
+  lines<{ total?: number; left?: number; listed?: boolean; source?: Looked; done?: boolean }>(
+    '/api/v1/sources/look',
+    { text, from: from || undefined },
+    (l) => (l.source ? onSource(l.source) : onTotal(l.total ?? 0, l.left ?? 0, !!l.listed)),
+    signal,
+  )
+
 /** Whether Read asks somewhere for the source: not of what the person saved, nor of what the watchers found on the web. */
 export const fetched = (s: Source) => s.url !== 'saved:' && s.url !== 'web:'
+
+const appLanguage = () => document.documentElement.lang || 'en'
 
 export const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
@@ -955,6 +1066,9 @@ export type GalaxyStar = {
   published: string
   read?: boolean
   later?: boolean
+  /** None for what was kept from elsewhere. */
+  sourceId?: string
+  collections?: string[]
   x: number
   y: number
   theme: number
@@ -1026,6 +1140,8 @@ export const api = {
     ),
   /** The person's own order of the folders and of the sources in each; none is by name again. */
   arrange: (folders: Arranged[]) => call<{ sources: Source[] }>('PUT', '/api/v1/sources/order', { folders }),
+  mendSource: (id: string) => call<{ outcome: Mended; url: string }>('POST', `/api/v1/sources/${id}/mend`),
+  foldersForLoose: () => call<{ folders: FolderFor[] }>('GET', '/api/v1/sources/folders'),
   changeSources: (ids: string[], change: SourcesChange) =>
     call<{ sources: Source[]; care: CareSummary }>('POST', '/api/v1/sources/bulk', { ids, ...change }),
   otd: () => call<OTDView>('GET', '/api/v1/opentodo'),
@@ -1057,6 +1173,11 @@ export const api = {
   /** What an address would bring; with watch or words, what can be watched of a page. */
   previewSource: (url: string, login?: Login, look?: { watch: 'page' } | { words: string }) =>
     call<{ preview: Preview }>('POST', '/api/v1/sources/preview', { url, login, ...look }),
+  lookAtMany,
+  followMany: (sources: Pick<Looked, 'url' | 'title' | 'siteUrl' | 'folder' | 'list' | 'watch' | 'proxy'>[]) =>
+    call<{ added: number; skipped: number; full: boolean }>('POST', '/api/v1/sources/many', { sources }),
+  starters: (lang: string) =>
+    call<{ subjects: Starter[] }>('GET', `/api/v1/sources/starters?lang=${encodeURIComponent(lang)}`),
   follows: (account: string) => call<Follows>('GET', `/api/v1/sources/follows?account=${encodeURIComponent(account)}`),
   followFollows: (account: string, only: string[], folder: string) =>
     call<{ added: number }>('POST', '/api/v1/sources/follows', { account, only, folder }),
@@ -1099,11 +1220,18 @@ export const api = {
   itemIds: (p: Listed) => call<{ ids: number[] }>('GET', `/api/v1/items/ids?${listed(p)}`),
   /** One change to many articles; undo takes it back. Without until, what is put off waits for the person's time. */
   bulk: (p: {
-    ids: number[]
-    do: 'read' | 'new' | 'later' | 'skip' | 'keep' | 'label' | 'unlabel'
+    ids?: number[]
+    /** Kept things by their own id, to file them or take them out of the memory. */
+    kept?: number[]
+    do: 'read' | 'new' | 'later' | 'skip' | 'keep' | 'label' | 'unlabel' | 'forget'
     until?: string
     label?: string
   }) => call<{ changed: number; kept?: Record<number, number>; undo?: string }>('POST', '/api/v1/items/bulk', p),
+  /** The collections where these belong, by what is in each, best first. */
+  suggested: ({ ids = [], kept = [] }: About) =>
+    call<{ labels: string[] }>('GET', `/api/v1/labels/suggested?ids=${ids.slice(0, 50)}&kept=${kept.slice(0, 50)}`),
+  /** What was kept or put off and never filed, in groups that belong together. */
+  tidy: () => call<Tidy>('GET', '/api/v1/tidy'),
   undoBulk: (undo: string) => call<void>('POST', '/api/v1/items/bulk/undo', { undo }),
   /** Remembers the order of the list of a source or a folder. */
   setListOrder: (p: { source?: string; folder?: string; order?: Order; show?: ListShow }) =>
@@ -1144,7 +1272,15 @@ export const api = {
   shareLabel: (label: string, whole?: boolean) => call<{ feed: LabelFeed }>('PUT', feedPath(label), { whole }),
   renewLabelFeed: (label: string) => call<{ feed: LabelFeed }>('POST', `${feedPath(label)}/renew`),
   unshareLabel: (label: string) => call<void>('DELETE', feedPath(label)),
-  labels: () => call<{ labels: LabelCount[] }>('GET', '/api/v1/labels'),
+  labels: (covers = false) =>
+    call<{ labels: LabelCount[] }>('GET', covers ? '/api/v1/labels?covers=true' : '/api/v1/labels'),
+  makeLabel: (label: string, hue?: Hue) => call<{ label: string }>('POST', '/api/v1/labels', { label, hue }),
+  /** Another whole name, with which it goes inside another, or joins the one that has it; or another colour, '' for that
+   * of its name. */
+  changeLabel: (label: string, c: { to?: string; merge?: boolean; hue?: Hue | '' }) =>
+    call<LabelChanged>('PATCH', `/api/v1/labels/${encodeURIComponent(label)}`, c),
+  removeLabel: (label: string) => call<LabelChanged>('DELETE', `/api/v1/labels/${encodeURIComponent(label)}`),
+  orderLabels: (labels: string[]) => call<{ labels: LabelCount[] }>('PUT', '/api/v1/labels', { labels }),
   entities: () => call<{ entities: EntityCount[] }>('GET', '/api/v1/entities'),
   /** ai says whether there is one to write rules from a sentence and to judge what articles are about. */
   rules: () => call<{ rules: Rule[]; ai?: boolean }>('GET', '/api/v1/rules'),
@@ -1227,6 +1363,15 @@ export const api = {
       Purpose: 'prefetch',
     }),
   /** Skips what came in while the person was away, but the five. */
+  fronts: () => call<{ fronts: Front[] }>('GET', '/api/v1/fronts'),
+  front: (id: string) => call<FrontPage>('GET', `/api/v1/fronts/${encodeURIComponent(id)}?lang=${appLanguage()}`),
+  moreOfFront: (id: string) =>
+    patient<FrontPage>('POST', `/api/v1/fronts/${encodeURIComponent(id)}/more?lang=${appLanguage()}`),
+  previewFront: (d: FrontDraws) => call<FrontTrial>('POST', `/api/v1/fronts/preview?lang=${appLanguage()}`, d),
+  addFront: (f: FrontDraws & { name: string }) => call<Front>('POST', '/api/v1/fronts', f),
+  changeFront: (id: string, f: FrontDraws & { name: string }) =>
+    call<Front>('PATCH', `/api/v1/fronts/${encodeURIComponent(id)}`, f),
+  removeFront: (id: string) => call<void>('DELETE', `/api/v1/fronts/${encodeURIComponent(id)}`),
   skipRest: () => call<{ changed: number; undo?: string }>('POST', '/api/v1/today/skip-rest'),
   correct: (id: number, more: boolean) =>
     call<Today>('POST', `/api/v1/today/feedback/${id}?lang=${document.documentElement.lang || 'en'}`, { more }),
@@ -1288,6 +1433,11 @@ export const api = {
   weigh: (signals: Partial<Record<Signal['kind'], number>>) => call<How>('PUT', '/api/v1/today/signals', signals),
   galaxy: () => call<Galaxy>('GET', '/api/v1/galaxy'),
   /** The stars a search is about, best first: an article's id, or minus that of a kept thing. */
+  /** What a list says of some of its articles: 60 at most. */
+  galaxyArticles: (ids: number[]) => call<{ items: Item[] }>('GET', `/api/v1/galaxy/articles?ids=${ids.join(',')}`),
+  /** The articles close to a collection that are not in it, those with the most ties to it first. */
+  closeTo: (collection: string) =>
+    call<{ articles: GalaxyStar[] }>('GET', `/api/v1/galaxy/close?collection=${encodeURIComponent(collection)}`),
   searchGalaxy: (q: string) => call<{ stars: number[] }>('GET', `/api/v1/galaxy/search?q=${encodeURIComponent(q)}`),
   markItems: (ids: number[], read: boolean) => call<{ marked: number }>('POST', '/api/v1/items/read', { ids, read }),
   stats: (period: StatsPeriod) =>

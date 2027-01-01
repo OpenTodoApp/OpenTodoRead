@@ -334,16 +334,12 @@ func lengthOf(audio bool, seconds, size int) int {
 	return ReadingMinutes(size)
 }
 
-// ReadingMinutes is the reading time of size characters of HTML, at 230 words a minute and about seven characters of
-// HTML a word; 0 is less than a minute.
-func ReadingMinutes(size int) int { return size / 7 / 230 }
-
 // arrivalColumns are what scanArrival reads, of items i with their source s, subscription sub and page p. The length of
 // the text is slow to read, so it is read only for a rule that looks at it.
 func (r *Rule) arrivalColumns() string {
 	size := "0"
 	if slices.ContainsFunc(r.When, func(c Condition) bool { return c.Field == "longer" || c.Field == "shorter" }) {
-		size = "length(" + itemContent + ")"
+		size = readingSize(itemContent)
 	}
 	return `i.id, i.source_id, ` + sourceName + `, sub.folder, s.url, i.title, i.summary, i.author,
 	i.published, i.enclosure_url, i.enclosure_type, i.enclosure_seconds, ` + size
@@ -905,13 +901,13 @@ func (s *Store) Dismiss(ctx context.Context, key string) error {
 	return err
 }
 
-// Labels lists a person's labels with how many unread items each has. One that is shared is listed when it is empty
-// too, so that it can always be found and ended.
+// Labels lists a person's labels with how many unread items each has, in their order. One that is shared is listed when
+// it is empty too, so that it can always be found and ended, and so is one the person made or shaped (shape.go).
 func (s *Store) Labels(ctx context.Context) ([]LabelCount, error) {
 	// #nosec G202 -- temporary and hidden are fixed SQL
 	rows, err := s.rd.QueryContext(ctx, `SELECT l.label, count(l.item_id) FILTER (WHERE coalesce(st.read_at, 0) = 0 AND NOT `+hidden+`), `+temporary("l.label")+`,
 		EXISTS (SELECT 1 FROM shared_labels sh WHERE sh.label = l.label)
-		FROM (SELECT label, item_id FROM `+used+` UNION ALL SELECT label, NULL FROM shared_labels) l
+		FROM (SELECT label, item_id FROM `+used+` UNION ALL SELECT label, NULL FROM shared_labels UNION ALL SELECT label, NULL FROM collections) l
 		LEFT JOIN items i ON i.id = l.item_id
 		LEFT JOIN item_states st ON st.item_id = l.item_id GROUP BY l.label`)
 	if err != nil {
@@ -971,7 +967,15 @@ func (s *Store) withParents(ctx context.Context, all []LabelCount) ([]LabelCount
 			return nil, err
 		}
 	}
-	slices.SortFunc(all, func(a, b LabelCount) int { return byName(a.Label, b.Label) })
+	ways, err := s.labelWays(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for i, l := range all {
+		all[i].Hue = ways[l.Label].hue
+	}
+	less := inTree(ways)
+	slices.SortFunc(all, func(a, b LabelCount) int { return less(a.Label, b.Label) })
 	return all, nil
 }
 
@@ -989,6 +993,10 @@ type LabelCount struct {
 	Temporary bool `json:"temporary,omitempty"`
 	// Shared says that whoever has its address reads it as a feed.
 	Shared bool `json:"shared,omitempty"`
+	// Hue is the colour the person gave it, one of Hues; without one it has that of its name.
+	Hue string `json:"hue,omitempty"`
+	// Cover is what it shows of itself, when asked for.
+	Cover *Cover `json:"cover,omitempty"`
 }
 
 // SetLabel puts an item in a collection for the person, or takes it out. A collection they use themselves is theirs,

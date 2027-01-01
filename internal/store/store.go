@@ -758,6 +758,33 @@ var migrations = []string{
 	// 69: one way to file (OpenSpec change one-way-to-file): whether a shared feed has all that its collection holds,
 	// what is kept in it and what is below it too. Those shared before keep to what they had (share.go).
 	`ALTER TABLE shared_labels ADD COLUMN all_in INTEGER NOT NULL DEFAULT 0;`,
+	// 70: the collections the person made, named, coloured or moved (OpenSpec change shape-collections), which are there when
+	// they are empty too (shape.go).
+	`CREATE TABLE collections (
+	   label TEXT PRIMARY KEY,
+	   place INTEGER, -- among those beside it; NULL: after those with one, by name
+	   hue TEXT NOT NULL DEFAULT '', -- empty: the one of its name
+	   made_at INTEGER NOT NULL
+	 ) STRICT, WITHOUT ROWID;`,
+	// 71: the front pages a person made (OpenSpec change front-pages), and the articles chosen for each.
+	`CREATE TABLE fronts (
+	   id TEXT PRIMARY KEY,
+	   name TEXT NOT NULL,
+	   draws TEXT NOT NULL, -- JSON: FrontDraws
+	   created_at INTEGER NOT NULL,
+	   chosen_at INTEGER NOT NULL DEFAULT 0, -- when its articles were chosen; 0: they are to be chosen
+	   chosen_by TEXT NOT NULL DEFAULT ''
+	 ) STRICT;
+	 CREATE TABLE front_picks (
+	   front_id TEXT NOT NULL REFERENCES fronts(id) ON DELETE CASCADE,
+	   item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+	   rank INTEGER NOT NULL,
+	   why TEXT NOT NULL DEFAULT '',
+	   reason TEXT NOT NULL DEFAULT '',
+	   signals TEXT NOT NULL DEFAULT '[]',
+	   PRIMARY KEY (front_id, item_id)
+	 ) STRICT, WITHOUT ROWID;
+	 CREATE INDEX front_picks_item ON front_picks (item_id);`,
 }
 
 const databaseFile = "read.db"

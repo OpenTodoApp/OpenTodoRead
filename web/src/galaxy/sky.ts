@@ -1,4 +1,6 @@
 import type { Galaxy, GalaxyStar, GalaxyTheme } from '../api'
+import { below, isIn, levels } from '../reader/collections'
+import { hueOf } from '../ui'
 
 // The arithmetic of the galaxy: where the look is, what is under the pointer, where the names go. Nothing here draws.
 
@@ -29,7 +31,7 @@ export function all(stars: { x: number; y: number }[], s: Size): Look {
 }
 
 export const least = (s: Size) => whole(s).zoom * 0.6
-export const most = (s: Size) => whole(s).zoom * 40
+export const most = (s: Size) => whole(s).zoom * 24
 
 export function toView(l: Look, s: Size, p: { x: number; y: number }) {
   return { x: (p.x - l.x) * l.zoom + s.w / 2, y: (p.y - l.y) * l.zoom + s.h / 2 }
@@ -86,6 +88,26 @@ export function sizeOf(star: Pick<GalaxyStar, 'kept' | 'read'>, near: number) {
   return base * Math.min(2.6, Math.max(1, near ** 0.45))
 }
 
+/** The stars by place: what is in a part of the map is found without looking at all of them. */
+export function gridOf(stars: GalaxyStar[], cell = 0.05) {
+  const cells = new Map<string, GalaxyStar[]>()
+  const at = (v: number) => Math.floor(v / cell)
+  for (const s of stars) {
+    const k = `${at(s.x)} ${at(s.y)}`
+    const had = cells.get(k)
+    if (had) had.push(s)
+    else cells.set(k, [s])
+  }
+  /** How many stars are in the cell of a point and those around it. */
+  const crowd = (p: { x: number; y: number }) => {
+    let n = 0
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++) n += cells.get(`${at(p.x) + i} ${at(p.y) + j}`)?.length ?? 0
+    return n
+  }
+  return { crowd }
+}
+
 /** The star under a point of the view, the closest within reach pixels. */
 export function under(
   stars: GalaxyStar[],
@@ -109,14 +131,49 @@ export function under(
   return best
 }
 
+/** The closest star in a direction (right is 1, 0), among those that can be: the arrows go from star to star. */
+export function towards(
+  stars: GalaxyStar[],
+  from: GalaxyStar,
+  [dx, dy]: [number, number],
+  can: (star: GalaxyStar) => boolean,
+): GalaxyStar | undefined {
+  let best: GalaxyStar | undefined
+  let least = Infinity
+  for (const s of stars) {
+    if (s.id === from.id) continue
+    const ahead = (s.x - from.x) * dx + (s.y - from.y) * dy
+    const aside = Math.abs((s.x - from.x) * dy) + Math.abs((s.y - from.y) * dx)
+    // Within a right angle, and what is straight ahead before what is to a side.
+    if (ahead <= 0 || aside > ahead) continue
+    const far = ahead + 2 * aside
+    if (far < least && can(s)) {
+      least = far
+      best = s
+    }
+  }
+  return best
+}
+
+/** Whether a point is inside a line drawn around it. */
+export function inside(line: { x: number; y: number }[], p: { x: number; y: number }): boolean {
+  let is = false
+  for (let i = 0, j = line.length - 1; i < line.length; j = i++) {
+    const [a, b] = [line[i], line[j]]
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) is = !is
+  }
+  return is
+}
+
 /** Whether a star is among those shown. */
 export const isShown = (star: GalaxyStar, shown: Shown) =>
-  shown === 'all' || (shown === 'kept' ? !!star.kept : !star.kept && !star.read && !star.later)
+  shown === 'all' || (shown === 'kept' ? !!star.kept : isUnread(star))
 
 /** What a theme is called: the first two things its articles say. */
 export function nameOf(theme: GalaxyTheme): string {
   const name = theme.names.slice(0, 2).join(' · ')
-  return name.charAt(0).toLocaleUpperCase() + name.slice(1)
+  // "iPhone" and "eBay" are written so.
+  return /^\p{Ll}\p{Lu}/u.test(name) ? name : name.charAt(0).toLocaleUpperCase() + name.slice(1)
 }
 
 /** The themes that take twice the room they usually do among this week's articles, with at least five. */
@@ -165,6 +222,135 @@ export function sameTheme(was: Galaxy, id: number | null, now: Galaxy): number |
 const HUES = ['blue', 'orange', 'teal', 'pink', 'yellow', 'violet', 'green', 'red', 'cyan', 'indigo', 'lime'] as const
 export type StarHue = (typeof HUES)[number] | 'slate'
 
+/** What the stars are coloured and listed by. */
+export type By = 'theme' | 'collection' | 'source'
+
+/** Some stars with a name: a theme, a collection or a source. A theme and a collection may have smaller ones inside. */
+export type Group = {
+  /** The theme's number, the collection's name, the source's id; '' for what is in no collection. */
+  id: string
+  name: string
+  hue: StarHue
+  articles: number
+  unread: number
+  kept: number
+  /** Where its name is on the map: none for a group that is spread all over it. */
+  at?: { x: number; y: number }
+  growing?: boolean
+  inside: Omit<Group, 'inside'>[]
+}
+
+/** What a star's source is known by: that of a thing kept from elsewhere has only a name. */
+const sourceOf = (s: GalaxyStar) => s.sourceId || s.source
+
+/** Whether a star is in a group. */
+export function isOf(s: GalaxyStar, by: By, id: string): boolean {
+  if (by === 'theme') return s.theme === +id || s.part === +id
+  if (by === 'source') return sourceOf(s) === id
+  return id === '' ? !s.collections?.length : !!s.collections?.some((c) => isIn(c, id))
+}
+
+/** Which group gives a star its colour; none for one in no theme or collection. */
+function ownerOf(s: GalaxyStar, by: By): string | undefined {
+  if (by === 'theme') return s.theme < 0 ? undefined : `${s.theme}`
+  if (by === 'source') return sourceOf(s)
+  return s.collections?.[0]?.split('/')[0]
+}
+
+export const isUnread = (s: GalaxyStar) => !s.kept && !s.read && !s.later
+
+const counted = (stars: GalaxyStar[]) => ({
+  articles: stars.length,
+  unread: stars.filter(isUnread).length,
+  kept: stars.filter((s) => s.kept).length,
+})
+
+/** Where the stars of a group are the thickest, if a good part of them is there. */
+function heart(stars: GalaxyStar[]): { x: number; y: number } | undefined {
+  if (stars.length === 0) return
+  const { crowd } = gridOf(stars, 0.07)
+  let best = stars[0]
+  let most = 0
+  const every = Math.max(1, Math.floor(stars.length / 300))
+  for (let i = 0; i < stars.length; i += every) {
+    const n = crowd(stars[i])
+    if (n > most) [best, most] = [stars[i], n]
+  }
+  return most * 5 >= stars.length ? { x: best.x, y: best.y } : undefined
+}
+
+/** The groups of a kind, the largest first, each with the colour of its stars and where its name goes. */
+export function groupsOf(g: Galaxy, by: By): Group[] {
+  if (by === 'theme') {
+    const at = middles(g)
+    const hues = huesOf(g, at)
+    const grown = growing(g.themes)
+    const of = (t: GalaxyTheme) => g.stars.filter((s) => s.theme === t.id || s.part === t.id)
+    const as = (t: GalaxyTheme) => ({
+      id: `${t.id}`,
+      name: nameOf(t),
+      hue: hues.get(t.parent < 0 ? t.id : t.parent) ?? ('slate' as const),
+      ...counted(of(t)),
+      at: at.get(t.id),
+      growing: grown.has(t.id),
+    })
+    const some = g.themes.filter((t) => t.articles > 0).sort((a, b) => b.articles - a.articles)
+    return some
+      .filter((t) => t.parent < 0)
+      .map((t) => ({ ...as(t), inside: some.filter((p) => p.parent === t.id && p.names.length > 0).map(as) }))
+  }
+  const held = new Map<string, GalaxyStar[]>()
+  const put = (k: string, s: GalaxyStar) => void (held.get(k)?.push(s) ?? held.set(k, [s]))
+  const names = new Map<string, string>()
+  if (by === 'source')
+    for (const s of g.stars) {
+      put(sourceOf(s), s)
+      names.set(sourceOf(s), s.source)
+    }
+  else {
+    const all = [...new Set(g.stars.flatMap((s) => s.collections ?? []))]
+    // "Tecnologia" is a collection too when there is only "Tecnologia/Database".
+    const every = [...new Set(all.flatMap((c) => c.split('/').map((_, i, l) => l.slice(0, i + 1).join('/'))))]
+    for (const c of every) names.set(c, levels(c))
+    for (const s of g.stars) for (const c of every) if (s.collections?.some((x) => isIn(x, c))) put(c, s)
+  }
+  const tops = by === 'source' ? [...held.keys()] : below([...held.keys()])
+  tops.sort((a, b) => held.get(b)!.length - held.get(a)!.length || a.localeCompare(b))
+  const used = new Map<string, number>()
+  const as = (id: string, hue: StarHue) => ({
+    id,
+    name: names.get(id) ?? id,
+    hue,
+    at: heart(held.get(id)!),
+    ...counted(held.get(id)!),
+  })
+  return tops.map((id) => {
+    // The colour it has elsewhere in the app, unless a larger one has it here.
+    const own = HUES.indexOf(hueOf(names.get(id) ?? id) as (typeof HUES)[number])
+    const order = HUES.map((_, i) => HUES[(Math.max(0, own) + i) % HUES.length])
+    const hue = order.reduce((a, b) => ((used.get(b) ?? 0) < (used.get(a) ?? 0) ? b : a))
+    used.set(hue, (used.get(hue) ?? 0) + 1)
+    return {
+      ...as(id, hue),
+      inside:
+        by === 'source' ? [] : below([...held.keys()], id).map((c) => ({ ...as(c, hue), name: nameBelow(c, id) })),
+    }
+  })
+}
+
+const nameBelow = (c: string, of: string) => levels(c.slice(of.length + 1))
+
+/** The colour of each star, by the groups of a kind; none for one that is in none of them. */
+export function colours(g: Galaxy, by: By, groups: Group[]): Map<number, StarHue> {
+  const hues = new Map(groups.map((o) => [o.id, o.hue]))
+  const out = new Map<number, StarHue>()
+  for (const s of g.stars) {
+    const hue = hues.get(ownerOf(s, by) ?? '')
+    if (hue) out.set(s.id, hue)
+  }
+  return out
+}
+
 /** A colour for each large theme: by its name, so that it mostly keeps it, and never that of the themes beside it.
  * The colour only tells neighbours apart; the name on the map says which theme it is. */
 export function huesOf(g: Galaxy, at: Map<number, { x: number; y: number }>): Map<number, StarHue> {
@@ -188,27 +374,54 @@ export function huesOf(g: Galaxy, at: Map<number, { x: number; y: number }>): Ma
 
 export type Label = {
   text: string
+  /** The middle of it. */
   x: number
   y: number
   w: number
   h: number
-  id: number
-  kind: 'theme' | 'part' | 'title'
+  /** The group's, or the star's. */
+  id: string
+  kind: 'group' | 'inside' | 'card'
+  /** The name of a small group, seen from afar. */
+  quieter?: boolean
+  /** Where else its middle can be: a card above its star. */
+  or?: number
 }
 
-/** The names that fit, the most important first: that of a theme that would cover another is moved a little above or
- * below; one that still does waits for a closer look. */
+/** The names and the cards that fit, the most important first: the name of a group that would cover another is moved a
+ * little above or below, a card goes above its star; one that still does waits for a closer look, and so does a card that
+ * would be cut. */
 export function fitted(wanted: Label[], s: Size, gap = 6): Label[] {
   const out: Label[] = []
   for (const l of wanted) {
     if (l.x + l.w / 2 < 0 || l.x - l.w / 2 > s.w || l.y + l.h < 0 || l.y - l.h > s.h) continue
-    // A name whose theme is at the edge is moved inside.
+    // A name whose group is at the edge is moved inside.
     const x = Math.max(l.w / 2 + 8, Math.min(s.w - l.w / 2 - 8, l.x))
     const free = (y: number) =>
       !out.some((o) => Math.abs(o.x - x) < (o.w + l.w) / 2 + gap && Math.abs(o.y - y) < (o.h + l.h) / 2 + gap)
     const step = l.h + gap
-    const y = (l.kind === 'theme' ? [0, step, -step, 1.7 * step, -1.7 * step] : [0]).map((d) => l.y + d).find(free)
+    const ys = l.kind === 'group' ? [l.y, l.y + step, l.y - step] : [l.y, ...(l.or === undefined ? [] : [l.or])]
+    const whole = (y: number) => l.kind !== 'card' || (y - l.h / 2 >= 4 && y + l.h / 2 <= s.h - 4)
+    const y = ys.find((y) => whole(y) && free(y))
     if (y !== undefined) out.push({ ...l, x, y })
+  }
+  return out
+}
+
+/** A text on at most so many lines of a width, the last one cut when there is more. */
+export function wrapped(text: string, width: number, lines: number, measure: (t: string) => number): string[] {
+  const out: string[] = []
+  const words = text.split(/\s+/).filter(Boolean)
+  while (words.length && out.length < lines) {
+    let line = words.shift()!
+    while (words.length && measure(`${line} ${words[0]}`) <= width) line += ` ${words.shift()}`
+    if (out.length === lines - 1 && words.length) line += ` ${words.splice(0).join(' ')}`
+    if (measure(line) > width) {
+      let n = Math.min(line.length, Math.ceil((line.length * width) / measure(line)))
+      while (n > 1 && measure(`${line.slice(0, n)}…`) > width) n--
+      line = `${line.slice(0, n).trimEnd()}…`
+    }
+    out.push(line)
   }
   return out
 }

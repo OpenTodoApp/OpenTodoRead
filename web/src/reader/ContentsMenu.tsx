@@ -11,11 +11,14 @@ export function ContentsMenu({
   words,
   chapters,
   text,
+  onPick,
 }: {
   words: Words
   chapters: Chapter[]
   /** What holds the text. */
   text: RefObject<HTMLElement | null>
+  /** Before it goes there. */
+  onPick?: () => void
 }) {
   const box = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState<{ now: number; wide: boolean }>()
@@ -28,6 +31,7 @@ export function ContentsMenu({
     setOpen({ now: chapterNow(text.current, chapters), wide })
   }
   function pick(c: Chapter) {
+    onPick?.()
     // Nothing behind an open sheet takes the focus.
     flushSync(() => setOpen(undefined))
     goToChapter(text.current, c)

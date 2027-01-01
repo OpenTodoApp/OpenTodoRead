@@ -171,6 +171,8 @@ func TestCLI(t *testing.T) {
 			_, _ = io.WriteString(w, `{"preview":{"url":"https://c.test/feed","title":"Ocean Daily","perDay":2.4,"minutes":3,"articles":[{"title":"Whales sing","published":"2026-12-21T10:00:00Z"}],"folder":"Natura","alike":["Whale Notes"],"cites":[{"site":"example.org","times":6}],"following":false}}`)
 		case r.URL.Path == "/api/v1/galaxy/themes":
 			_, _ = io.WriteString(w, `{"state":"ready","themes":[{"id":4,"parent":-1,"names":["Whales","Ocean"],"articles":12,"unread":5,"kept":1},{"id":9,"parent":4,"names":["Calves"],"articles":8,"unread":2,"kept":0}]}`)
+		case r.URL.Path == "/api/v1/galaxy/close" && r.URL.Query().Get("collection") == "Sea life":
+			_, _ = io.WriteString(w, `{"articles":[{"id":33,"title":"Whales rest","source":"Ocean Daily","published":"2026-12-20T10:00:00Z","ties":4}]}`)
 		case r.URL.Path == "/api/v1/galaxy/themes/4":
 			_, _ = io.WriteString(w, `{"theme":{"id":4,"names":["Whales","Ocean"],"articles":12,"unread":5,"kept":1},"articles":[{"id":31,"title":"Whales sing","source":"Ocean Daily","published":"2026-12-21T10:00:00Z","kept":2}]}`)
 		case r.URL.Path == "/api/v1/stats" && r.URL.Query().Get("period") == "7" && r.URL.Query().Get("timezone") == "Europe/Rome":
@@ -596,6 +598,9 @@ func TestCLI(t *testing.T) {
 	if out, err := do("galaxy", "4"); err != nil || !strings.Contains(out, "12 articles, 5 unread, 1 kept") || !strings.Contains(out, "2026-12-21  Ocean Daily  Whales sing") {
 		t.Fatalf("galaxy 4: %q %v", out, err)
 	}
+	if out, err := do("galaxy", "-label", "Sea life"); err != nil || !strings.Contains(out, "Whales rest") {
+		t.Fatalf("galaxy -label: %q %v", out, err)
+	}
 	if _, err := do("galaxy", "whales"); err == nil {
 		t.Fatal("galaxy took a word for a theme")
 	}
@@ -659,6 +664,8 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 			_, _ = io.WriteString(w, `{"matches":12,"days":30,"items":[{"id":9,"title":"Crypto again","source":"Wire"}]}`)
 		case r.URL.Path == "/api/v1/suggestions":
 			_, _ = io.WriteString(w, `{"suggestions":[{"key":"s1:crypto","source":"Wire","word":"crypto","skipped":6}]}`)
+		case strings.HasPrefix(r.URL.Path, "/api/v1/labels") && r.Method != "GET" && !strings.HasSuffix(r.URL.Path, "/keep"):
+			_, _ = io.WriteString(w, `{"label":"Tech/Databases","changed":4,"undo":"CODE"}`)
 		case r.URL.Path == "/api/v1/labels":
 			_, _ = io.WriteString(w, `{"labels":[{"label":"Money","unread":2},{"label":"Space","unread":3,"temporary":true}]}`)
 		case strings.HasSuffix(r.URL.Path, "/ai-labels") && r.Method == "DELETE":
@@ -808,6 +815,21 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 	}
 	if out := do("labels", "-keep", "Space"); out != "Space is yours.\n" || sent[0] != "POST /api/v1/labels/Space/keep " {
 		t.Fatalf("keep a label: %q %v", out, sent)
+	}
+	for _, x := range []struct {
+		sent, out string
+		args      []string
+	}{
+		{`POST /api/v1/labels {"hue":"teal","label":"Tech"}`, "Tech/Databases\n", []string{"-make", "-hue", "teal", "Tech"}},
+		{`PATCH /api/v1/labels/Tech%2FDB {"merge":false,"to":"Tech/Databases"}`, "Tech/DB is now Tech/Databases, with 4 in it.\n", []string{"-rename", "Tech/DB", "Tech/Databases"}},
+		{`PATCH /api/v1/labels/DB {"merge":true,"to":"Tech/Databases"}`, "DB is now Tech/Databases, with 4 in it.\n", []string{"-merge", "DB", "Tech/Databases"}},
+		{`PATCH /api/v1/labels/Tech {"hue":""}`, "", []string{"-hue", "", "Tech"}},
+		{`PUT /api/v1/labels {"labels":["B","A"]}`, "In your order.\n", []string{"-arrange", "B", "A"}},
+		{`DELETE /api/v1/labels/Tech `, "To take it back: otr change undo CODE\n", []string{"-remove", "Tech"}},
+	} {
+		if out := do(append([]string{"labels"}, x.args...)...); sent[0] != x.sent || !strings.Contains(out, x.out) {
+			t.Fatalf("labels %v: %q %v", x.args, out, sent)
+		}
 	}
 	if out := do("collect", "7", "8"); out != "7  Money, Space (temporary)\n8  no label fits\n" || sent[0] != "POST /api/v1/items/7/ai-labels " {
 		t.Fatalf("collect: %q %v", out, sent)

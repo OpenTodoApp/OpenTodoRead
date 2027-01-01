@@ -1,6 +1,7 @@
 package galaxy
 
 import (
+	"cmp"
 	"maps"
 	"math"
 	"slices"
@@ -22,14 +23,17 @@ type said struct {
 }
 
 // Names gives each theme up to most things its articles say and the others' do not, best first: words, or two that go
-// together, written as they mostly write them. A title says more than the start of the text (starts). A smaller theme
-// does not repeat what the larger one is called.
-func (m *Map) Names(titles, starts []string, most int) [][]string {
+// together, written as they mostly write them. A title says more than the start of the text (starts). Meaning gives a text's
+// vector: of what sets a theme apart, the words closest to what its articles are about name it, and not one that a few
+// of them happen to repeat. A smaller theme does not repeat what the larger one is called.
+func (m *Map) Names(titles, starts []string, most int, meaning func(string) []float32) [][]string {
 	everywhere := map[string]int{}
 	by := make([]map[string]*said, len(m.Themes))
 	for i := range by {
 		by[i] = map[string]*said{}
 	}
+	about := make([][]float32, len(m.Themes)) // the sum of its titles' meanings
+	var all []float32                         // and of every title
 	for i, title := range titles {
 		inTitle := termsOf(title)
 		terms := termsOf(starts[i])
@@ -37,10 +41,13 @@ func (m *Map) Names(titles, starts []string, most int) [][]string {
 		for term := range terms {
 			everywhere[term]++
 		}
+		v := meaning(title)
+		all = plus(all, v)
 		for _, t := range []int{m.Theme[i], m.Part[i]} {
 			if t == None {
 				continue
 			}
+			about[t] = plus(about[t], v)
 			for term, form := range terms {
 				s := by[t][term]
 				if s == nil {
@@ -57,32 +64,11 @@ func (m *Map) Names(titles, starts []string, most int) [][]string {
 	}
 	names := make([][]string, len(m.Themes))
 	for t, theme := range m.Themes {
-		type scored struct {
-			term  string
-			score float64
+		if theme.Stars == 0 {
+			continue
 		}
-		var all []scored
-		for term, s := range by[t] {
-			if s.titles < 2 || s.count < 3 {
-				continue
-			}
-			score := float64(s.count+s.titles) / float64(theme.Stars) * math.Log(1+float64(len(titles))/float64(everywhere[term]))
-			// How much of what is said of it is said here: a word of every subject names none.
-			score *= math.Sqrt(float64(s.count) / float64(everywhere[term]))
-			if strings.Contains(term, " ") {
-				score *= 1.6
-			}
-			all = append(all, scored{term, score})
-		}
-		slices.SortFunc(all, func(a, b scored) int {
-			if a.score != b.score {
-				if a.score > b.score {
-					return -1
-				}
-				return 1
-			}
-			return strings.Compare(a.term, b.term)
-		})
+		// What its articles are about, without what every article is about.
+		subject := apart(about[t], float32(theme.Stars), all, float32(len(titles)))
 		used := map[string]bool{}
 		if theme.Parent != None {
 			for _, name := range names[theme.Parent] { // a parent comes before its parts
@@ -91,21 +77,98 @@ func (m *Map) Names(titles, starts []string, most int) [][]string {
 				}
 			}
 		}
-		for _, s := range all {
-			if len(names[t]) == most || s.score < all[0].score*weak {
+		// Words that several titles have; in a theme whose titles have none in common, those that two articles say.
+		for _, least := range []said{{count: 3, titles: 2}, {count: 2, titles: 1}} {
+			for _, c := range m.candidates(t, by[t], everywhere, len(titles), least, used, func(term string) float64 {
+				return float64(dot(apart(meaning(term), 1, all, float32(len(titles))), subject))
+			}) {
+				if len(names[t]) == most {
+					break
+				}
+				if repeats(c, used) {
+					continue
+				}
+				for _, w := range strings.Fields(c) {
+					used[stem(w)] = true
+				}
+				names[t] = append(names[t], usual(by[t][c].forms))
+			}
+			if len(names[t]) > 0 {
 				break
 			}
-			parts := strings.Fields(s.term)
-			if slices.ContainsFunc(parts, func(w string) bool { return used[stem(w)] }) {
-				continue
-			}
-			for _, w := range parts {
-				used[stem(w)] = true
-			}
-			names[t] = append(names[t], usual(by[t][s.term].forms))
 		}
 	}
 	return names
+}
+
+// weighed is how many of the words that set a theme apart are weighed by their meaning.
+const weighed = 40
+
+// candidates are the words that may name theme t, best first.
+func (m *Map) candidates(t int, by map[string]*said, everywhere map[string]int, articles int, least said, used map[string]bool, near func(string) float64) []string {
+	type scored struct {
+		term  string
+		score float64
+	}
+	best := func(a, b scored) int {
+		if a.score != b.score {
+			return cmp.Compare(b.score, a.score)
+		}
+		return strings.Compare(a.term, b.term)
+	}
+	var all []scored
+	for term, s := range by {
+		if s.titles < least.titles || s.count < least.count || repeats(term, used) {
+			continue
+		}
+		score := float64(s.count+s.titles) / float64(m.Themes[t].Stars) * math.Log(1+float64(articles)/float64(everywhere[term]))
+		// How much of what is said of it is said here: a word of every subject names none.
+		score *= math.Sqrt(float64(s.count) / float64(everywhere[term]))
+		if strings.Contains(term, " ") {
+			score *= 1.6
+		}
+		all = append(all, scored{term, score})
+	}
+	slices.SortFunc(all, best)
+	all = all[:min(weighed, len(all))]
+	for i := range all {
+		all[i].score = math.Sqrt(all[i].score) * max(0.02, near(all[i].term))
+	}
+	slices.SortFunc(all, best)
+	var out []string
+	for _, s := range all {
+		if s.score < all[0].score*weak {
+			break
+		}
+		out = append(out, s.term)
+	}
+	return out
+}
+
+// repeats says whether a name has a word already used.
+func repeats(name string, used map[string]bool) bool {
+	return slices.ContainsFunc(strings.Fields(name), func(w string) bool { return used[stem(w)] })
+}
+
+// plus adds v to sum, which starts as nil.
+func plus(sum, v []float32) []float32 {
+	if sum == nil {
+		sum = make([]float32, len(v))
+	}
+	for i, x := range v {
+		sum[i] += x
+	}
+	return sum
+}
+
+// apart is what the mean of some vectors has more than the mean of all of them, of length 1.
+func apart(sum []float32, n float32, all []float32, of float32) []float32 {
+	out := make([]float32, len(all))
+	for i := range out {
+		out[i] = sum[i]/n - all[i]/of
+	}
+	unit(out)
+	return out
 }
 
 // stem is enough of a word to know its plural and its other forms by.
@@ -160,6 +223,8 @@ var vague = func() map[string]bool {
 		post appeared month months ago long old high low open close latest update number least less whether yet used become
 		linked links shows showing common type inside past aged claims claim report reports find finds found discover
 		discovers reveals revealed problem problems issue questions question tips plan support chief men
+		exclusive announce announces picks
+		readers daily weekend listens rolls
 		secondo durante alcuni alcune altri altre ogni stati state quali quale proprio attraverso oltre circa euro`) {
 		m[words.Fold(w)] = true
 	}

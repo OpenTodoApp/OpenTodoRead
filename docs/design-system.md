@@ -13,7 +13,8 @@ one step at a time; `border-default`, `border-soft`, `border-input`; `bg-accent`
 focus. A source or a label takes a palette hue with `data-hue` and `bg-hue-soft text-hue`. Type steps are `text-hint`,
 `text-meta`, `text-body`, `text-prose`, `text-h3`, `text-title`, `text-h2`, `text-h1`, `text-display`; an article's
 text is the system serif, unless the person chooses another typeface above an article (`web/src/reader/textLook.ts`):
-Literata, Inter or Atkinson Hyperlegible Next, all SIL OFL, in `web/src/assets/fonts/` (384 kB, loaded only once chosen).
+Literata, Inter or Atkinson Hyperlegible Next, all SIL OFL, in `web/src/assets/fonts/` (384 kB, loaded only once chosen). Formulas
+are in STIX Two Math (SIL OFL, 392 kB, loaded only by a text with formulas on a device without a typeface for them).
 
 `npm test` fails on a raw colour or a palette class in a screen, and when the two dark blocks differ.
 
@@ -96,7 +97,7 @@ icons without names, prototype A chosen by pixari on 2026-12-27, the same in eve
 the text's colour, its greens the same in every theme. The name is a tip.
 
 The sidebar's places have no counts (`Proposals/calm`, A, chosen on 2026-12-24; before, three groups of eight with numbers):
-Today, Podcasts, Library, Galaxy and Explore, then what the person pinned (`pins.ts`; the pin is above each list). What cannot wait is a
+Today, Podcasts, Library, Galaxy and Explore, then the front pages the person made, then what they pinned (`pins.ts`; the pin is above each list). What cannot wait is a
 dot: a watcher that found something, a source that cannot be read. Who turns on "Folders, sources and unread counts" (Settings › Appearance, chosen on 2026-12-25 for who follows
 many sources, off at first) has them under the pins (`SidebarFolders.tsx`): the arrow opens a folder, the name lists it; no hue dots there, as a dot is for what cannot wait. The library (`LibraryPage.tsx`) has the look of Today too. On a phone, whose bar has
 four places, the galaxy's door is a strip of stars in the library (`galaxy/GalaxyDoor.tsx`). Everything else is reached from Explore (`ExplorePage.tsx`), which has the look of Today: the serif, `Piece` for an article, chips for names.
@@ -109,9 +110,12 @@ from the tokens. The pictures are covers (`Cover`, an initial where there is non
 large play button is for one episode in a page, a row has the outlined one.
 
 The galaxy (`web/src/galaxy`, built on 2026-12-24 without a proposal, as the maintainer asked) is one canvas behind a list. A
-theme has one of the accent hues; what is read is faint and what is kept has a ring, so that no meaning is in a hue alone.
-Names, then smaller themes, then titles show the closer one looks, and none covers another. Everything the canvas can choose
-is in the list beside it (a sheet below on a phone), which is how a keyboard or a screen reader goes through it.
+group (a theme, a collection or a source) has one of the accent hues; what is read is faint and what is kept has a ring, so that no
+meaning is in a hue alone. Names, then smaller groups, then articles on cards show the closer one looks, and none covers another.
+Everything the canvas can choose or do is beside it too, which is how a screen reader goes through it. Since 2027-01-01 it is a
+place to work from: drawing around stars selects them and brings the `SelectionBar` of every list; an article has its `EntryBar`. On
+a phone what is beside the sky is a `SkySheet` over its foot, with three heights; the sky knows how much is covered and lands its
+flights, names and cards in the rest.
 
 The reader is "Quiete" (proposal C, chosen on 2026-12-20): the list beside the sidebar, its search, pills above the list
 on phones (on a computer for one source or folder, whose read articles the sidebar has no place for), the article in large type. `web/src/Reader.tsx` holds the state; the pieces in `web/src/reader/` only draw
@@ -163,6 +167,11 @@ one highlight until 2026-12-26, when the maintainer found it out of place: it st
 memory. On a day with fewer than five, what waits under To read is under them. Once all is read the end comes first. It counts nothing. The article is the only large thing: the greeting is
 a quiet line. What explains the choice is in a dialog behind "Why these?" (`Day.tsx`): each of the five with one reason, never
 what waits beyond them.
+A front page (`web/src/fronts/`, 2027-01-01, built without a proposal as the maintainer asked for UI work then) is Today for one theme and has its look: `Picked` and
+`Piece` with the page's name as the title, and the same end. Front pages are a group in the sidebar between the places and the pins, without counts; with none
+there is one quiet entry. The dialog that makes one shows beside the form what the page would hold, and grows only as far as needed: how subject and places join
+appears once both are there, and what to leave out behind its own button.
+
 A `Piece` shows a source, the minutes, a title and the article's own picture; its decisions are under the title
 (`EntryBar`). An article without a picture has only words: nothing is drawn in its place.
 
@@ -176,6 +185,10 @@ A note is beside its highlight (`layBeside` in `web/src/memory/marks.ts`), in th
 A long text has its contents behind a button among the tools (proposal A of issue #229, chosen by pixari over a column beside the text
 and a list before it; `ContentsMenu.tsx`): a `Popover` on a computer, a `Dialog` with `sheet` on a phone. The tools stay five: Listen
 goes to the sheet of the three dots, there only.
+
+In the margin of an article that is alone in a window with room for it (`Outline.tsx`, 2027-01-01, after that choice, and only where it takes nothing from the text), the contents are beside the text in
+place of that button: only names, in the quiet grey of the small text, the one being read dark, the parts of that chapter and no
+others, and the minutes left. The paragraph the keys are on has a line beside it, `.at-hand`.
 
 A PDF is read as text, and "Text / Pages" among its tools shows its pages (`PdfPages.tsx`, #222): on `bg-paper`, white in dark
 too, as wide as the text and, larger, as the window; edge to edge on a phone; with one floating pill for the page and the zoom. What
@@ -222,6 +235,13 @@ The page of a collection leads up and to those inside it in a line of names unde
 three of its **Pages and books**, which are no article and would be lost after hundreds of them, then its articles. What Read has to ask is
 not shown there. A level is written with "›", never with the slash of its path, and a row inside a
 collection says only the rest of the name. Kept shows the collections in one line of names, without how many each holds.
+
+Shaping them (`shape-collections`, 2027-01-01, stories in `Collections/Raccolte`): the page of every collection (`collections/CollectionsPage.tsx`) is a grid of
+covers on its colour: up to three of the last pictures in it that are large enough, or its last titles in the serif. Those inside one are named under it and are on
+its page. Everything about a collection is in its one menu (`useShaping`), the same there and on its page, and **Edit** is one dialog for its name,
+where it is and its colour. The colour chosen, pressed again, goes back to the one it would have by itself. Dragging does what the menu does: the edges of a cover put beside, its middle puts inside. Each change is made at
+once and has an undo; only deleting asks. The colour of a collection comes from `collections/hues.ts`, and its dot is `collections/Dot.tsx`, never `hueOf`: what is inside one looks like
+it, unless it has a colour of its own.
 
 Newsletters from the mail are "Chi ti scrive" (proposal A of `Proposals/mail`, chosen on 2026-12-21,
 `web/src/sources/Mail.tsx`, stories in `Sources/Newsletter`): a "Newsletter" tab beside "Un sito" in "Aggiungi una

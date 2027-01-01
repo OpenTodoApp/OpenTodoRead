@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 )
 
@@ -41,17 +42,24 @@ type OnMap struct {
 	Item, Kept    int64
 	Title, Source string
 	Published     time.Time
+	// SourceID is empty for what was kept from elsewhere.
+	SourceID string
 	// Read says it was read or opened; Later that it is put off.
 	Read, Later bool
+	// Collections are those it is in, by name.
+	Collections []string
 }
 
 // OnMap reads the articles items the person can read, and the kept things kept, in no order. An article kept since
 // comes with the id of what was kept.
 func (s *Store) OnMap(ctx context.Context, items, kept []int64) ([]OnMap, error) {
+	// #nosec G202 -- fixed parts of SQL; every value is bound
 	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, coalesce((SELECT max(k.id) FROM memory k WHERE k.item_id = i.id), 0), i.title,
-		`+sourceName+`, i.published, coalesce(st.read_at, 0) > 0, coalesce(st.later_at, 0) > 0
+		`+sourceName+`, i.published, coalesce(st.read_at, 0) > 0, coalesce(st.later_at, 0) > 0,
+		i.source_id, `+collectionsOf("i.id")+`
 		FROM items i `+itemJoins+` WHERE i.id IN (SELECT value FROM json_each(?)) AND `+visible+`
-		UNION ALL SELECT 0, m.id, m.title, m.source, m.published, 1, 0 FROM memory m WHERE m.id IN (SELECT value FROM json_each(?))`,
+		UNION ALL SELECT 0, m.id, m.title, m.source, m.published, 1, 0, '',
+		iif(m.category = '', '[]', json_array(m.category)) FROM memory m WHERE m.id IN (SELECT value FROM json_each(?))`,
 		idList(items), idList(kept))
 	if err != nil {
 		return nil, err
@@ -61,8 +69,14 @@ func (s *Store) OnMap(ctx context.Context, items, kept []int64) ([]OnMap, error)
 	for rows.Next() {
 		var m OnMap
 		var published int64
-		if err := rows.Scan(&m.Item, &m.Kept, &m.Title, &m.Source, &published, &m.Read, &m.Later); err != nil {
+		var in string
+		if err := rows.Scan(&m.Item, &m.Kept, &m.Title, &m.Source, &published, &m.Read, &m.Later, &m.SourceID, &in); err != nil {
 			return nil, err
+		}
+		if in != "[]" {
+			if err := json.Unmarshal([]byte(in), &m.Collections); err != nil {
+				return nil, err
+			}
 		}
 		m.Published = time.Unix(published, 0)
 		all = append(all, m)

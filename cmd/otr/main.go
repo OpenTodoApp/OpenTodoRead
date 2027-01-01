@@ -41,7 +41,10 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr login URL TOKEN      remember the server and a token from Settings → Connected apps
   otr whoami               who the token signs in as
   otr sources [-care GROUP]   the sources you follow: articles last week, opened in 30 days, care group
-      GROUP: broken (fetch fails), quiet (nothing in 30 days), never (never opened), loved
+      GROUP: broken (fetch fails), quiet (nothing in 30 days), never (never opened),
+      noisy (a lot, hardly opened), loved
+  otr sources -mend [ID…]   try the broken ones again, or these, and look for their new address on their site
+  otr sources -tidy [-all]  a folder for each source without one, by what it writes; -all moves them there
   otr sources ID… -folder NAME | -every MIN | -weight N | -pages WHEN | -proxy on|off | -notify on|off | -archive on|off | -unfollow   one change to many sources
       -every 15, 30, 60, 180, 360, 720, 1440 or 0 (your default); -weight -2..2 (room in your five);
       -pages opened (default), always or never: when articles are read whole from their own pages;
@@ -58,11 +61,15 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            Search; -in en, it, uk or ru. otr find -refuse URL never proposes one again
   otr follows ACCOUNT [-only NAME,… | -all] [-folder NAME]   whom an account of Bluesky (@name.bsky.social) or
       Mastodon (@name@server) follows; -only follows these, -all every one
+  otr starters [SUBJECT] [-all]   a few sources on each of some subjects, chosen by hand, to start from: -all follows those of
+                           one; -in it lists those in Italian first
   otr preview URL -watch page   what can be watched of a page for changes: its price, all its text or, with -words TEXT, the
                            piece that has the words. otr add URL -watch PART then brings an article for each change
                            (-notify on tells your devices too)
   otr add URL [-folder NAME] [-list PATH]   follow a site or a feed; -list follows a page without a feed by that part
       -login NAME, here and in preview, when the site asks for a name and a password
+  otr add URL… | -file FILE [-folder NAME]   many at once: the addresses given, or all those in a file: an OPML file, the
+                           bookmarks of a browser, any text (- reads standard input). otr preview takes the same and only shows them
   otr list [flags] [words] articles, newest first: unread by default, or those with the words
       -all -source ID -folder NAME -label NAME -n 20
       -show recent|toread|read|new   the lists of your library: what you touched, the last first; what you put off or left
@@ -86,6 +93,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            keep [-category PATH], label NAME, unlabel NAME
   otr change DO -source ID | -folder NAME | -label NAME | -show LIST [-not ID]…   the same for everything in a list, unread
                            unless -show says otherwise; -preview only says how many
+  otr change label NAME kept:ID… | unlabel NAME kept:ID… | forget ID…   the same for what is kept, by its own number;
+                           forget takes it out of your memory, with its highlights
   otr change undo CODE     takes the last one back, with the code it printed
   otr later                what you put off, with when it comes back
   otr later ID… [-until tonight|tomorrow|weekend|someday|TIME]   put off for later (someday by default);
@@ -110,6 +119,12 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr listen ID -at 31:20 | -done   where to go on from in an episode (0 starts over), or heard to the end
   otr label NAME ID… [-undo]   put a label (a collection) on articles, or take it off
   otr labels [-keep NAME]  your labels, with how many unread; a temporary one was made by the AI, -keep makes it yours
+  otr labels -make NAME [-hue COLOR]   an empty one; a name such as Technology/Databases puts it inside another
+  otr labels -rename NAME NEW | -merge NAME INTO   another name, with all that is in it and below it; or two become one
+  otr labels -hue COLOR NAME | -arrange [NAME]… | -remove NAME   its colour; your order, by name again without names; or
+                           take it away, which keeps every article. Each prints how to take it back
+  otr tidy                 what you kept or put off and never filed, in groups that belong together, and where
+  otr tidy ID|kept:ID…     the collections where these belong
   otr collect ID… [-undo]  have the AI put articles in the labels they belong in (needs the AI set up);
                            -undo takes off every label the AI put on them
   otr share                the labels you share as a feed, with their addresses
@@ -170,6 +185,15 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr today -draft         your prompt rewritten by the AI with your corrections (a draft: save it with -prompt)
   otr today -how           how your five are chosen: each signal's weight, what your corrections taught it
   otr today -weigh covered=1.5,recent=0   weigh signals from 0 (off) to 2 (twice): covered, echo, taste, rule, recent
+  otr front                your front pages: pages like Today that you make for a theme, chosen anew every day
+  otr front ID [-more]     the articles of one (by its id or its name); -more adds the next few
+  otr front -add NAME -about TEXT | -word W… | -source ID… | -folder NAME… | -collection NAME… [-not W…] [-either]
+                           make one: what it is about, in your words; words to look for, each written as a search; or
+                           where its articles come from. With a subject and places, articles fit both; -either, one of
+                           the two. -not leaves out what says a word
+  otr front -change ID …   the same flags for what changes, and -name; an empty one (-word "") empties it
+  otr front -preview …     what a page would hold now, saving nothing; with -change ID, that page with the changes
+  otr front -rm ID         remove a page; its articles stay where they are
   otr keep ID|ADDRESS… [-category PATH]   keep articles, or any web page by its address, for good in your memory, in a
                            collection like Tecnologia/Database
   otr import FILE [FILE] [-preview]   bring in what you saved in Pocket or Omnivore (the .zip it gave you, or a .csv
@@ -218,6 +242,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr health               how the server is: speed, sizes, failing sources, background jobs
   otr galaxy [THEME]       the themes your articles make by meaning, with how many are unread and kept; with its number,
                            the articles of a theme
+  otr galaxy -label NAME   articles close to that collection and not in it, to file there with otr change label
   otr stats [-period 7|30|365|all]   what came in, what you opened and kept, your sources, memory and AI, and what
                            stands out; nothing is counted outside your server
   otr stats -prices MODEL=IN:OUT…   what a million tokens in and out of each AI model cost you, to count the cost
@@ -571,6 +596,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	cmd, args := args[0], args[1:]
+	if cmd == "front" {
+		return frontCommand(ctx, args, out)
+	}
 	fs := flag.NewFlagSet(cmd, flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	asJSON := fs.Bool("json", false, "")
@@ -608,6 +636,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	how := fs.Bool("how", false, "")
 	weigh := fs.String("weigh", "", "")
 	care := fs.String("care", "", "")
+	mend := fs.Bool("mend", false, "")
+	tidy := fs.Bool("tidy", false, "")
 	unfollow := fs.Bool("unfollow", false, "")
 	var folder *string
 	var every, weight *int
@@ -720,6 +750,10 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	write := fs.Bool("write", false, "")
 	makeIt := fs.Bool("make", false, "")
 	remove := fs.Bool("remove", false, "")
+	rename := fs.Bool("rename", false, "")
+	merge := fs.Bool("merge", false, "")
+	var hue *string
+	fs.Func("hue", "", func(v string) error { hue = &v; return nil })
 	first := fs.Bool("next", false, "")
 	fill := fs.Int("fill", 0, "")
 	clearAll := fs.Bool("clear", false, "")
@@ -866,6 +900,12 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	case "theme":
 		return theme(ctx, c, words, *themeFile, *rm, map[string]string{"sidebarFolders": *folders, "fiveAtATime": *five, "suggestions": *suggest, "readAtEnd": *readAtEnd, "fiveFirst": *fiveFirst, "newsOnce": *newsOnce, "welcomeBack": *welcomeBack}, keys, *asJSON, out)
 	case "sources":
+		if *mend {
+			return mendSources(ctx, c, words, *asJSON, out)
+		}
+		if *tidy {
+			return tidySources(ctx, c, *all, *asJSON, out)
+		}
 		path, body := "/api/v1/sources", any(nil)
 		if *arrange {
 			if err := c.call(ctx, "PUT", path+"/order", map[string]any{"folders": arrangement(words)}, nil); err != nil {
@@ -929,8 +969,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		fmt.Fprintf(out, "%d sources in %d folders. Last week: %d articles, %d opened, 80%% of them from %d sources.\n",
 			r.Care.All, r.Care.Folders, r.Care.Week.Articles, r.Care.Week.Opened, r.Care.Week.Few)
-		fmt.Fprintf(out, "broken %d · quiet %d · never opened %d · loved %d\n\n",
-			r.Care.Groups["broken"], r.Care.Groups["quiet"], r.Care.Groups["never"], r.Care.Groups["loved"])
+		fmt.Fprintf(out, "broken %d · quiet %d · never opened %d · noisy %d · loved %d\n\n",
+			r.Care.Groups["broken"], r.Care.Groups["quiet"], r.Care.Groups["never"], r.Care.Groups["noisy"], r.Care.Groups["loved"])
 		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
 		fmt.Fprintln(t, "ID\tCARE\tWEEK\tOPENED 30D\tWEIGHT\tNAME\tFOLDER")
 		for _, s := range r.Sources {
@@ -948,9 +988,14 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintf(t, "%s\t%s\t%d\t%d/%d\t%+d\t%s\t%s\n", s.ID, c, week, s.Opened30, s.Articles30, s.Weight, s.Name, s.Folder)
 		}
 		return t.Flush()
+	case "starters":
+		return starters(ctx, c, words, *inLanguage, *all, *asJSON, out)
 	case "preview":
+		if len(words) > 1 || *themeFile != "" && len(words) == 0 {
+			return many(ctx, c, words, *themeFile, folder, false, *asJSON, out)
+		}
 		if len(words) != 1 {
-			return errors.New("otr preview URL [-list PATH] [-watch page] [-words TEXT] [-login NAME]")
+			return errors.New("otr preview URL [-list PATH] [-watch page] [-words TEXT] [-login NAME] | URL… | -file FILE")
 		}
 		body := map[string]any{"url": words[0]}
 		if given, err := withLogin(); err != nil {
@@ -1206,6 +1251,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return nil
 	case "change":
 		return changeMany(ctx, c, words, manyFlags{source: *source, folder: folder, label: *label, show: *show, category: *category, until: until, except: except, preview: *preview}, *asJSON, out)
+	case "tidy":
+		return tidyUp(ctx, c, words, *asJSON, raw, out)
 	case "later":
 		if len(words) == 0 {
 			path := "/api/v1/items?show=later"
@@ -1554,6 +1601,12 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		return nil
 	case "labels":
+		if sh := (shaping{*makeIt, *arrange, *rename, *merge, *remove, hue}); sh.any() {
+			if !*asJSON {
+				return shapeLabels(ctx, c, words, sh, nil, out)
+			}
+			return shapeLabels(ctx, c, words, sh, raw, out)
+		}
 		if *keepName != "" {
 			if err := c.call(ctx, "POST", "/api/v1/labels/"+url.PathEscape(*keepName)+"/keep", nil, nil); err != nil {
 				return err
@@ -1807,6 +1860,13 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	case "galaxy":
 		if len(words) > 1 {
 			return errors.New("otr galaxy takes at most the number of a theme")
+		}
+		if *label != "" {
+			path := "/api/v1/galaxy/close?collection=" + url.QueryEscape(*label)
+			if *asJSON {
+				return raw("GET", path, nil)
+			}
+			return showClose(ctx, c, path, out)
 		}
 		path := "/api/v1/galaxy/themes"
 		if len(words) == 1 {
@@ -2147,8 +2207,11 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		return nil
 	case "add":
+		if len(words) > 1 || *themeFile != "" && len(words) == 0 {
+			return many(ctx, c, words, *themeFile, folder, true, *asJSON, out)
+		}
 		if len(words) != 1 {
-			return errors.New("otr add URL [-folder NAME] [-list PATH] [-watch PART] [-notify on] [-login NAME]")
+			return errors.New("otr add URL [-folder NAME] [-list PATH] [-watch PART] [-notify on] [-login NAME] | URL… | -file FILE")
 		}
 		body := map[string]any{"url": words[0]}
 		if given, err := withLogin(); err != nil {

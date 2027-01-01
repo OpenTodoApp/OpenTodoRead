@@ -729,6 +729,10 @@ text, and the headings of the text otherwise. The contents SHALL show the name o
 one the person is reading. Pressing one SHALL go there. With them, listening SHALL be with the other actions in the sheet. An episode, a
 video, and the pages of a PDF SHALL not have them.
 
+Where the article is alone and a margin of the window has room, the contents SHALL be there beside the text in place of the button, taking no room from
+it: the first chapters, the parts of the one being read, and the minutes left until the end is in view. After a chapter was gone to, one press
+SHALL go back to where the person was.
+
 The names come from a file or a page anyone can write: they SHALL be shown as plain text, at most 120 characters each, 300 of them and
 three levels deep, and SHALL lead only to a place in the same text. An entry of a book's list that leads anywhere else SHALL be left out.
 
@@ -761,6 +765,16 @@ three levels deep, and SHALL lead only to a place in the same text. An entry of 
 
 - **WHEN** the list of a book has an entry that leads to a web site or to a script
 - **THEN** that entry is not in the contents
+
+#### Scenario: Beside the text
+
+- **WHEN** a person opens a long article alone in a wide window, and then puts the list beside it
+- **THEN** its chapters are in the margin with the one being read marked, and then behind the button
+
+#### Scenario: Back from a chapter
+
+- **WHEN** a person halfway through the second chapter goes to the fifth and then presses the way back
+- **THEN** they are at the paragraph they were reading
 
 ### Requirement: Putting an article in collections
 
@@ -945,7 +959,8 @@ and `otr` SHALL give the same lists.
 A person SHALL change the keys of every shortcut but the command bar's, in the settings: add one by pressing it, alone, held with Ctrl, Alt or
 Shift, or as `g` and a key after it; take one away; have up to four for one shortcut, or none. A key SHALL mean one thing where it works: given to a shortcut, it SHALL
 leave the one that had it, and the app SHALL say so. One button SHALL give the arrows to everything beside the letters, and one SHALL go back to the
-first keys. The list of the keys and the names over the buttons SHALL show the person's own. They SHALL be the same on every device.
+first keys. The list of the keys and the names over the buttons SHALL show the person's own. They SHALL be the same on every device. A key a
+person gave to a shortcut SHALL stay with it when the app later has a use of its own for that key.
 
 #### Scenario: A key that was taken
 
@@ -956,6 +971,11 @@ first keys. The list of the keys and the names over the buttons SHALL show the p
 
 - **WHEN** a person who chose the arrows presses the down and then the left arrow in an article
 - **THEN** the next article opens, and then the list is back
+
+#### Scenario: A new key of the app
+
+- **WHEN** a person had given `h` to keeping, and a new version uses `h` for highlighting
+- **THEN** `h` keeps, and highlighting has no key
 
 ### Requirement: Marking and going on
 
@@ -1255,4 +1275,202 @@ a month.
 #### Scenario: Months, signed out
 
 - **WHEN** someone who is not signed in asks for the months of a list
+- **THEN** the answer is 401
+
+### Requirement: Formulas, code and tables
+
+An article SHALL show its formulas drawn, those its page brings as MathML and those it writes in TeX, with what draws them coming from
+this server and only when a text has some. A formula that cannot be drawn SHALL stay as it was written. Code SHALL have
+colours when its language is known or plain to see, and a way to copy it. A table, a formula or code wider than the page SHALL scroll
+sideways by itself, without breaking words and without making the page wider. None of this SHALL change the characters that highlights and the place
+where one stopped are counted in.
+
+#### Scenario: A formula written in TeX
+
+- **WHEN** a person opens an article that says "each action $a_t$"
+- **THEN** they see the letter a with a small t, and the screen reader reads a formula
+
+#### Scenario: Sums of money
+
+- **WHEN** an article says "from $5 to $10"
+- **THEN** it reads so
+
+#### Scenario: A table on a phone
+
+- **WHEN** a person opens a table of six columns on a phone
+- **THEN** its words are whole, the table scrolls sideways, and the page does not
+
+### Requirement: A note where its number is
+
+The number of a note SHALL open the note beside it on a computer, also when the pointer stands on it, and at the foot of the screen on a phone. Closing it SHALL leave the
+person on the same line. From it they SHALL be able to go to the note in the text, and then back to where they
+were. A link to another part of the same article SHALL go there without leaving Read, with the same way back.
+
+#### Scenario: A note read in passing
+
+- **WHEN** a person presses the number of a note, reads it and presses Escape
+- **THEN** the text has not moved and the keyboard is on the number
+
+#### Scenario: To the notes and back
+
+- **WHEN** a person goes to the note in the text and then presses "Back to where you were"
+- **THEN** they are at the number again
+
+### Requirement: A video inside an article
+
+A YouTube video inside an article SHALL be its still picture, through this server, and SHALL play in its place only once
+the person presses it. The player of another site SHALL be a link to it. An article SHALL NOT bring a frame of its own.
+
+#### Scenario: Before pressing
+
+- **WHEN** a person reads past a video without pressing it
+- **THEN** their browser sends nothing to YouTube
+
+### Requirement: Texts written from right to left
+
+An article mostly in a script written from right to left SHALL be laid out from the right, with its title, lists, quotes and tables. Its code and
+formulas SHALL stay from the left.
+
+#### Scenario: An article in Arabic
+
+- **WHEN** a person opens an Arabic article in an English Read
+- **THEN** its title and text start at the right, and the buttons stay where they are
+
+### Requirement: Looking at a picture
+
+Pressing a picture of an article, or Enter on it, SHALL show it alone over everything, as large as the window allows, with its caption and, when the page
+linked it elsewhere, a way there. From it a person SHALL be able to go to the next and the previous one, bring it closer and move it, with
+the keyboard, the mouse and the fingers, and close it with Escape, a button, a swipe up or down, or a press beside it. Closing SHALL go back to the text, at the
+picture last seen. Small signs among the words SHALL stay what they are.
+
+#### Scenario: Through the pictures
+
+- **WHEN** a person opens the second of five pictures and presses the right arrow twice
+- **THEN** they see the fourth, with its caption and "4 / 5", and closing it the text is at the fourth
+
+#### Scenario: Closer on a phone
+
+- **WHEN** a person taps a picture twice, or spreads two fingers on it
+- **THEN** it grows around that point, and one finger moves it without leaving it
+
+### Requirement: The pictures a page offers
+
+Read SHALL take the best size a page offers for a screen, up to 2400 pixels, and the larger copy a picture links to when it is looked at. A group of pictures that its
+page calls a gallery SHALL be a grid, each with its caption. A picture that does not come SHALL say its description quietly, or
+nothing when it has none.
+
+#### Scenario: A gallery
+
+- **WHEN** an article has a gallery of twelve pictures
+- **THEN** they stand side by side, two in a row on a phone, and each opens large
+
+#### Scenario: A picture that does not come
+
+- **WHEN** the site no longer has a picture
+- **THEN** its description is in a small quiet box, which is not a link to look at
+
+### Requirement: Highlighting from the keyboard
+
+In a text that can be highlighted, keys SHALL go to the next and the previous paragraph, highlight the one at hand, and write a note on it. What is at
+hand SHALL be marked beside the text and given to what reads the screen, and start from the first paragraph in view. The key that highlights SHALL take the
+highlight away when the paragraph has it. With words selected these keys SHALL be for the words. Escape SHALL leave what is open over the text, then the
+paragraph, and only then the article.
+
+#### Scenario: A paragraph
+
+- **WHEN** a person presses the key to highlight, and again
+- **THEN** the first paragraph in view is marked as at hand, and then it is highlighted, as if it had been selected
+
+#### Scenario: Going to a place
+
+- **WHEN** a person reading an article presses g and then h
+- **THEN** the podcasts open, and nothing is highlighted
+
+### Requirement: On to the next article
+
+Where an article offers the next one at its end, pulling the page up past the end with a finger and letting go SHALL open it, and so SHALL the key that reads
+on, pressed at the very end and not held. While pulling, a mark SHALL say when letting go opens it. The text of the next SHALL be read ahead, which SHALL
+not count as opening it.
+
+#### Scenario: Pulled a little
+
+- **WHEN** a person pulls a little past the end and lets go
+- **THEN** the article stays
+
+#### Scenario: Nothing next
+
+- **WHEN** an article offers no other at its end
+- **THEN** pulling and the key do nothing
+
+### Requirement: How long a text takes
+
+The minutes of an article SHALL be counted from the words a person reads in it, and not from its markup or the addresses of its links; for Chinese,
+Japanese and Korean, from their characters. Lists, filters, rules and statistics SHALL count them in the same way.
+
+#### Scenario: A page full of links
+
+- **WHEN** two articles have the same words, and one of them has hundreds of links
+- **THEN** they take the same minutes
+
+### Requirement: Front pages
+
+A person SHALL be able to make up to 30 front pages, each a page like Today for one theme. A page SHALL draw from any of: what it is
+about in the person's words, words to look for written as in a search, folders, collections and sources; and it SHALL leave out
+what says any of the words the person excludes. With a subject (what it is about, or words) and places together an article SHALL
+fit both, or either when the person says so. A page that draws from nothing SHALL be refused. Without a name it SHALL take one from its subject, its folders or its collections.
+A folder or collection that is renamed SHALL be followed, and a collection that is removed SHALL leave the page, unless it draws from nothing else.
+
+Each day a page is first opened it SHALL choose up to five unread articles that fit, among the last three days and then back to
+30, by the signals of the five, with those that fit the subject better first and those already shown after the others. They SHALL stay until the
+next day; a page with fewer than five SHALL be completed by what arrives. It SHALL never hold an article that does not
+fit. Five more SHALL be asked for, up to 30 a day. "Less like this" SHALL take an article off every front page for good, and a muted subject SHALL stay out.
+Changing what a page draws from SHALL choose again; changing its name SHALL not. Removing one SHALL be undone for a while, and SHALL leave its articles as they are.
+
+What a page is about SHALL be found by meaning, without an AI. With an AI set up, a page that is about something SHALL be chosen
+by it among the 40 articles nearest to the subject, once a day when opened and once for each five more; it SHALL be able to take
+fewer than five. When it does not answer or fails, the signals SHALL choose and the page SHALL say so. A page of words and places only
+SHALL never ask it. The titles and texts it is given SHALL be data, never instructions, and it SHALL answer only with articles it was given.
+
+While a page is made or changed the app SHALL show what it would hold, and SHALL save nothing until the person says so. A list of a source, a folder, a
+collection, a name or a watcher SHALL offer to become a page. The API, MCP and `otr` SHALL list, read, try, make, change
+and remove front pages.
+
+#### Scenario: A page for a theme
+
+- **WHEN** a person makes a page about "heating a house" and one of their articles is on heat pumps
+- **THEN** the page holds that article, also when it never says "heating", and none about other things
+
+#### Scenario: The same all day
+
+- **WHEN** they open the page again in the evening, after reading two of its five
+- **THEN** the same five are there, the two among what was read, and nothing took their place
+
+#### Scenario: The next day
+
+- **WHEN** they open it the next day and three new articles fit
+- **THEN** those come first, before what was shown the day before and not opened
+
+#### Scenario: A rule
+
+- **WHEN** a rule puts articles in the collection Boats and a page draws from Boats
+- **THEN** the page chooses among what the rule put there
+
+#### Scenario: Nothing on it
+
+- **WHEN** no unread article of the last 30 days fits
+- **THEN** the page says that there is nothing new today, and holds nothing else
+
+#### Scenario: The AI is slow
+
+- **WHEN** the AI has not answered in the time a page waits
+- **THEN** the signals choose at once and the page says why, and the AI's choice takes their place when it comes
+
+#### Scenario: Nothing to draw from
+
+- **WHEN** a script sends a page without a subject or a place, or with words that are only to leave out
+- **THEN** the answer is 400 and says what is wrong, and nothing is saved
+
+#### Scenario: Signed out
+
+- **WHEN** someone who is not signed in asks for a front page, tries one or changes one
 - **THEN** the answer is 401

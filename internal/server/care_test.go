@@ -63,7 +63,7 @@ func TestSourceCare(t *testing.T) {
 		t.Fatalf("old %v", x)
 	}
 	care := got["care"].(map[string]any)
-	if care["all"] != 2.0 || care["folders"] != 1.0 || fmt.Sprint(care["groups"]) != "map[broken:0 loved:1 never:0 quiet:1]" || care["week"].(map[string]any)["opened"] != 3.0 || care["week"].(map[string]any)["few"] != 1.0 {
+	if care["all"] != 2.0 || care["folders"] != 1.0 || fmt.Sprint(care["groups"]) != "map[broken:0 loved:1 never:0 noisy:0 quiet:1]" || care["week"].(map[string]any)["opened"] != 3.0 || care["week"].(map[string]any)["few"] != 1.0 {
 		t.Fatalf("care %v", care)
 	}
 

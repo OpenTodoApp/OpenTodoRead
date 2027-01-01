@@ -20,6 +20,7 @@ func TestMarkdown(t *testing.T) {
 		"what is text stays text": {`<p># not a heading</p><p>1. not a list, *or* _this_ &lt;div&gt; [x](y) $5 and $6 :tada:</p><p>- no</p>`,
 			"\\# not a heading\n\n1\\. not a list, \\*or\\* \\_this\\_ \\<div> \\[x\\](y) \\$5 and \\$6 \\:tada:\n\n\\- no"},
 		"a table":           {`<table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>`, "A · B\n\n1 · 2"},
+		"a formula":         {`<p>So <math alttext="x^2"><msup><mi>x</mi><mn>2</mn></msup></math>, <math><mi>y</mi></math>.</p>`, "So $x^2$, y."},
 		"loose text":        {`Loose <div>in a box</div> after`, "Loose\n\nin a box\n\nafter"},
 		"nothing":           {``, ""},
 		"no scripted links": {`<p><a href="javascript:alert(1)">x</a></p>`, "x"},

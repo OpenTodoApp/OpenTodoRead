@@ -66,6 +66,15 @@ export function sampleGalaxy(): Galaxy {
       [8, 8, 8, 8, 8, 8, 8, 9],
     ],
   ]
+  const filed: (string | undefined)[] = [
+    'Spazio',
+    'Cucina',
+    'Tecnologia/Database',
+    undefined,
+    'Case',
+    undefined,
+    'Tecnologia/Cervello',
+  ]
   const stars: GalaxyStar[] = []
   const themes: GalaxyTheme[] = []
   kinds.forEach(([names, titles, x, y, count, weeks], theme) => {
@@ -77,6 +86,8 @@ export function sampleGalaxy(): Galaxy {
         id,
         title: `${titles[i % titles.length]}${i > 1 ? `, ${i}` : ''}`,
         source: ['Il Post', 'Quanta', 'Aeon'][i % 3],
+        sourceId: ['post', 'quanta', 'aeon'][i % 3],
+        ...(i % 4 === 0 && filed[theme] && { collections: [filed[theme]!] }),
         published: new Date(Date.UTC(2026, 11, 24 - (i % 50))).toISOString(),
         ...(dice < 0.08 ? { kept: id + 1000, read: true } : dice < 0.4 ? { read: true } : {}),
         x: x + bell() * 0.22,

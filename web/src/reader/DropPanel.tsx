@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import type { Item, LabelCount } from '../api'
 import type { Words } from '../i18n/words'
-import { hueOf, Icon, SIDEBAR_HEADING, type IconName } from '../ui'
+import { Dot } from '../collections/Dot'
+import { Icon, SIDEBAR_HEADING, type IconName } from '../ui'
 import { isIn, levels } from './collections'
 import { laterChoices, putOff } from './place'
 
@@ -47,7 +48,7 @@ export function DropPanel({
           <Target
             key={l.label}
             to={`label:${l.label}`}
-            leading={<span data-hue={hueOf(l.label)} className="size-2 rounded-full bg-hue-solid" />}
+            leading={<Dot of={l.label} />}
             depth={depthOf(l.label)}
             on={item.labels.some((x) => isIn(x, l.label))}
           >

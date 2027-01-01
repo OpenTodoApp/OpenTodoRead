@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, Refusal, type Galaxy, type GalaxyStar } from '../api'
+import { api, Refusal, type Galaxy, type GalaxyStar, type Item } from '../api'
+import { feel } from '../appShell'
 import type { Words } from '../i18n/words'
 import { HelpLink } from '../help/HelpLink'
 import { MenuButton } from '../reader/MenuButton'
 import { Icon, Problem } from '../ui'
-import { GalaxyView, type Chosen } from './GalaxyView'
+import { isIn } from '../reader/collections'
+import type { Bulk } from '../reader/SelectionBar'
+import { changedBy } from '../reader/state'
+import { decidable, itemOf, starOf } from './entries'
+import { GalaxyView, nothingChosen, type Chosen } from './GalaxyView'
 import { sameTheme } from './sky'
 
-/** How long what was marked read can be had back. */
-const REGRET = 8000
+/** How long what was done can be taken back. */
+const REGRET = 12_000
 /** How often a map that is being drawn is asked for. */
 const AGAIN = 1500
 
@@ -18,32 +23,52 @@ export const forgetGalaxy = () => {
   last = null
 }
 
+/** What the page is opened for, from elsewhere in the app. */
+let wanted: Chosen | null = null
+export const lookFor = (what: Partial<Chosen>) => {
+  wanted = { ...nothingChosen, ...what }
+}
+
 /** The galaxy at /galaxy: the map from the server, the search in it, and what the person does to its articles. */
 export function GalaxyPage({
   words,
   lang,
+  collections,
+  demo = false,
   onOpenItem,
   onOpenKept,
+  onList,
   onChanged,
+  onPicking,
   onMenu,
   onOut,
 }: {
   words: Words
   lang: string
+  collections: string[]
+  demo?: boolean
   onOpenItem: (id: number) => void
   onOpenKept: (id: number) => void
-  /** Articles were marked read, or not: the counts beside the sources change. */
+  onList: (by: 'collection' | 'source', id: string) => void
+  /** Articles changed: the counts and the collections beside the page do too. */
   onChanged: () => void
+  /** The person selects, or not any more: the bar of what to do takes the place of the phone's tabs. */
+  onPicking: (on: boolean) => void
   onMenu: () => void
   onOut: () => void
 }) {
   const [galaxy, setGalaxy] = useState<Galaxy | null>(last?.galaxy ?? null)
-  const [chosen, setChosen] = useState<Chosen>(last?.chosen ?? { theme: null, star: null })
-  const [query, setQuery] = useState(last?.query ?? '')
-  const [lit, setLit] = useState<number[] | null>(null)
-  const [undo, setUndo] = useState<{ count: number; back: () => void }>()
+  const [arriving] = useState(wanted !== null)
+  const [chosen, setChosen] = useState<Chosen>(wanted ?? last?.chosen ?? nothingChosen)
+  const [query, setQuery] = useState(wanted ? '' : (last?.query ?? ''))
+  const [found, setFound] = useState<number[] | null>(null)
+  const [known, setKnown] = useState(new Map<number, Item>())
+  const [close, setClose] = useState<{ to: string; stars: GalaxyStar[] }>()
+  const [picking, setPicking] = useState<ReadonlySet<number> | null>(null)
+  const [undo, setUndo] = useState<{ text: string; back: () => void }>()
   const [problem, setProblem] = useState('')
   const on = useRef(true)
+  const asked = useRef(new Set<number>())
 
   const fail = useCallback(
     (e: unknown) => {
@@ -56,13 +81,19 @@ export function GalaxyPage({
 
   useEffect(() => {
     on.current = true
+    wanted = null
     let timer: ReturnType<typeof setTimeout>
     const load = () =>
       api.galaxy().then((g) => {
         if (!on.current) return
         setProblem('')
         const was = last?.galaxy
-        if (was && was.made !== g.made) setChosen((c) => ({ ...c, theme: sameTheme(was, c.theme, g) }))
+        if (was && was.made !== g.made)
+          setChosen((c) => {
+            if (c.by !== 'theme' || c.group === null) return c
+            const same = sameTheme(was, +c.group, g)
+            return { ...c, group: same === null ? null : `${same}` }
+          })
         setGalaxy(g)
         if (g.state === 'making') timer = setTimeout(load, AGAIN)
       }, fail)
@@ -77,14 +108,21 @@ export function GalaxyPage({
     if (galaxy?.state === 'ready') last = { galaxy, chosen, query }
   }, [galaxy, chosen, query])
 
+  const choosing = picking !== null
+  useEffect(() => {
+    if (!choosing) return
+    onPicking(true)
+    return () => onPicking(false)
+  }, [choosing, onPicking])
+
   // The search waits for a moment without typing; an answer to earlier words is dropped.
   useEffect(() => {
     const q = query.trim()
     let current = true
     const timer = setTimeout(
       () => {
-        if (!q) return setLit(null)
-        api.searchGalaxy(q).then((r) => current && setLit(r.stars), fail)
+        if (!q) return setFound(null)
+        api.searchGalaxy(q).then((r) => current && setFound(r.stars), fail)
       },
       q ? 250 : 0,
     )
@@ -94,49 +132,79 @@ export function GalaxyPage({
     }
   }, [query, fail])
 
+  // What is close to the collection looked at. Without an answer there is nothing to suggest, and nothing to say.
+  const collection = chosen.by === 'collection' && chosen.group ? chosen.group : ''
+  useEffect(() => {
+    if (!collection) return
+    let current = true
+    api.closeTo(collection).then(
+      (r) => current && setClose({ to: collection, stars: r.articles }),
+      () => {},
+    )
+    return () => {
+      current = false
+    }
+  }, [collection])
+
   useEffect(() => {
     if (!undo) return
     const t = setTimeout(() => setUndo(undefined), REGRET)
     return () => clearTimeout(t)
   }, [undo])
 
-  /** Changes stars on the page, and the counts of their themes. */
-  function change(ids: Set<number>, to: Partial<GalaxyStar>) {
-    setGalaxy((g) => {
-      if (!g) return g
-      const stars = g.stars.map((s) => (ids.has(s.id) ? { ...s, ...to } : s))
-      const themes = g.themes.map((t) => {
-        const mine = stars.filter((s) => s.theme === t.id || s.part === t.id)
-        return {
-          ...t,
-          unread: mine.filter((s) => !s.kept && !s.read && !s.later).length,
-          kept: mine.filter((s) => s.kept).length,
-        }
-      })
-      return { ...g, stars, themes }
-    })
+  /** Asks once for more of some articles; the map does without what does not come. */
+  const look = useCallback((ids: number[]) => {
+    const some = ids.filter((id) => !asked.current.has(id))
+    if (some.length === 0) return
+    some.forEach((id) => asked.current.add(id))
+    api.galaxyArticles(some).then(
+      ({ items }) => setKnown((k) => new Map([...k, ...items.map((i) => [i.id, i] as const)])),
+      () => some.forEach((id) => asked.current.delete(id)),
+    )
+  }, [])
+
+  /** Changes articles on the page. */
+  function patch(ids: ReadonlySet<number>, to: (i: Item) => Partial<Item>) {
+    setGalaxy(
+      (g) =>
+        g && {
+          ...g,
+          stars: g.stars.map((s) => (ids.has(s.id) ? { ...s, ...starOf(to(itemOf(s, known.get(s.id)))) } : s)),
+        },
+    )
+    setKnown((k) => new Map([...k].map(([id, i]) => [id, ids.has(id) ? { ...i, ...to(i) } : i])))
   }
 
-  async function mark(stars: GalaxyStar[], read: boolean) {
-    const ids = stars.map((s) => s.id)
-    change(new Set(ids), { read })
-    setUndo(read ? { count: ids.length, back: () => void mark(stars, false) } : undefined)
+  /** Makes one change to some articles, which can be taken back for a while. */
+  async function change(ids: number[], bulk: Bulk): Promise<boolean> {
+    if (!galaxy || ids.length === 0) return false
+    setProblem('')
+    const those = new Set(ids)
+    const stars = new Map(galaxy.stars.filter((s) => those.has(s.id)).map((s) => [s.id, s]))
+    const items = new Map([...known].filter(([id]) => those.has(id)))
     try {
-      await api.markItems(ids, read)
+      const until = bulk.do === 'later' && bulk.until !== 'someday' ? bulk.until : undefined
+      const { changed, kept, undo } = await api.bulk({ ids, ...bulk, until })
+      patch(those, (i) => changedBy(bulk, i, kept))
       onChanged()
+      feel('success')
+      const w = words.many
+      if (undo)
+        setUndo({
+          text: bulk.do === 'label' || bulk.do === 'unlabel' ? w[bulk.do](changed, bulk.label) : w[bulk.do](changed),
+          back: () => {
+            setUndo(undefined)
+            api.undoBulk(undo).then(() => {
+              setGalaxy((g) => g && { ...g, stars: g.stars.map((s) => stars.get(s.id) ?? s) })
+              setKnown((k) => new Map([...k, ...items]))
+              onChanged()
+            }, fail)
+          },
+        })
+      return true
     } catch (e) {
-      change(new Set(ids), { read: !read })
-      setUndo(undefined)
       fail(e)
-    }
-  }
-
-  async function keep(s: GalaxyStar) {
-    try {
-      const { kept } = await api.keep(s.id)
-      change(new Set([s.id]), { kept: kept.id })
-    } catch (e) {
-      fail(e)
+      return false
     }
   }
 
@@ -167,7 +235,7 @@ export function GalaxyPage({
     )
   return (
     <>
-      {problem && (
+      {problem && !picking && (
         <div className="fixed top-3 left-1/2 z-overlay -translate-x-1/2">
           <Problem>{problem}</Problem>
         </div>
@@ -177,19 +245,38 @@ export function GalaxyPage({
         lang={lang}
         galaxy={galaxy}
         chosen={chosen}
+        arriving={arriving}
         onChosen={setChosen}
         query={query}
         onQuery={(q) => {
           setQuery(q)
-          setChosen({ theme: null, star: null })
+          setChosen((c) => ({ ...c, group: null, trail: [] }))
         }}
-        lit={lit}
+        found={found}
+        known={known}
+        close={
+          close?.to === collection ? close.stars.filter((s) => decidable(s) && !filed(galaxy, s.id, collection)) : []
+        }
+        collections={collections}
+        demo={demo}
         undo={undo}
+        problem={problem}
+        picking={picking}
+        onPicking={setPicking}
+        onLook={look}
         onOpen={(s) => (s.id > 0 ? onOpenItem(s.id) : onOpenKept(-s.id))}
-        onKeep={(s) => void keep(s)}
-        onMarkRead={(stars) => void mark(stars, true)}
+        onList={onList}
+        onChange={change}
+        onCopy={(id, to) => {
+          patch(new Set([id]), () => to)
+          onChanged()
+        }}
+        onProblem={setProblem}
         onMenu={onMenu}
       />
     </>
   )
 }
+
+const filed = (g: Galaxy, id: number, collection: string) =>
+  !!g.stars.find((s) => s.id === id)?.collections?.some((c) => isIn(c, collection))

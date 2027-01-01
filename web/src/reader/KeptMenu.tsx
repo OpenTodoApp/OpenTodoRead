@@ -207,6 +207,7 @@ export function KeptPanel({
             words={words}
             collections={collections}
             chosen={k.collections}
+            about={k.itemId ? { ids: [k.itemId] } : { kept: [k.id] }}
             onChoose={onCollect}
             onClose={() => setPlacing(false)}
           />

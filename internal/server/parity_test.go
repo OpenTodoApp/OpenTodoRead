@@ -18,7 +18,7 @@ type way struct {
 }
 
 // maxGaps only goes down: close a gap, then lower it.
-const maxGaps = 10
+const maxGaps = 9
 
 // ways is every /api/v1 route, by its pattern (finding M9 of docs/review/2026-12-21-architecture-review.md).
 var ways = map[string]way{
@@ -73,6 +73,11 @@ var ways = map[string]way{
 	"GET /api/v1/sources":               {mcp: "list_sources source_care", cli: "sources"},
 	"POST /api/v1/sources":              {mcp: "follow_source", cli: "add"},
 	"POST /api/v1/sources/preview":      {mcp: "preview_source", cli: "preview"},
+	"POST /api/v1/sources/look":         {mcp: "preview_sources", cli: "preview -file"},
+	"POST /api/v1/sources/many":         {mcp: "follow_sources", cli: "add -file"},
+	"POST /api/v1/sources/{id}/mend":    {mcp: "mend_source", cli: "sources -mend"},
+	"GET /api/v1/sources/folders":       {mcp: "propose_folders", cli: "sources -tidy"},
+	"GET /api/v1/sources/starters":      {mcp: "starter_sources", cli: "starters"},
 	"POST /api/v1/sources/bulk":         {mcp: "change_sources", cli: "sources -folder|-every|-weight|-pages|-proxy|-notify|-archive|-unfollow"},
 	"PATCH /api/v1/sources/{id}":        {mcp: "change_sources", cli: "sources -folder"},
 	"DELETE /api/v1/sources/{id}":       {mcp: "change_sources", cli: "sources -unfollow"},
@@ -93,7 +98,7 @@ var ways = map[string]way{
 	"GET /api/v1/fetching":              {gap: "the server's default interval on MCP and the CLI"},
 	"PUT /api/v1/fetching":              {gap: "the server's default interval on MCP and the CLI"},
 	"GET /api/v1/opml":                  {gap: "OPML export and import on the CLI"},
-	"POST /api/v1/opml":                 {gap: "OPML export and import on the CLI"},
+	"POST /api/v1/opml":                 {mcp: "preview_sources follow_sources", cli: "add -file"},
 
 	// Articles.
 	"GET /api/v1/items":                        {mcp: "list_articles", cli: "list"},
@@ -133,6 +138,12 @@ var ways = map[string]way{
 	"GET /api/v1/labels":                       {mcp: "list_labels", cli: "labels"},
 	"POST /api/v1/items/{id}/ai-labels":        {mcp: "collect_articles", cli: "collect"},
 	"DELETE /api/v1/items/{id}/ai-labels":      {mcp: "collect_articles", cli: "collect -undo"},
+	"POST /api/v1/labels":                      {mcp: "change_collection", cli: "labels -make"},
+	"PUT /api/v1/labels":                       {mcp: "change_collection", cli: "labels -arrange"},
+	"PATCH /api/v1/labels/{label}":             {mcp: "change_collection", cli: "labels -rename|-hue"},
+	"DELETE /api/v1/labels/{label}":            {mcp: "change_collection", cli: "labels -remove"},
+	"GET /api/v1/labels/suggested":             {mcp: "suggest_collections", cli: "tidy"},
+	"GET /api/v1/tidy":                         {mcp: "suggest_collections", cli: "tidy"},
 	"POST /api/v1/labels/{label}/keep":         {mcp: "keep_label", cli: "labels -keep"},
 	"GET /api/v1/labels/{label}/feed":          {mcp: "collection_feed", cli: "share"},
 	"PUT /api/v1/labels/{label}/feed":          {mcp: "share_collection", cli: "share"},
@@ -178,7 +189,7 @@ var ways = map[string]way{
 	"POST /api/v1/memory":                {mcp: "keep_articles keep_page", cli: "keep"},
 	"GET /api/v1/memory/{id}":            {mcp: "read_kept", cli: "kept"},
 	"PATCH /api/v1/memory/{id}":          {mcp: "place_kept", cli: "place"},
-	"DELETE /api/v1/memory/{id}":         {gap: "forgetting a kept article on MCP and the CLI"},
+	"DELETE /api/v1/memory/{id}":         {mcp: "change_articles", cli: "change forget"},
 	"GET /api/v1/memory/categories":      {mcp: "list_categories", cli: "categories"},
 	"GET /api/v1/memory/import":          {mcp: "import_links", cli: "import"},
 	"POST /api/v1/memory/import":         {mcp: "import_links import_highlights", cli: "import"},
@@ -207,6 +218,13 @@ var ways = map[string]way{
 	"GET /api/v1/widget/news":            {only: "the phone app, for what it notifies"},
 	"DELETE /api/v1/widget/key":          {only: "the phone app's widget"},
 	"GET /api/v1/today":                  {mcp: "get_today", cli: "today"},
+	"GET /api/v1/fronts":                 {mcp: "list_front_pages", cli: "front"},
+	"POST /api/v1/fronts":                {mcp: "change_front_page", cli: "front -add"},
+	"POST /api/v1/fronts/preview":        {mcp: "change_front_page", cli: "front -preview"},
+	"GET /api/v1/fronts/{id}":            {mcp: "front_page", cli: "front ID"},
+	"PATCH /api/v1/fronts/{id}":          {mcp: "change_front_page", cli: "front -change"},
+	"DELETE /api/v1/fronts/{id}":         {mcp: "remove_front_page", cli: "front -rm"},
+	"POST /api/v1/fronts/{id}/more":      {mcp: "front_page", cli: "front ID -more"},
 	"PUT /api/v1/today":                  {mcp: "pick_today", cli: "today"},
 	"POST /api/v1/today/again":           {mcp: "today_candidates", cli: "today"},
 	"POST /api/v1/today/skip-rest":       {mcp: "skip_rest", cli: "today -skip-rest"},
@@ -251,6 +269,8 @@ var ways = map[string]way{
 	"GET /api/v1/health":                  {mcp: "server_health", cli: "health"},
 	"GET /api/v1/galaxy":                  {only: "every article's place, for the app to draw; article_themes and otr galaxy give the themes and their articles"},
 	"GET /api/v1/galaxy/search":           {only: "which stars the app lights; list_articles, ask_articles and search_memory search"},
+	"GET /api/v1/galaxy/articles":         {only: "what a list says of the stars the app is close to; list_articles and otr list give articles"},
+	"GET /api/v1/galaxy/close":            {mcp: "article_themes", cli: "galaxy"},
 	"GET /api/v1/galaxy/themes":           {mcp: "article_themes", cli: "galaxy"},
 	"GET /api/v1/galaxy/themes/{id}":      {mcp: "article_themes", cli: "galaxy"},
 	"GET /api/v1/stats":                   {mcp: "reading_stats", cli: "stats"},
@@ -272,6 +292,10 @@ func TestEveryFeatureHasEveryWay(t *testing.T) {
 		for _, c := range regexp.MustCompile(`"([a-z]+)"`).FindAllStringSubmatch(m[1], -1) {
 			commands[c[1]] = true
 		}
+	}
+	// A command with a file of its own is handed on before the flags are read.
+	for _, c := range regexp.MustCompile(`(?m)^\tif cmd == "([a-z]+)" \{\n\t\treturn`).FindAllStringSubmatch(string(otr), -1) {
+		commands[c[1]] = true
 	}
 	var gaps []string
 	seen := map[string]bool{}

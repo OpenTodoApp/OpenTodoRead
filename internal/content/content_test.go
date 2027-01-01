@@ -20,7 +20,7 @@ func TestClean(t *testing.T) {
 	if !strings.Contains(safe, `href="https://blog.example/about"`) || !strings.Contains(safe, `rel="nofollow noreferrer noopener"`) && !strings.Contains(safe, "noreferrer") {
 		t.Errorf("link: %s", safe)
 	}
-	want := s.ImagePath("https://blog.example/post/pic.jpg")
+	want := s.ImagePath("https://blog.example/post/big.jpg")
 	if !strings.Contains(safe, `src="`+strings.ReplaceAll(want, "&", "&amp;")+`"`) {
 		t.Errorf("image not proxied: %s", safe)
 	}

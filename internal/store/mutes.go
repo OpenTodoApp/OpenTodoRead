@@ -112,6 +112,11 @@ func (s *Store) AddMute(ctx context.Context, typed string, until, now time.Time)
 			return err
 		}
 		// #nosec G202 -- a fixed condition, put together from fixed ones
+		if _, err := tx.ExecContext(ctx, `DELETE FROM front_picks WHERE item_id IN (SELECT i.id FROM front_picks p JOIN items i ON i.id = p.item_id
+			LEFT JOIN item_states st ON st.item_id = i.id WHERE `+hidden+`)`); err != nil {
+			return err
+		}
+		// #nosec G202 -- the same
 		res, err := tx.ExecContext(ctx, `DELETE FROM picks WHERE item_id IN (SELECT i.id FROM picks p JOIN items i ON i.id = p.item_id
 			LEFT JOIN item_states st ON st.item_id = i.id WHERE `+hidden+`)`)
 		if err != nil {

@@ -284,7 +284,7 @@ func setTranscript(ctx context.Context, tx *sql.Tx, id int64, address string) er
 }
 
 // chosen is the condition that the person chose the item whose id is the column named: opened it, kept it, put it in a collection
-// themselves, put it off until later and not read it yet, has it among today's five, or sent it to OpenTodo and not
+// themselves, put it off until later and not read it yet, has it among today's five or on a front page, or sent it to OpenTodo and not
 // done it yet. A chosen item outlives the KeepItems of its source and the source itself, when it is not followed any
 // more; what a rule or the AI labelled does not count, or a broad rule would keep everything.
 func chosen(id string) string {
@@ -292,6 +292,7 @@ func chosen(id string) string {
 		OR EXISTS (SELECT 1 FROM memory c WHERE c.item_id = ` + id + ` AND c.item_id > 0)
 		OR ` + filedByHand(id) + `
 		OR EXISTS (SELECT 1 FROM picks c WHERE c.item_id = ` + id + `)
+		OR EXISTS (SELECT 1 FROM front_picks c WHERE c.item_id = ` + id + `)
 		OR EXISTS (SELECT 1 FROM otd_tasks c WHERE c.item_id = ` + id + ` AND c.closed_at = 0))`
 }
 
@@ -359,6 +360,9 @@ type Query struct {
 	Limit  int
 	// IDs, when there are any, lists only these.
 	IDs []int64
+	// Front, when not nil, lists only what fits a front page; About are then the articles that are about its subject.
+	Front *FrontDraws
+	About []int64
 }
 
 // apart says that the list is of articles alone: podcasts have a place of their own (OpenSpec change podcast-area). Their
@@ -445,7 +449,7 @@ var itemColumns = `i.id, i.source_id, ` + sourceName + `, i.url, i.title, i.auth
 	` + collectionsOf("i.id") + `,
 	coalesce((SELECT json_group_array(json_object('label', label, 'temporary', json(iif(temporary, 'true', 'false')))) FROM
 	 (SELECT l.label, ` + temporary("l.label") + ` AS temporary FROM item_labels l WHERE l.item_id = i.id AND l.by_ai = 1 ORDER BY l.label)), '[]'),
-	coalesce(st.later_at, 0), coalesce(st.later_until, 0), length(` + itemContent + `),
+	coalesce(st.later_at, 0), coalesce(st.later_until, 0), ` + readingSize(itemContent) + `,
 	` + coveredBy + `,
 	coalesce((SELECT l.label FROM item_labels l WHERE l.item_id = i.id
 	 AND l.rule_id != '' ORDER BY l.label LIMIT 1), ''),
@@ -582,6 +586,10 @@ func (q Query) where() (string, []any) {
 	if q.After != 0 {
 		where = append(where, "i.id > ? AND i.archive = 0")
 		args = append(args, q.After)
+	}
+	if q.Front != nil {
+		cond, condArgs := q.Front.where(q.Now, q.About)
+		where, args = append(where, cond...), append(args, condArgs...)
 	}
 	if len(q.IDs) > 0 {
 		where = append(where, "i.id IN (SELECT value FROM json_each(?))")

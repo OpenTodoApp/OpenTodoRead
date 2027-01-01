@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, type Listed, type Month, type Source } from '../api'
 import type { Words } from '../i18n/words'
+import { Dot } from '../collections/Dot'
 import { Button, hueOf, Icon, Problem } from '../ui'
 import { levels } from './collections'
 import { Dialog } from './Dialog'
@@ -186,7 +187,7 @@ export function CollectionFilter({
                   onPick(c)
                 }}
               >
-                <span aria-hidden data-hue={hueOf(c)} className="mx-0.5 size-2 shrink-0 rounded-full bg-hue-solid" />
+                <Dot of={c} className="mx-0.5" />
                 <span className="min-w-0 flex-1 truncate">{levels(c)}</span>
                 {at === c && <Icon name="check" size="sm" className="text-accent" />}
               </button>

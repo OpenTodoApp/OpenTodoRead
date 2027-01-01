@@ -52,6 +52,10 @@ func TestFindsTheFeed(t *testing.T) {
 		"the whole site's when the page is bare": {pages: map[string]string{"/about": nothing, "/feed": fresh}, ask: "/about", want: "/feed"},
 		"the page rather than a silent feed":     {pages: map[string]string{"/": listing("h2", 5, 1), "/feed": old}, want: "page"},
 		"a silent feed rather than nothing":      {pages: map[string]string{"/": nothing, "/feed": old}, want: "/feed"},
+		"the site of an article":                 {pages: map[string]string{"/2026/a": `<meta property="og:type" content="article">` + listing("h2", 5, 1), "/": named("/all.xml"), "/all.xml": fresh}, ask: "/2026/a", want: "/all.xml"},
+		"not the comments below an article":      {pages: map[string]string{"/a/": `<link rel="alternate" type="application/rss+xml" title="Comments Feed" href="/a/feed/">`, "/a/feed/": rss("A – Quay", now), "/feed/": fresh}, ask: "/a/", want: "/feed/"},
+		"comments when they are all there is":    {pages: map[string]string{"/a/": `<link rel="alternate" type="application/rss+xml" title="Comments Feed" href="/a/feed/">`, "/a/feed/": rss("Comments on: A", now)}, ask: "/a/", want: "/a/feed/"},
+		"the site of a page that is gone":        {pages: map[string]string{"/": named("/all.xml"), "/all.xml": fresh}, ask: "/2020/gone", want: "/all.xml"},
 		"nothing":                                {pages: map[string]string{"/": nothing}, want: "none"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -110,6 +114,26 @@ func TestFindIsPolite(t *testing.T) {
 	}
 	if found, err := f.Find(t.Context(), srv.URL, "", nil); err == nil && found.List == "" || asks.Load() > searchAsks+1 {
 		t.Errorf("%d requests, %v", asks.Load(), err)
+	}
+}
+
+// A feed that cannot answer now is found all the same, without its articles; a network without feeds is not asked at all.
+func TestFindAFeedThatDoesNotAnswerNow(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			w.WriteHeader(503)
+			return
+		}
+		_, _ = w.Write([]byte(`<title>Quay</title><link rel="alternate" type="application/rss+xml" href="/a.xml">`))
+	}))
+	defer srv.Close()
+	f := &Fetcher{Client: outbound.New("test", true), Now: time.Now}
+	if found, err := f.Find(t.Context(), srv.URL, "", nil); err != nil || !found.Silent || found.Feed != nil || found.Title != "Quay" || found.URL != srv.URL+"/a.xml" {
+		t.Errorf("%+v %v", found, err)
+	}
+	var closed ClosedError
+	if _, err := f.Find(t.Context(), "https://www.instagram.com/quay", "", nil); !errors.As(err, &closed) || closed.Network != "Instagram" {
+		t.Errorf("%v", err)
 	}
 }
 

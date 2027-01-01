@@ -111,6 +111,7 @@ export function KeptView({
               words={words}
               collections={collections}
               chosen={k.collections}
+              about={k.itemId ? { ids: [k.itemId] } : { kept: [k.id] }}
               onChoose={onCollect}
               onClose={() => setPlacing(false)}
             />
@@ -170,6 +171,7 @@ export function KeptView({
             cite={
               k.onlyHighlights ? [k.author, k.title].filter(Boolean).join(', ') : `${k.title}, ${k.source}, ${k.url}`
             }
+            address={k.url}
             from={{ title: k.title, source: k.onlyHighlights ? k.author : k.source }}
             onMark={onMark}
             onNote={onMarkNote}

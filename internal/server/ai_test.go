@@ -94,6 +94,16 @@ func fakeModel(t *testing.T) (*httptest.Server, *atomic.Int32, *atomic.Value) {
 			answer = "{\"category\": \" Tecnologia / Database \"}"
 		case strings.Contains(system, "help a person write the prompt"):
 			answer = "\"More databases, fewer startups.\""
+		case strings.Contains(system, "a page about one subject"):
+			// Only what names SQLite belongs.
+			out := []map[string]any{{"n": 99, "why": "nowhere"}}
+			for i, part := range strings.Split(in.Messages[1].Content, "<article n=")[1:] {
+				if strings.Contains(part, "SQLite") {
+					out = append(out, map[string]any{"n": i + 1, "why": "one file"})
+				}
+			}
+			raw, _ := json.Marshal(out)
+			answer = string(raw)
 		case strings.Contains(system, "what a person reads today"):
 			answer = "Sure:\n[{\"n\": 2, \"why\": \"fits the prompt\"}, {\"n\": 2, \"why\": \"twice\"}, {\"n\": 99, \"why\": \"nowhere\"}]"
 		case strings.Contains(system, "into one rule"):
