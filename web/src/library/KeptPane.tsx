@@ -98,6 +98,8 @@ type Go = {
   onShelf: (which: '' | '-') => void
   onCollection: (name: string) => void
   onGalaxy: () => void
+  /** Opens the page of every collection. */
+  onCollections: () => void
   demo?: boolean
 }
 
@@ -116,6 +118,7 @@ export function KeptFront({
   onCollection,
   onGoBackOver,
   onGalaxy,
+  onCollections,
   demo,
   onChanged,
 }: Go &
@@ -140,7 +143,7 @@ export function KeptFront({
           className="mt-4 flex flex-wrap gap-x-5 max-lg:-mx-5 max-lg:flex-nowrap max-lg:scroll-px-5 max-lg:overflow-x-auto max-lg:px-5 max-lg:[scrollbar-width:none]"
         >
           {tops.map((c) => (
-            <CollectionLink key={c} name={levels(c)} hue={c} onOpen={() => onCollection(c)} />
+            <CollectionLink key={c} name={levels(c)} of={c} onOpen={() => onCollection(c)} />
           ))}
         </ul>
       )}
@@ -201,6 +204,9 @@ export function KeptFront({
                 <Icon name="inbox" /> {words.unplaced}
               </Button>
             )}
+            <Button className="max-lg:min-h-11" onClick={onCollections}>
+              <Icon name="tag" /> {words.labels}
+            </Button>
             <Button className="max-lg:min-h-11" onClick={onGalaxy}>
               <Icon name="orbit" /> {words.galaxy.title}
             </Button>

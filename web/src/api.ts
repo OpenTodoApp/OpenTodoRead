@@ -415,7 +415,18 @@ export type RulePreview = {
 export type Suggestion = { key: string; sourceId: string; source: string; word: string; skipped: number }
 /** A collection the AI put an article in; temporary when the AI made it too and the person has not made it theirs. */
 export type AILabel = { label: string; temporary?: boolean }
-export type LabelCount = AILabel & { unread: number; shared?: boolean }
+export type LabelCount = AILabel & {
+  unread: number
+  shared?: boolean
+  /** The colour the person gave it. */
+  hue?: Hue
+  /** What it shows of itself, when asked for. */
+  cover?: LabelCover
+}
+/** The pictures and the titles of the last things in a collection, and how many it holds. */
+export type LabelCover = { pictures: string[]; titles: string[]; holds: number }
+/** What a change to a collection did, and the name that takes it back. */
+export type LabelChanged = { label: string; changed: number; undo?: string }
 /** Where a collection is shared: whoever has the address reads it as a feed. */
 export type LabelFeed = { url: string; whole: boolean; since: string }
 
@@ -1144,7 +1155,15 @@ export const api = {
   shareLabel: (label: string, whole?: boolean) => call<{ feed: LabelFeed }>('PUT', feedPath(label), { whole }),
   renewLabelFeed: (label: string) => call<{ feed: LabelFeed }>('POST', `${feedPath(label)}/renew`),
   unshareLabel: (label: string) => call<void>('DELETE', feedPath(label)),
-  labels: () => call<{ labels: LabelCount[] }>('GET', '/api/v1/labels'),
+  labels: (covers = false) =>
+    call<{ labels: LabelCount[] }>('GET', covers ? '/api/v1/labels?covers=true' : '/api/v1/labels'),
+  makeLabel: (label: string, hue?: Hue) => call<{ label: string }>('POST', '/api/v1/labels', { label, hue }),
+  /** Another whole name, with which it goes inside another, or joins the one that has it; or another colour, '' for that
+   * of its name. */
+  changeLabel: (label: string, c: { to?: string; merge?: boolean; hue?: Hue | '' }) =>
+    call<LabelChanged>('PATCH', `/api/v1/labels/${encodeURIComponent(label)}`, c),
+  removeLabel: (label: string) => call<LabelChanged>('DELETE', `/api/v1/labels/${encodeURIComponent(label)}`),
+  orderLabels: (labels: string[]) => call<{ labels: LabelCount[] }>('PUT', '/api/v1/labels', { labels }),
   entities: () => call<{ entities: EntityCount[] }>('GET', '/api/v1/entities'),
   /** ai says whether there is one to write rules from a sentence and to judge what articles are about. */
   rules: () => call<{ rules: Rule[]; ai?: boolean }>('GET', '/api/v1/rules'),

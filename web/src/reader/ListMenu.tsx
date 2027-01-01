@@ -18,7 +18,18 @@ export type ListAct = {
 }
 
 /** The dots at the top of a list: what can be done with the whole of it, each by name instead of a row of icons. */
-export function ListMenu({ words, title, acts }: { words: Words; title: string; acts: ListAct[] }) {
+export function ListMenu({
+  words,
+  title,
+  label = words.listOptions,
+  acts,
+}: {
+  words: Words
+  title: string
+  /** What the dots are called, where there are many. */
+  label?: string
+  acts: ListAct[]
+}) {
   const [open, setOpen] = useState(false)
   if (acts.length === 0) return null
   return (
@@ -27,7 +38,7 @@ export function ListMenu({ words, title, acts }: { words: Words; title: string; 
         variant="ghost"
         size="sm"
         className={`ui-btn--icon max-lg:size-11 ${acts.every((a) => a.wide) ? 'max-lg:hidden' : ''} ${acts.every((a) => a.narrow) ? 'lg:hidden' : ''}`}
-        aria-label={words.listOptions}
+        aria-label={label}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >

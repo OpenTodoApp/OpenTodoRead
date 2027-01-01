@@ -17,6 +17,7 @@ import {
   type Item,
   type Listed,
   type Person,
+  type Pin,
   type State,
   type Source,
   type Arranged,
@@ -68,7 +69,7 @@ import type { Got } from './player/player'
 import { useQueue } from './player/useQueue'
 import { useQueueAll } from './player/useQueueActions'
 import { usePlayer, useShown } from './player/usePlayer'
-import { Sidebar, type Home, SidebarEdge } from './reader/Sidebar'
+import { Sidebar, SidebarEdge, type Spot } from './reader/Sidebar'
 import { originalOf } from './reader/original'
 import { SavePage, type Brought } from './reader/SavePage'
 import { useBrought } from './reader/useBrought'
@@ -80,6 +81,11 @@ import { ShowPage } from './podcasts/ShowPage'
 import { usePodcasts } from './podcasts/usePodcasts'
 import { ExplorePage, inExplore, useExplore } from './reader/ExplorePage'
 import { isIn, sameName } from './reader/collections'
+import { CollectionsPage } from './collections/CollectionsPage'
+import { useCovers } from './collections/useCovers'
+import { setCollectionHues } from './collections/hues'
+import type { ListAct } from './reader/ListMenu'
+import { useShaping } from './collections/useShaping'
 import { CollectionPlaces, PagesIn } from './reader/CollectionParts'
 import { usePagesIn } from './reader/usePagesIn'
 import { pinOf, samePin, togglePin } from './reader/pins'
@@ -235,6 +241,7 @@ export function Reader({
   const sourcesPage = page === '/sources'
   const statsPage = page === '/statistics'
   const galaxyPage = page === '/galaxy'
+  const collectionsPage = page === '/collections'
   const laidPage = laid && !!page
   // Read again once an article put off or skipped there cannot be had back, for the one that takes its place.
   const discover = useDiscover(() => void followed.reload())
@@ -1036,6 +1043,23 @@ export function Reader({
   }
 
   const collections = labels.map((l) => l.label)
+  useEffect(() => setCollectionHues(labels), [labels])
+  const covers = useCovers(under === '/collections' && !over, labels)
+  const shaping = useShaping({
+    words,
+    labels,
+    setLabels,
+    onUndo: list.setUndo,
+    onFailed: (e) => setProblem(failed(e)),
+    onMoved: (from, to) => {
+      // The list of what was renamed, joined or put inside another is that of where it is now.
+      if (place.label && isIn(place.label, from) && !under) {
+        if (to) setPlace({ ...place, label: to + place.label.slice(from.length) })
+        else openPage('/collections')
+      } else void list.reload()
+      void followed.reload()
+    },
+  })
   const currentSource = place.source ? sources.find((s) => s.id === place.source) : undefined
   const title = placeTitle(words, place, currentSource, byDate)
   const count = currentSource
@@ -1257,6 +1281,7 @@ export function Reader({
     goPodcasts: () => goHome('podcasts'),
     goLibrary: () => goHome('library'),
     goKept: () => openLibrary('kept'),
+    goCollections: () => goHome('collections'),
     goExplore: () => goHome('explore'),
     goSettings: () => go({ view: 'settings' }),
     // Deciding in the list: the keys move between rows, and act on the one they are on.
@@ -1430,20 +1455,23 @@ export function Reader({
   const reading = !!open && whole && !memory && !page && !over
   // Which of the places always at hand what is shown belongs to: the memory, the galaxy and the collections are part of
   // the library, and whatever else is not Today is part of Explore.
-  const home: Home | undefined = over
+  const home: Spot | undefined = over
     ? undefined
     : page === '/library' || galaxyPage || memory
       ? 'library'
-      : page === '/podcasts'
-        ? 'podcasts'
-        : page
-          ? 'explore'
-          : isToday(place)
-            ? 'today'
-            : place.label
-              ? 'library'
-              : 'explore'
-  function goHome(to: Home) {
+      : collectionsPage
+        ? 'collections'
+        : page === '/podcasts'
+          ? 'podcasts'
+          : page
+            ? 'explore'
+            : isToday(place)
+              ? 'today'
+              : place.label
+                ? 'collections'
+                : 'explore'
+  function goHome(to: Spot) {
+    if (to === 'collections') return openPage('/collections')
     if (to === 'library') return openLibrary()
     if (to === 'today') setPlace({ show: 'unread' })
     else if (to === 'podcasts') openPodcast()
@@ -1454,10 +1482,16 @@ export function Reader({
   const lineUp = useQueueAll(under === '/library' ? library.items : items)
   const here: Place = podcastShown ? { show: 'all', source: podcastShown.id } : place
   const pinHere = pinOf(here)
-  function pin(name: string) {
-    if (!pinHere) return
+  const pin = (name: string) => pinHere && turnPin({ ...pinHere, name })
+  /** Pinning a collection, or taking its pin away. */
+  function pinAct(label: string): ListAct[] {
+    const it = { kind: 'label' as const, ref: label, name: label }
+    const on = pins.some((p) => samePin(p, it))
+    return [{ icon: 'pin', label: on ? words.unpinIt : words.pinIt, run: () => turnPin(it) }]
+  }
+  function turnPin(it: Pin) {
     const was = followed.pins
-    const next = togglePin(pins, { ...pinHere, name })
+    const next = togglePin(pins, it)
     setPins(next)
     setChosen(true)
     api.setPins(next).then(
@@ -1598,6 +1632,7 @@ export function Reader({
                     onOpenKept={(id) => void goKept(id)}
                     onShelf={(category) => goMemory({ category })}
                     onCollection={(label) => setPlace({ show: 'all', label })}
+                    onCollections={() => openPage('/collections')}
                     onGalaxy={() => openPage('/galaxy')}
                   />
                 }
@@ -1677,6 +1712,7 @@ export function Reader({
                 onPlace={visit}
                 onSources={() => openPage('/sources')}
                 onStats={() => openPage('/statistics')}
+                onCollections={() => openPage('/collections')}
                 onNewWatcher={() => setEditing({})}
                 onFollowSubject={(subject) => setEditing({ words: subject, web: true })}
                 onMenu={() => setMenu(true)}
@@ -1727,6 +1763,23 @@ export function Reader({
                 refreshCopy()
                 void followed.reload()
               }}
+            />
+          ) : collectionsPage ? (
+            <CollectionsPage
+              words={words}
+              labels={labels}
+              covers={covers}
+              acts={(label) => [
+                ...shaping.acts(label, true),
+                ...pinAct(label),
+                ...(demo ? [] : [{ icon: 'share-2' as const, label: words.shareFeed, run: () => setSharing(label) }]),
+                shaping.removal(label),
+              ]}
+              onOpen={(label) => visit({ show: 'all', label })}
+              onNew={() => shaping.make()}
+              onOrder={shaping.order}
+              onNest={shaping.nest}
+              onMenu={() => setMenu(true)}
             />
           ) : galaxyPage ? (
             <GalaxyPage
@@ -1811,10 +1864,22 @@ export function Reader({
                           : undefined
                       }
                       more={
-                        place.label && (pagesIn.pages.some((k) => k.markCount > 0) || items.some((i) => i.kept))
-                          ? [{ icon: 'rotate-cw', label: words.goBackOver, run: () => setSitting(place.label) }]
+                        place.label
+                          ? [
+                              ...(pagesIn.pages.some((k) => k.markCount > 0) || items.some((i) => i.kept)
+                                ? [
+                                    {
+                                      icon: 'rotate-cw' as const,
+                                      label: words.goBackOver,
+                                      run: () => setSitting(place.label),
+                                    },
+                                  ]
+                                : []),
+                              ...(collections.includes(place.label) ? shaping.acts(place.label) : []),
+                            ]
                           : undefined
                       }
+                      last={place.label && collections.includes(place.label) ? shaping.removal(place.label) : undefined}
                       pin={pinHere && { on: pins.some((p) => samePin(p, pinHere)), run: () => pin(title) }}
                       onShare={
                         place.label && !demo && labels.some((l) => l.label === place.label)
@@ -2064,7 +2129,7 @@ export function Reader({
       {!open && !over && !selectionBar && (
         <TabBar
           words={words}
-          current={home}
+          current={home === 'collections' ? 'library' : home}
           byDate={byDate}
           onTab={goHome}
           onAsk={() => find(inLists && place.label ? { label: place.label } : undefined)}
@@ -2081,6 +2146,7 @@ export function Reader({
           onClose={() => setAsksWhy(false)}
         />
       )}
+      {shaping.dialog}
       {naming && (
         <NewCollection
           words={words}
@@ -2228,6 +2294,10 @@ export function Reader({
             onAdd: setAdding,
             onSave: () => setSaving({}),
             onNewWatcher: () => setEditing({}),
+            onNewCollection: () => {
+              openPage('/collections')
+              shaping.make()
+            },
             onKeys: () => setKeysShown(true),
           })}
           onClose={() => setCommanding(false)}

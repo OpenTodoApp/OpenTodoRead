@@ -30,6 +30,7 @@ export function ExplorePage({
   onPlace,
   onSources,
   onStats,
+  onCollections,
   onNewWatcher,
   onFollowSubject,
   onMenu,
@@ -53,6 +54,8 @@ export function ExplorePage({
   onPlace: (p: Place) => void
   onSources: () => void
   onStats: () => void
+  /** Opens the page of every collection. */
+  onCollections: () => void
   onNewWatcher: () => void
   /** Has the articles on a subject brought in from the whole web. */
   onFollowSubject: (subject: string) => void
@@ -162,7 +165,16 @@ export function ExplorePage({
             )}
             {labels.length > 0 && (
               <section className="mt-14 border-t border-soft pt-10">
-                <h2 className={heading}>{words.labels}</h2>
+                <h2 className={heading}>
+                  <button
+                    type="button"
+                    onClick={onCollections}
+                    className="group/shelf inline-flex cursor-pointer items-center gap-1 text-left max-lg:min-h-11"
+                  >
+                    {words.labels}
+                    <Icon name="chevron-right" size="md" className="text-muted group-hover/shelf:text-strong" />
+                  </button>
+                </h2>
                 <ul className="mt-4 flex flex-wrap gap-2">
                   {labels.map((l) =>
                     chip(

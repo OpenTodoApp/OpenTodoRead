@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { Words } from '../i18n/words'
-import { Button, hueOf, Icon } from '../ui'
+import { Dot } from '../collections/Dot'
+import { Button, Icon } from '../ui'
 import { isIn, levels, sameName } from './collections'
 import { laterChoices } from './place'
 
@@ -128,8 +129,8 @@ export function CollectMenu({
   onClose: () => void
 }) {
   const [name, setName] = useState('')
-  // One left empty is gone from the collections: it stays here, to be put back.
-  const [touched, setTouched] = useState<string[]>([])
+  // One left empty may be gone from the collections: it stays where it was, to be put back.
+  const [first, setFirst] = useState(() => [...new Set([...collections, ...chosen])])
   // The one just written is brought into sight, or a long list would hide that it was saved.
   const [added, setAdded] = useState<{ name: string }>()
   const list = useRef<HTMLDivElement>(null)
@@ -137,10 +138,10 @@ export function CollectMenu({
     const row = [...(list.current?.children ?? [])].find((r) => r.getAttribute('data-name') === added?.name)
     row?.scrollIntoView?.({ block: 'nearest' })
   }, [added])
-  const all = [...new Set([...collections, ...chosen, ...touched])].sort((a, b) => a.localeCompare(b))
+  const all = [...new Set([...first, ...collections, ...chosen])]
   const holds = (c: string) => chosen.some((x) => isIn(x, c))
   async function choose(c: string, on: boolean) {
-    setTouched((list) => [...list, c])
+    setFirst((list) => (list.includes(c) ? list : [...list, c]))
     if (!(await onChoose(c, on))) onClose()
   }
   function add(e: FormEvent) {
@@ -163,7 +164,7 @@ export function CollectMenu({
         {all.map((c) => (
           <MenuItem key={c} name={c} on={holds(c)} onClick={() => void choose(c, !holds(c))}>
             <span className="flex items-center gap-2">
-              <span aria-hidden="true" data-hue={hueOf(c)} className="size-2 shrink-0 rounded-full bg-hue-solid" />
+              <Dot of={c} />
               <span className="truncate">{levels(c)}</span>
             </span>
           </MenuItem>

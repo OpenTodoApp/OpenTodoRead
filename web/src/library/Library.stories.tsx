@@ -163,6 +163,7 @@ const front = (all: boolean) => (
     unplaced={all}
     onOpenKept={nothing}
     onShelf={nothing}
+    onCollections={nothing}
     onCollection={nothing}
     onGoBackOver={nothing}
     onGalaxy={nothing}

@@ -1408,7 +1408,7 @@ describe('Reader', () => {
     expect(await screen.findByRole('dialog', { name: en.newWatcher })).toBeTruthy()
   })
 
-  it('has four places without a count, and what is pinned', async () => {
+  it('has its places without a count, and what is pinned', async () => {
     const calls = server(12, true, 2)
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     const places = within(await sidebar().findByRole('navigation', { name: en.show }))
@@ -1416,6 +1416,7 @@ describe('Reader', () => {
       en.tabToday,
       en.podcasts,
       en.library.title,
+      en.labels,
       en.explore,
     ])
     // A source is unpinned from its list, and pinned again.
