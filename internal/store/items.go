@@ -445,7 +445,7 @@ var itemColumns = `i.id, i.source_id, ` + sourceName + `, i.url, i.title, i.auth
 	` + collectionsOf("i.id") + `,
 	coalesce((SELECT json_group_array(json_object('label', label, 'temporary', json(iif(temporary, 'true', 'false')))) FROM
 	 (SELECT l.label, ` + temporary("l.label") + ` AS temporary FROM item_labels l WHERE l.item_id = i.id AND l.by_ai = 1 ORDER BY l.label)), '[]'),
-	coalesce(st.later_at, 0), coalesce(st.later_until, 0), length(` + itemContent + `),
+	coalesce(st.later_at, 0), coalesce(st.later_until, 0), ` + readingSize(itemContent) + `,
 	` + coveredBy + `,
 	coalesce((SELECT l.label FROM item_labels l WHERE l.item_id = i.id
 	 AND l.rule_id != '' ORDER BY l.label LIMIT 1), ''),

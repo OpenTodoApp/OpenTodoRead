@@ -334,16 +334,12 @@ func lengthOf(audio bool, seconds, size int) int {
 	return ReadingMinutes(size)
 }
 
-// ReadingMinutes is the reading time of size characters of HTML, at 230 words a minute and about seven characters of
-// HTML a word; 0 is less than a minute.
-func ReadingMinutes(size int) int { return size / 7 / 230 }
-
 // arrivalColumns are what scanArrival reads, of items i with their source s, subscription sub and page p. The length of
 // the text is slow to read, so it is read only for a rule that looks at it.
 func (r *Rule) arrivalColumns() string {
 	size := "0"
 	if slices.ContainsFunc(r.When, func(c Condition) bool { return c.Field == "longer" || c.Field == "shorter" }) {
-		size = "length(" + itemContent + ")"
+		size = readingSize(itemContent)
 	}
 	return `i.id, i.source_id, ` + sourceName + `, sub.folder, s.url, i.title, i.summary, i.author,
 	i.published, i.enclosure_url, i.enclosure_type, i.enclosure_seconds, ` + size

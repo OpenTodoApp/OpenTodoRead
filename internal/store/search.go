@@ -99,7 +99,7 @@ func itemFilter(f *words.Filter, now time.Time) (string, []any) {
 	case "site":
 		return anyOf(f.Values, func(site string) (string, any) { return onSite + "(i.url, ?)", site })
 	case "minutes":
-		return "iif(" + isAudio + ", (i.enclosure_seconds + 59) / 60, length(" + itemContent + ") / 7 / 230) BETWEEN max(1, ?) AND ?",
+		return "iif(" + isAudio + ", (i.enclosure_seconds + 59) / 60, " + readingMinutes(itemContent) + ") BETWEEN max(1, ?) AND ?",
 			[]any{f.Min, f.Max}
 	case "before":
 		return "i.published < ?", []any{f.When(now).Unix()}
@@ -142,7 +142,7 @@ func itemKind(kind string) (string, any) {
 func memoryFilter(f *words.Filter, now time.Time) (string, []any) {
 	switch f.Field {
 	case "minutes":
-		return "length(m.content) / 7 / 230 BETWEEN max(1, ?) AND ?", []any{f.Min, f.Max}
+		return readingMinutes("m.content") + " BETWEEN max(1, ?) AND ?", []any{f.Min, f.Max}
 	case "before":
 		return "m.kept_at < ?", []any{f.When(now).Unix()}
 	case "site":
