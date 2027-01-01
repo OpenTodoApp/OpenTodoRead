@@ -1,8 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Questions and ideas
-    url: https://github.com/OpenTodoApp/OpenTodoRead/discussions
-    about: Ask how to set something up, share how you read with it, or discuss an idea before opening an issue.
+  - name: Idea or feature request
+    url: https://github.com/OpenTodoApp/OpenTodo/discussions/new?category=ideas
+    about: Share it in Discussions, where everyone can vote. An idea that is picked becomes an issue.
+  - name: Question
+    url: https://github.com/OpenTodoApp/OpenTodo/discussions/new?category=q-a
+    about: Ask how to set something up or how something works, in the discussions of the whole OpenTodo ecosystem.
   - name: Security vulnerability
     url: https://github.com/OpenTodoApp/OpenTodoRead/blob/main/SECURITY.md
     about: Please report vulnerabilities privately as described in SECURITY.md, not in a public issue.

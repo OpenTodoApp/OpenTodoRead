@@ -15,6 +15,9 @@ form; [the design system](docs/design-system.md) is how screens are built.
 
 ## Workflow
 
+A new idea starts in [Discussions](https://github.com/OpenTodoApp/OpenTodo/discussions/categories/ideas), shared by the OpenTodo apps, where people vote for it. One that is picked
+becomes an issue here, and that is the moment to build it. Bugs go straight to the issues.
+
 1. Plan the change (`/opsx:propose`), or say in the pull request why it needs no spec.
 2. A new screen or layout: draw it in `web/src/proposals/`, `make proposal-shots NAME=<change>`, and let the maintainer
    choose before it is built.
