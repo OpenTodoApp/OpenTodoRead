@@ -36,7 +36,7 @@ Sul telefono il pulsante rotondo ti porta qui da ogni posto, pronto a scrivere.
 
 ## Aggiungerne uno
 
-**+** aggiunge una pagina web o un file da leggere. In **Conservati** conserva una pagina web per sempre, o porta qui ciò che avevi salvato in un’altra app.
+**+** aggiunge una pagina web o un file da leggere. Lo fa anche quello accanto alla ricerca in cima alla barra laterale, da qualunque punto: in più segue un sito o un podcast, e incolla ciò che hai copiato. In **Conservati** conserva una pagina web per sempre, o porta qui ciò che avevi salvato in un’altra app.
 
 ## Con la tastiera
 

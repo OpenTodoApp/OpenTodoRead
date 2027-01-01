@@ -1568,6 +1568,20 @@ export function Reader({
       onArrange={arrange}
       onHome={goHome}
       onSearch={() => search(false)}
+      onAdd={
+        demo
+          ? undefined
+          : {
+              follow: () => {
+                setMenu(false)
+                setAdding('site')
+              },
+              save: (it) => {
+                setMenu(false)
+                setSaving(it)
+              },
+            }
+      }
       onSettings={(section) => {
         setMenu(false)
         go({ view: 'settings', section })

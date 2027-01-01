@@ -4,7 +4,7 @@ Una fonte è qualunque cosa segui: un sito, un blog, un podcast, un feed o una [
 
 ## Seguirne una
 
-La prima volta Read ti chiede un sito che ti piace. Poi scegli **Aggiungi una fonte** e scrivi l’indirizzo di un sito, come faresti nel browser: Read cerca il suo feed, anche quando il sito non dice di averlo. Vanno bene anche un canale YouTube, un podcast su Apple Podcasts, un progetto su GitHub o una comunità su Reddit. E anche gli account di Mastodon e Bluesky, pure scritti come `@nome@server` o `@nome.bsky.social`. Non conosci un indirizzo? Scrivi un argomento, e Read [cerca i siti sul web](explore.md). Prima di seguirla vedi i suoi ultimi articoli, quanto scrive e la cartella in cui starebbe bene.
+La prima volta Read ti chiede un sito che ti piace. Poi scegli **Segui un sito o un podcast** dal **+** in cima alla barra laterale, o **Aggiungi una fonte**, e scrivi l’indirizzo di un sito, come faresti nel browser: Read cerca il suo feed, anche quando il sito non dice di averlo. Vanno bene anche un canale YouTube, un podcast su Apple Podcasts, un progetto su GitHub o una comunità su Reddit. E anche gli account di Mastodon e Bluesky, pure scritti come `@nome@server` o `@nome.bsky.social`. Non conosci un indirizzo? Scrivi un argomento, e Read [cerca i siti sul web](explore.md). Prima di seguirla vedi i suoi ultimi articoli, quanto scrive e la cartella in cui starebbe bene.
 
 Arrivi da un altro lettore? Importa il suo file OPML da **Scaricamento e OPML**.
 

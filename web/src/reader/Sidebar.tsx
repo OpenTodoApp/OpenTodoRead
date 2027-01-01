@@ -5,6 +5,8 @@ import { Button, Face, Icon, Logo, SidebarGroup, SidebarItem, type IconName } fr
 import { articlesIn, episodesIn } from './episodes'
 import { pinOf, samePin } from './pins'
 import { plain, type Place } from './place'
+import { AddMenu } from './AddMenu'
+import type { Brought } from './SavePage'
 import { SidebarFolders } from './SidebarFolders'
 import { YourApps } from './YourApps'
 
@@ -32,6 +34,7 @@ export function Sidebar({
   onArrange,
   onHome,
   onSearch,
+  onAdd,
   onSettings,
   onClose,
   strip = false,
@@ -59,6 +62,8 @@ export function Sidebar({
   onArrange: (to: Arranged[]) => void
   onHome: (to: Home) => void
   onSearch: () => void
+  /** What the plus adds; absent where nothing can be added. */
+  onAdd?: { follow: () => void; save: (brought: Brought) => void }
   /** Opens a section of the settings, or their list. */
   onSettings: (section?: string) => void
   /** In the drawer, a button to close it takes the search's place. */
@@ -103,6 +108,7 @@ export function Sidebar({
     const its = sources.filter((s) => s.folder === p.ref)
     return its.every((s) => s.podcast) ? episodesIn(its) : articlesIn(its)
   }
+  const plus = onAdd && <AddMenu words={words} onFollow={onAdd.follow} onSave={onAdd.save} />
   function pin(p: Pin) {
     const watcher = p.kind === 'watcher' ? watchers.find((w) => w.id === p.ref) : undefined
     const broken = p.kind === 'source' && sources.find((s) => s.id === p.ref)?.error
@@ -151,6 +157,7 @@ export function Sidebar({
         </button>
         <div className="mt-2 min-h-0 w-full flex-1 overflow-y-auto [scrollbar-width:none]">
           <SidebarItem iconOnly icon="search" label={words.search} onClick={onSearch} />
+          {plus && <div className="mt-0.5 flex justify-center">{plus}</div>}
           <div className="mt-2">{destinations}</div>
         </div>
         <YourApps apps={apps} words={words} strip />
@@ -171,6 +178,7 @@ export function Sidebar({
             <span className="truncate font-semibold tracking-tight text-strong">{words.name}</span>
           </button>
         </span>
+        {plus}
         {onClose ? (
           <Button variant="ghost" size="sm" className="ui-btn--icon" aria-label={words.close} onClick={onClose}>
             <Icon name="x" />

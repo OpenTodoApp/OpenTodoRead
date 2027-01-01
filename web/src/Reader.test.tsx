@@ -1312,6 +1312,30 @@ describe('Reader', () => {
     expect(calls.some((c) => c.method === 'PUT' && /^\/api\/v1\/items\/\d+\/labels\/Sea$/.test(c.url))).toBe(true)
   })
 
+  it('adds anything from the plus of the sidebar: a source, files, or what was copied', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    const add = async (what: string) => {
+      fireEvent.click(await sidebar().findByRole('button', { name: en.add }))
+      fireEvent.click(within(await screen.findByRole('dialog', { name: en.add })).getByRole('button', { name: what }))
+    }
+    await add(en.addFollow)
+    fireEvent(await screen.findByRole('dialog', { name: en.addSource }), new Event('close'))
+
+    const type = 'text/plain'
+    const read = async () => [{ types: [type], getType: async () => ({ text: async () => 'go.dev/blog' }) }]
+    Object.defineProperty(navigator, 'clipboard', { value: { read }, configurable: true })
+    await add(en.addPaste)
+    expect(((await screen.findByLabelText(en.addressOrText)) as HTMLTextAreaElement).value).toBe('go.dev/blog')
+    fireEvent(screen.getByRole('dialog', { name: en.savePage }), new Event('close'))
+
+    const files = [new File(['PK'], 'The harbour.epub'), new File(['Tides'], 'Tides.md')]
+    fireEvent.change(sidebar().getByLabelText(en.addFiles), { target: { files } })
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/files?name=Tides.md')).toBe(true))
+    expect(calls.some((c) => c.url === '/api/v1/files?name=The%20harbour.epub')).toBe(true)
+    Reflect.deleteProperty(navigator, 'clipboard')
+  })
+
   it('brings a book to read later', async () => {
     const calls = server()
     history.replaceState(null, '', '/share?title=A+post&url=https%3A%2F%2Fexample.org%2Fpost')
@@ -1319,7 +1343,7 @@ describe('Reader', () => {
     fireEvent.click(await screen.findByRole('button', { name: new RegExp(en.shareLater) }))
     fireEvent.click(await screen.findByRole('button', { name: en.savePage }))
     const file = new File(['PK'], 'The harbour.epub')
-    fireEvent.change(screen.getByLabelText(new RegExp(en.saveFile)), { target: { files: [file] } })
+    fireEvent.change(screen.getByLabelText(en.chooseFiles), { target: { files: [file] } })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(calls.some((c) => c.url === '/api/v1/files?name=The%20harbour.epub')).toBe(true)
   })

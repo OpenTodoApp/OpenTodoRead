@@ -722,6 +722,7 @@ export const CollectedList: StoryObj = {
           onPlace={nothing}
           onHome={nothing}
           onSearch={nothing}
+          onAdd={{ follow: nothing, save: nothing }}
           onSettings={nothing}
         />
       </div>
@@ -1059,6 +1060,7 @@ export const Sidebar: StoryObj = {
         onPlace={nothing}
         onHome={nothing}
         onSearch={nothing}
+        onAdd={{ follow: nothing, save: nothing }}
         onSettings={nothing}
       />
     </div>
@@ -1082,6 +1084,7 @@ export const SidebarWithFolders: StoryObj = {
         onPlace={nothing}
         onHome={nothing}
         onSearch={nothing}
+        onAdd={{ follow: nothing, save: nothing }}
         onSettings={nothing}
       />
     </div>
@@ -1161,6 +1164,7 @@ export const SidebarStrip: StoryObj = {
         onPlace={nothing}
         onHome={nothing}
         onSearch={nothing}
+        onAdd={{ follow: nothing, save: nothing }}
         onSettings={nothing}
       />
       <SidebarEdge words={words} strip onToggle={nothing} />
