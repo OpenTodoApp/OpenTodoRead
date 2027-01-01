@@ -2,6 +2,7 @@ import type { Front, LabelCount, Source, Watcher } from '../api'
 import type { Words } from '../i18n/words'
 import type { Command } from '../keys/commands'
 import { about, groups } from '../settings/sections'
+import { lastAsked } from '../time/asked'
 import type { Place } from './place'
 import type { Page, Tab } from './route'
 import type { Home } from './Sidebar'
@@ -116,6 +117,14 @@ export function barCommands({
       icon: 'compass',
       shortcut: 'goExplore',
       run: () => onHome('explore'),
+    },
+    {
+      ...go,
+      id: 'time',
+      label: words.time.title(lastAsked().minutes),
+      icon: 'hourglass',
+      shortcut: 'goTime',
+      run: () => onPage('/time'),
     },
     { ...go, id: 'all', label: words.everything, icon: 'inbox', run: () => onPlace({ show: 'all' }) },
     { ...go, id: 'sources', label: words.sources, icon: 'rss', run: () => onPage('/sources') },

@@ -78,6 +78,8 @@ import { originalOf } from './reader/original'
 import { SavePage, type Brought } from './reader/SavePage'
 import { useBrought } from './reader/useBrought'
 import { ShareSheet, sharedFrom, type Shared } from './reader/ShareSheet'
+import { TimePage } from './time/TimePage'
+import { useSitting } from './time/useSitting'
 import { TabBar, tabBarRoom } from './reader/TabBar'
 import { FrontDialog } from './fronts/FrontDialog'
 import { FrontPageView } from './fronts/FrontPage'
@@ -248,8 +250,9 @@ export function Reader({
     setPlaceOnly(p)
   })
   usePlaceKept(place, !under && !remembered && !settings, open?.id)
-  // An article opened from the library, Explore, the podcasts, what is to be filed, a front page or the memory lies over the page, and Back gives it back as it was.
-  const laid = (!!under && ['/library', '/explore', '/podcasts', '/tidy', '/fronts'].includes(under)) || !!remembered
+  // An article opened from the library, Explore, the podcasts, what is to be filed, a front page, the memory or what fits in one's time lies over the page, and Back gives it back as it was.
+  const laid =
+    (!!under && ['/library', '/explore', '/podcasts', '/tidy', '/fronts', '/time'].includes(under)) || !!remembered
   const memory = open ? undefined : remembered
   const page = laid && open ? null : under
   const sourcesPage = page === '/sources'
@@ -770,6 +773,9 @@ export function Reader({
     )
   }
 
+  // What the person goes through in the time they have.
+  const { sitting: timely, run } = useSitting()
+
   /** Changes an article everywhere it is shown; not in the list when it is told apart (list.decided). */
   function put(item: Item, change: Partial<Item>, inList = true) {
     const set = (i: Item) => {
@@ -783,6 +789,7 @@ export function Reader({
     podcasts.change(all)
     front.change(all)
     library.setItems(all)
+    timely?.change(all)
     article.changeSimilar(all)
     setOpen((o) => (o ? set(o) : o))
     // What is read or put off is not among the unread.
@@ -799,7 +806,15 @@ export function Reader({
   /** The end of an article was reached, or the person says that it is read, or is not. */
   function patch(id: number, { read }: Pick<Item, 'read'>) {
     const item =
-      open?.id === id ? open : [...items, ...library.items, ...podcasts.items, ...front.items].find((i) => i.id === id)
+      open?.id === id
+        ? open
+        : [
+            ...items,
+            ...library.items,
+            ...podcasts.items,
+            ...front.items,
+            ...(run?.pieces ?? []).map((p) => p.item),
+          ].find((i) => i.id === id)
     const state = read ? 'read' : 'started'
     if (item) put(item, moved(state))
     tell(id, state, { state })
@@ -1368,6 +1383,7 @@ export function Reader({
     goKept: () => openLibrary('kept'),
     goCollections: () => goHome('collections'),
     goGalaxy: () => goHome('galaxy'),
+    goTime: () => openPage('/time'),
     goExplore: () => goHome('explore'),
     goSettings: () => go({ view: 'settings' }),
     // Deciding in the list: the keys move between rows, and act on the one they are on.
@@ -1449,11 +1465,20 @@ export function Reader({
       const at = library.items.findIndex((i) => i.id === it.id)
       return tab === 'toread' && !library.q ? library.items.slice(at + 1).find((i) => !i.read) : undefined
     }
+    if (under === '/time') return undefined // ArticleView has what comes after (inTime)
     const left = (i: Item) => i.id !== it.id && waits(i)
     if (under === '/fronts') return front.items.find(left)
     if (under === '/explore') return explore?.shelves.flatMap((s) => s.items).find(left)
     const at = rowOf(shown, it.id)
     return shown.slice(at + 1).find(left) ?? shown.find(left) ?? items.find(left)
+  }
+  // The open article is what one is at in the time they have: it leads to what comes after it, without going back.
+  const inTime = under === '/time' && !!open && run?.pieces[run.at]?.item.id === open.id ? run : undefined
+  function onFromPiece(done: boolean) {
+    timely?.next(done)
+    const after = inTime?.pieces[inTime.at + 1]
+    if (after?.as === 'read') void show(after.item)
+    else article.close()
   }
   // Today's own page, unless there is nothing at all to show.
   const todayPage = onToday && (items.length > 0 || waiting.length > 0)
@@ -1555,7 +1580,7 @@ export function Reader({
           ? 'galaxy'
           : page === '/podcasts'
             ? 'podcasts'
-            : page === '/fronts'
+            : page === '/fronts' || page === '/time'
               ? undefined
               : page
                 ? 'explore'
@@ -1665,6 +1690,8 @@ export function Reader({
       onArrange={arrange}
       onHome={goHome}
       onSearch={() => search(false)}
+      onTime={() => openPage('/time')}
+      timed={page === '/time' && !over}
       onSettings={(section) => {
         setMenu(false)
         go({ view: 'settings', section })
@@ -1751,6 +1778,7 @@ export function Reader({
                 onWatch={(q) => void watch(q)}
                 onMute={setMuting}
                 onGalaxy={() => goHome('galaxy')}
+                onTime={() => openPage('/time')}
                 onMenu={() => setMenu(true)}
                 onSelect={selectIt}
                 choosing={selectionBar}
@@ -1797,6 +1825,18 @@ export function Reader({
                   {...episodes}
                 />
               )}
+            </div>
+          )}
+          {under === '/time' && !over && (
+            <div className={open ? 'hidden' : 'contents'}>
+              <TimePage
+                words={words}
+                lang={lang}
+                decide={deciding}
+                onOpen={(it) => void show(it)}
+                onToday={() => goHome('today')}
+                onMenu={() => setMenu(true)}
+              />
             </div>
           )}
           {under === '/fronts' && !over && frontShown && (
@@ -2292,6 +2332,9 @@ export function Reader({
                         seen={article.seen}
                         onOpenKept={(id) => void goKept(id)}
                         next={nextAfter(open)}
+                        inTime={inTime}
+                        onPieceRead={(at) => timely?.read(open.id, at)}
+                        onPieceDone={onFromPiece}
                         onNextNear={article.comeNext}
                         onOpenTodo={article.sendToOpenTodo}
                       />
@@ -2308,7 +2351,7 @@ export function Reader({
       {!open && !over && !selectionBar && !choosingKept && !onSky && (
         <TabBar
           words={words}
-          current={home}
+          current={page === '/time' ? 'library' : home}
           byDate={byDate}
           onTab={goHome}
           onAsk={() => find(inLists && place.label ? { label: place.label } : undefined)}

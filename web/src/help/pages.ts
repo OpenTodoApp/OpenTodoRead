@@ -6,6 +6,7 @@ export const PAGES = [
   'fronts',
   'deciding',
   'listen',
+  'time',
   'explore',
   'library',
   'memory',

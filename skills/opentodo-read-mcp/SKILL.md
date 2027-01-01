@@ -42,6 +42,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | Something they highlighted, to go back to | `highlights_of_today` (`category` for one subject). One with a `question` or `hide` is to be asked before it is shown |
 | Words to highlight in something kept, or how a highlight comes back | `highlight`; `change_highlight` (its note, a question to be asked, words to hide, `again`: soon, later or never), only when they ask |
 | An article they saw the other day, or what they did lately | `list_articles` with `show: "recent"` (what they touched, the last first; `state` says where each is), `toread`, `read` or `new` |
+| What fits in the time they have, to read and to hear | `prepare_sitting` |
 | What they left halfway | `halfway` |
 | What is lined up to hear, and changing it | `list_queue`, `change_queue` |
 | Something else to read, to look around | `explore` |

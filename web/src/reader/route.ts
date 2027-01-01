@@ -4,13 +4,22 @@ import type { Shelf } from '../api'
 import type { Narrow } from './Narrow'
 import type { Place } from './place'
 
-// The reader's addresses, in one place: the pages beside the list (/library, /sources, /statistics, /galaxy, /collections, /tidy, /explore, /podcasts, /fronts/ID) and what is kept (/memory), the place it opens on
+// The reader's addresses, in one place: the pages beside the list (/library, /sources, /statistics, /galaxy, /collections, /tidy, /explore, /podcasts, /fronts/ID, /time) and what is kept (/memory), the place it opens on
 // (/?source=ID or /?watcher=ID), an article to open (/?item=ID) and an open article as a step in the history, so Back closes it.
 // Settings have their own (settings/route.ts) and lie over the reader: what is under them stays until they are left.
 
 /** A page in place of the list and the article. */
 export type Page =
-  '/library' | '/sources' | '/statistics' | '/galaxy' | '/collections' | '/tidy' | '/explore' | '/podcasts' | '/fronts'
+  | '/library'
+  | '/sources'
+  | '/statistics'
+  | '/galaxy'
+  | '/collections'
+  | '/tidy'
+  | '/explore'
+  | '/podcasts'
+  | '/fronts'
+  | '/time'
 
 const pages = [
   '/library',
@@ -21,6 +30,7 @@ const pages = [
   '/tidy',
   '/explore',
   '/podcasts',
+  '/time',
 ] as const
 
 export function pageAt(): Page | null {

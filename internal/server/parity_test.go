@@ -201,6 +201,7 @@ var ways = map[string]way{
 	"POST /api/v1/memory/order":          {mcp: "order_memory", cli: "order"},
 	"GET /api/v1/memory/echoes":          {mcp: "memory_echoes", cli: "echoes"},
 	"GET /api/v1/memory/given-back":      {mcp: "highlights_of_today", cli: "highlights"},
+	"GET /api/v1/sitting":                {mcp: "prepare_sitting", cli: "sitting"},
 	"GET /api/v1/halfway":                {mcp: "halfway", cli: "halfway"},
 	"GET /api/v1/explore":                {mcp: "explore", cli: "explore"},
 	"GET /api/v1/pins":                   {mcp: "list_pins", cli: "pins"},

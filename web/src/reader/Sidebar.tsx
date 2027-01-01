@@ -5,6 +5,7 @@ import { Button, Face, Icon, Logo, SidebarGroup, SidebarItem, type IconName } fr
 import { pinOf, samePin } from './pins'
 import { plain, type Place } from './place'
 import { SidebarFolders } from './SidebarFolders'
+import { lastAsked } from '../time/asked'
 import { YourApps } from './YourApps'
 
 /** The places always in the sidebar and, but the collections and the galaxy, in the phone's bar ("La soglia", Proposals/calm), without counts:
@@ -35,6 +36,8 @@ export function Sidebar({
   onFront = () => {},
   onNewFront,
   onSearch,
+  onTime,
+  timed = false,
   onSettings,
   onClose,
   strip = false,
@@ -67,6 +70,9 @@ export function Sidebar({
   /** Makes a page like Today for a theme; absent where there is nothing to make it of. */
   onNewFront?: () => void
   onSearch: () => void
+  /** Opens what fits in the time one has, and whether that is what is shown. */
+  onTime: () => void
+  timed?: boolean
   /** Opens a section of the settings, or their list. */
   onSettings: (section?: string) => void
   /** In the drawer, a button to close it takes the search's place. */
@@ -85,6 +91,7 @@ export function Sidebar({
     { id: 'galaxy', icon: 'orbit', label: words.galaxy.title },
     { id: 'explore', icon: 'compass', label: words.explore },
   ]
+  const time = words.time.title(lastAsked().minutes)
   const destinations = (
     <nav aria-label={words.show} className="space-y-0.5">
       {homes.map((h) => (
@@ -146,6 +153,7 @@ export function Sidebar({
         </button>
         <div className="mt-2 min-h-0 w-full flex-1 overflow-y-auto [scrollbar-width:none]">
           <SidebarItem iconOnly icon="search" label={words.search} onClick={onSearch} />
+          <SidebarItem iconOnly icon="hourglass" label={time} active={timed} onClick={onTime} />
           <div className="mt-2">{destinations}</div>
         </div>
         <YourApps apps={apps} words={words} strip />
@@ -155,12 +163,12 @@ export function Sidebar({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center gap-1 px-3 pt-3 lg:pt-5">
+      <div className="flex items-center px-3 pt-3 lg:pt-5">
         <span className="flex min-w-0 flex-1">
           <button
             type="button"
             onClick={() => onHome('today')}
-            className="flex min-h-8 min-w-0 cursor-pointer items-center gap-2 rounded-control px-2 hover:bg-hover max-lg:min-h-11"
+            className="flex min-h-8 min-w-0 cursor-pointer items-center gap-2 rounded-control ps-2 hover:bg-hover max-lg:min-h-11"
           >
             <Logo size={22} />
             <span className="truncate font-semibold tracking-tight text-strong">{words.name}</span>
@@ -171,9 +179,22 @@ export function Sidebar({
             <Icon name="x" />
           </Button>
         ) : (
-          <Button variant="ghost" size="sm" className="ui-btn--icon" aria-label={words.search} onClick={onSearch}>
-            <Icon name="search" />
-          </Button>
+          <span className="-me-1 flex shrink-0">
+            <Button variant="ghost" size="sm" className="ui-btn--icon" aria-label={words.search} onClick={onSearch}>
+              <Icon name="search" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className={`ui-btn--icon ${timed ? 'bg-sidebar-current text-accent' : ''}`}
+              aria-label={time}
+              data-tip={time}
+              aria-current={timed ? 'page' : undefined}
+              onClick={onTime}
+            >
+              <Icon name="hourglass" />
+            </Button>
+          </span>
         )}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-2 [scrollbar-gutter:stable]">

@@ -81,6 +81,7 @@ function Frame({ children, whole = false }: { children: ReactNode; whole?: boole
               onPlace={none}
               onHome={none}
               onSearch={none}
+              onTime={none}
               onSettings={none}
             />
           </aside>

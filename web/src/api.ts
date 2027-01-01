@@ -1112,6 +1112,25 @@ function listed(p: Listed): URLSearchParams {
   return q
 }
 
+/** One thing to do in the time a person has. */
+export type Piece = {
+  item: Item
+  as: 'read' | 'listen'
+  minutes: number
+  /** How many minutes are left of it, when only a part is for now. */
+  of?: number
+  /** A part of it makes sense. */
+  long?: boolean
+  why: 'begun' | 'lined' | 'later' | 'today' | 'new'
+}
+/** What fits in the time there is, and others that could take the place of a piece. */
+export type Fits = {
+  minutes: number
+  takes: number
+  pieces: Piece[]
+  others: Piece[]
+}
+
 export const api = {
   status: () => call<Status>('GET', '/api/v1/status'),
   setup: (code: string, name: string, email: string, password: string) =>
@@ -1416,6 +1435,12 @@ export const api = {
   fillQueue: (minutes: number) => call<{ items: Item[] }>('POST', '/api/v1/queue/fill', { minutes }),
   clearQueue: () => call<{ items: Item[] }>('PUT', '/api/v1/queue', { ids: [] }),
   halfway: () => call<{ items: Item[] }>('GET', '/api/v1/halfway'),
+  /** What fits in some minutes, at the speed one hears at; voice says that this device can read an article out. */
+  sitting: (minutes: number, what: 'read' | 'listen' | 'both', speed: number, voice: boolean) =>
+    call<Fits>(
+      'GET',
+      `/api/v1/sitting?${new URLSearchParams({ minutes: `${minutes}`, for: what, speed: `${speed}`, voice: `${voice}` })}`,
+    ),
   /** A few highlights to go back to, others every day. */
   givenBack: (limit: number, category = '') =>
     call<{ marks: Mark[] }>(

@@ -6,6 +6,7 @@ What each part of Read is for and how to use it. The question mark beside a titl
 - [Front pages](fronts.md)
 - [Deciding what to read](deciding.md)
 - [Podcasts](listen.md)
+- [The time you have](time.md)
 - [Explore](explore.md)
 - [Library](library.md)
 - [Memory](memory.md)

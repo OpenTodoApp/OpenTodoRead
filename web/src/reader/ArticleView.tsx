@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useMemo,
   useLayoutEffect,
@@ -11,6 +12,8 @@ import {
 } from 'react'
 import { LanguageSelect } from './LanguageSelect'
 import { rightToLeft, translationChoices, type TranslationChoice } from './languages'
+import type { Run } from '../time/sitting'
+import { Ribbon } from '../time/Ribbon'
 import { useQueueActions } from '../player/useQueueActions'
 import type { Entity, Item, Kept, Mark, OTDItem, Translation } from '../api'
 import { useCollectionHue } from '../collections/hues'
@@ -105,7 +108,10 @@ export function ArticleView({
   columns,
   whole = false,
   readAtEnd = true,
-  next,
+  next: nextOne,
+  inTime,
+  onPieceRead,
+  onPieceDone,
   onNextNear,
   onTextWidth,
   onSource,
@@ -176,6 +182,12 @@ export function ArticleView({
   readAtEnd?: boolean
   /** The next article to read, offered once at the end. */
   next?: Item
+  /** It is what one is at in the time they have: then that says what comes after. */
+  inTime?: Run
+  /** The person is at this point of it, from 0 to 1. */
+  onPieceRead?: (at: number) => void
+  /** Goes on to what comes after it there, or to the end; done says that this was read to its end. */
+  onPieceDone?: (done: boolean) => void
   /** It is about to be asked for. */
   onNextNear?: (it: Item) => void
   /** The person chose how wide the text is: its column makes room for it. */
@@ -190,7 +202,8 @@ export function ArticleView({
   const turnPage = pageTurn(item, page, { onPage, onFeed })
   const { press, watching, watch, heard } = useWatch(item.id)
   const soFar = useReadSoFar(item.id)
-  const [turned, setTurned] = useState<Turned>({ read: 0, on: false })
+  const [turned, setTurned] = useState<Turned & { id: number }>({ id: item.id, read: 0, on: false })
+  const onTurn = useCallback((t: Turned) => setTurned({ id: item.id, ...t }), [item.id])
   const player = usePlayer()
   const { now, plays } = useShown(player)
   const mine = now?.item.id === item.id
@@ -207,7 +220,17 @@ export function ArticleView({
   /** The text itself a page at a time, for what is only read: not for what is heard or watched. */
   const canPage = !pages && !isEpisode(item) && !item.video
   const paged = useTextLook().flow === 'pages' && canPage
-  const { read, on } = paged ? turned : soFar
+  // Those of another article say nothing of this one.
+  const { read, on } = [paged ? turned : soFar].find((at) => at.id === item.id) ?? { read: 0, on: false }
+  const piece = inTime?.pieces[inTime.at]
+  const after = inTime?.pieces[inTime.at + 1]
+  const partRead = !!piece?.of && inTime!.done[inTime!.at] >= 1
+  const next = inTime ? after?.item : nextOne
+  const pieceRead = useRef(onPieceRead)
+  useEffect(() => {
+    pieceRead.current = onPieceRead
+  })
+  useEffect(() => pieceRead.current?.(read / 100), [item.id, read])
   // Opening an article does not mark it read: its end does. An episode is read once it is heard, where it can be.
   const onEnd =
     !readAtEnd || item.read || (isEpisode(item) && plays.episodes) ? undefined : () => onPatch(item.id, { read: true })
@@ -233,7 +256,7 @@ export function ArticleView({
     setFrom(place > 0 ? { id: item.id, place } : undefined)
   }
   // At its very end the key that reads on goes to the next article, which is there already.
-  const goOn = next && (() => onOpen(next))
+  const goOn = inTime ? () => (onEnd?.(), onPieceDone?.(true)) : next && (() => onOpen(next))
   useKeys('article', goOn && !paged ? { pageNext: (e) => (e.repeat || !atEnd(text.current) ? false : goOn()) } : {})
   const near = useRef(onNextNear)
   useEffect(() => {
@@ -241,7 +264,7 @@ export function ArticleView({
   })
   const nextID = next?.id
   useEffect(() => {
-    if (!next || !near.current) return
+    if (!next || !near.current || after?.as === 'listen') return
     const t = setTimeout(() => near.current?.(next), AHEAD)
     return () => clearTimeout(t)
     // oxlint-disable-next-line react/exhaustive-deps
@@ -303,13 +326,16 @@ export function ArticleView({
   const mineTo = ((): Decide | undefined => {
     const own = decide?.(item)
     if (!own) return
-    const back = (run: (it: Item) => void, leaves: boolean) => () => {
-      run(item)
-      if (leaves && (whole || !(window.matchMedia?.('(min-width: 1024px)').matches ?? true))) onBack()
-    }
+    const back =
+      (run: (it: Item) => void, leaves: boolean, done = false) =>
+      () => {
+        run(item)
+        if (leaves && inTime) onPieceDone?.(done)
+        else if (leaves && (whole || !(window.matchMedia?.('(min-width: 1024px)').matches ?? true))) onBack()
+      }
     return {
       ...own,
-      onRead: back(own.onRead, stateOf(item) !== 'read'),
+      onRead: back(own.onRead, stateOf(item) !== 'read', true),
       onLater: (_: Item, until: string) => back((it) => own.onLater(it, until), !!until)(),
       onSkip: back(own.onSkip, stateOf(item) !== 'skipped'),
       onKeep: pressKeep,
@@ -485,11 +511,29 @@ export function ArticleView({
       {next && (
         <section aria-labelledby="then" className="mt-12 border-t border-soft pt-8">
           <h2 id="then" className="text-meta text-muted">
-            {words.thenIfYouLike}
+            {inTime ? words.time.then : words.thenIfYouLike}
           </h2>
           <ul className="mt-5">
-            <Piece item={next} words={words} lang={lang} decide={decide?.(next)} onOpen={onOpen} />
+            <Piece
+              item={next}
+              words={words}
+              lang={lang}
+              decide={inTime ? undefined : decide?.(next)}
+              onOpen={goOn ?? onOpen}
+            />
           </ul>
+          {inTime && (
+            <Button variant="primary" className="mt-6 rounded-full px-6 max-lg:min-h-11" onClick={goOn}>
+              {words.goOn}
+            </Button>
+          )}
+        </section>
+      )}
+      {inTime && !next && (
+        <section className="mt-12 flex justify-center border-t border-soft pt-8">
+          <Button className="rounded-full px-6 max-lg:min-h-11" onClick={goOn}>
+            {words.time.finish}
+          </Button>
         </section>
       )}
     </>
@@ -540,7 +584,15 @@ export function ArticleView({
     >
       {episode && <Glow of={cover} />}
       {/* Pages say their number at the foot. */}
-      {!paged && (
+      {!paged && inTime && (
+        <Ribbon
+          pieces={inTime.pieces}
+          done={inTime.done}
+          label={words.readSoFar(read)}
+          className="pointer-events-none sticky top-0 z-20 -mb-1 h-1 gap-0.5"
+        />
+      )}
+      {!paged && !inTime && (
         <div
           role="progressbar"
           aria-label={words.readSoFar(read)}
@@ -596,6 +648,21 @@ export function ArticleView({
           />
         )}
         <div className="ml-auto flex items-center gap-1">
+          {/* Of a part, once it was read, this is the way on; before, the way back to all of it. */}
+          {inTime && piece && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className={`rounded-full tabular-nums ${partRead ? 'bg-accent-soft text-accent' : 'text-muted'}`}
+              onClick={() => (partRead ? onPieceDone?.(true) : onBack())}
+            >
+              {partRead
+                ? after
+                  ? words.time.onTo
+                  : words.time.finish
+                : words.time.piece(inTime.at + 1, inTime.pieces.length)}
+            </Button>
+          )}
           {/* The tools are five at most: with the contents, listening is in the sheet. */}
           {contents && !margin ? (
             <ContentsMenu key={item.id} words={words} chapters={chapters} text={text} onPick={leaving} />
@@ -695,7 +762,7 @@ export function ArticleView({
           </div>
         </div>
       ) : paged ? (
-        <Pages key={item.id} words={words} onTurn={setTurned} onPast={goOn}>
+        <Pages key={item.id} words={words} onTurn={onTurn} onPast={goOn}>
           {article}
           {others}
         </Pages>
@@ -705,7 +772,7 @@ export function ArticleView({
         </div>
       )}
       {!paged && others}
-      {next && !paged && <PullOn onGo={goOn!} />}
+      {goOn && !paged && <PullOn onGo={goOn} />}
       {from?.id === item.id && (
         <WayBack
           words={words}
@@ -805,12 +872,12 @@ function PhoneActions({
 
 /** How much of the article has gone by, 0 to 100, and whether the person is reading on, down the page, rather than looking
  * for a tool: the page scrolls on a phone, the article's own pane on a computer. */
-function useReadSoFar(id: number): { read: number; on: boolean } {
-  const [at, setAt] = useState({ read: 0, on: false })
+function useReadSoFar(id: number): { id: number; read: number; on: boolean } {
+  const [at, setAt] = useState({ id, read: 0, on: false })
   useEffect(() => {
     // A new article starts at its top.
     // oxlint-disable-next-line react/set-state-in-effect
-    setAt({ read: 0, on: false })
+    setAt({ id, read: 0, on: false })
     let last = 0
     const scrolled = (e: Event) => {
       const el = e.target instanceof HTMLElement ? e.target : document.scrollingElement
@@ -822,7 +889,7 @@ function useReadSoFar(id: number): { read: number; on: boolean } {
       // Small moves say nothing; near the top and at the end the tools are there.
       setAt((was) => {
         const on = el.scrollTop < 96 || read > 98 ? false : Math.abs(by) < 4 ? was.on : by > 0
-        return was.read === read && was.on === on ? was : { read, on }
+        return was.read === read && was.on === on ? was : { id, read, on }
       })
     }
     document.addEventListener('scroll', scrolled, { capture: true, passive: true })

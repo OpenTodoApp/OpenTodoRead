@@ -38,6 +38,7 @@ OpenTodo does (`docs/contributing/packages.md` in its repository).
 | `web/src/fronts/` | Front pages: the page, the dialog that makes one, what it draws from. |
 | `web/src/reader/` | The reader's pieces (sidebar, list header, rows, article, edition). They only draw what they are given. |
 | `web/src/galaxy` | The galaxy page: the canvas (`SkyCanvas.tsx`), the arithmetic of its look and its groups (`sky.ts`), what is beside it (`GalaxyPanel.tsx`) and the phone's sheet that holds it (`SkySheet.tsx`). |
+| `web/src/time` | What fits in the time one has: the page (`TimePage.tsx`), changing a piece without the server (`choose.ts`), and going through it (`sitting.ts`), which lives on the device, hears the end of a sound before the queue does and needs no screen. `internal/server/sitting.go` chooses. |
 | `web/src/stats` | The statistics page and its charts, drawn by hand. |
 | `web/src/Reader.tsx` | The reader's state and its calls to the server. |
 | `web/src/theme/` | Themes: OpenTodo's documents, catalogue and kit (copied by `scripts/sync-themes.mjs`), the choice, and reading a theme from a file, a paste or a link. |

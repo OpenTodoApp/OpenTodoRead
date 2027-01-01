@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { en } from './i18n/words'
 import { still } from './player/still'
 import { PlayerContext } from './player/usePlayer'
+import { createSitting } from './time/sitting'
+import { SittingContext } from './time/useSitting'
 import { Reader } from './Reader'
 import { forgetAppearance, refreshAppearance } from './theme/appearance'
 
@@ -2403,6 +2405,63 @@ describe('the cards view', () => {
     // The library starts so.
     await openLibrary()
     await waitFor(() => expect(document.querySelectorAll('.compact-row')).toHaveLength(3))
+  })
+
+  it('goes through what fits in the time there is, from one article to the next and to its end', async () => {
+    const calls = server(3)
+    const answer = fetch
+    const one = (id: number) => ({
+      item: {
+        id,
+        title: `Piece ${id}`,
+        source: 'Go',
+        sourceId: `s${id}`,
+        url: '',
+        summary: 'Short',
+        labels: [],
+        read: false,
+      },
+      as: 'read',
+      minutes: 5,
+      why: 'new',
+    })
+    const asked: string[] = []
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const id = /^\/api\/v1\/items\/(\d)$/.exec(url)?.[1]
+      if (id && !init?.method?.startsWith('P')) return new Response(JSON.stringify({ item: one(Number(id)).item }))
+      if (!url.startsWith('/api/v1/sitting')) return answer(url, init)
+      asked.push(url)
+      return new Response(JSON.stringify({ minutes: 15, takes: 10, pieces: [one(1), one(2)], others: [one(3)] }))
+    })
+    const player = still(null)
+    const sitting = createSitting(player, { item: async () => Promise.reject(new Error()) })
+    render(
+      <PlayerContext value={player}>
+        <SittingContext value={sitting}>
+          <Reader words={en} me={{ email: 'a@b.c', name: 'A' }} version="1" demo={false} onOut={() => {}} />
+        </SittingContext>
+      </PlayerContext>,
+    )
+    fireEvent.click((await screen.findAllByRole('button', { name: en.time.title(15) }))[0])
+    expect(location.pathname).toBe('/time')
+    fireEvent.change(screen.getByRole('slider', { name: en.time.howLong }), { target: { value: '1' } })
+    fireEvent.click(await screen.findByRole('button', { name: en.time.another('Piece 1') }))
+    fireEvent.click(screen.getByRole('button', { name: en.time.begin }))
+    expect(asked.at(-1)).toContain('minutes=10&for=both&speed=1.2&voice=true')
+    // The one that took its place opens, and the other is offered after it.
+    expect(await screen.findByRole('article', { name: 'Piece 3' })).toBeTruthy()
+    const after = within(screen.getByRole('region', { name: en.time.then }))
+    expect(after.getByText('Piece 2')).toBeTruthy()
+    fireEvent.click(after.getByRole('button', { name: en.goOn }))
+    expect(await screen.findByRole('article', { name: 'Piece 2' })).toBeTruthy()
+    expect(calls.some((c) => c.method === 'PATCH' && c.url === '/api/v1/items/3' && c.body?.includes('read'))).toBe(
+      true,
+    )
+    fireEvent.click(screen.getByRole('button', { name: en.time.finish }))
+    expect(await screen.findByRole('heading', { name: en.time.over(10) })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en.done }))
+    expect(sitting.shown()).toBeNull()
+    expect(location.pathname).toBe('/')
   })
 
   it('turns a list into cards, decides from a card, and remembers the choice', async () => {

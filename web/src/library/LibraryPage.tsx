@@ -15,6 +15,7 @@ import { CollectionFilter, MonthFilter, SourceFilter, type Narrow } from '../rea
 import { useLook } from '../reader/useLook'
 import { SearchField } from '../reader/SearchField'
 import { useAsk } from '../reader/useAsk'
+import { TimeDoor } from '../time/TimeDoor'
 import { useWide } from '../settings/route'
 import { Button, Icon, Problem } from '../ui'
 import { KeptLine, LibraryRow } from './LibraryRow'
@@ -50,6 +51,7 @@ export function LibraryPage({
   onWatch,
   onMute,
   onGalaxy,
+  onTime,
   onMenu,
   onSelect,
   choosing,
@@ -84,6 +86,8 @@ export function LibraryPage({
   onWatch: (words: string) => void
   onMute: (words: string) => void
   onGalaxy: () => void
+  /** Opens what fits in the time one has. */
+  onTime: () => void
   /** Opens the sidebar on a phone. */
   onMenu: () => void
   /** Choosing many articles; absent where none are shown. */
@@ -198,6 +202,7 @@ export function LibraryPage({
             onAskMemory={() => onAskMemory(typed)}
           />
           {!typed && <GalaxyDoor words={words} onOpen={onGalaxy} />}
+          {!typed && <TimeDoor words={words} onOpen={onTime} />}
         </div>
         <div className="mt-4 flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
           {/* A search looks everywhere: the parts are back once it is over. */}

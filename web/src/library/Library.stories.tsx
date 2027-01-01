@@ -140,6 +140,7 @@ const page = (tab: Tab, items: Item[], q = '', pane: ReactNode = null, found: Ke
       onWatch={nothing}
       onMute={nothing}
       onGalaxy={nothing}
+      onTime={nothing}
       onMenu={nothing}
       decide={deciding}
     />

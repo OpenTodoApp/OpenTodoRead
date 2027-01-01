@@ -104,6 +104,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr later FILE…          a book or a document to read later: EPUB, PDF, Word (.docx),
                            Markdown, text, HTML or a picture, up to 50 MB
   otr halfway              what you started and left before its end, to hear or to read
+  otr sitting MINUTES [-for read|listen|both] [-speed 1.5] [-voice]   what fits in the time you have, in order: what you
+                           began, put off or lined up first. -voice lets articles be among what you listen to
   otr explore              something beyond your five: one article from a source you seldom open, and two a folder
   otr pins                 the places at hand in the app's sidebar, in their order
   otr pins -pin | -rm KIND:NAME   pin one, or take it off; KIND is source or watcher (with its ID), folder or label
@@ -602,6 +604,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	fs := flag.NewFlagSet(cmd, flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	asJSON := fs.Bool("json", false, "")
+	forWhat := fs.String("for", "", "")
+	speed := fs.Float64("speed", 0, "")
+	voice := fs.Bool("voice", false, "")
 	all := fs.Bool("all", false, "")
 	only := fs.String("only", "", "")
 	source := fs.String("source", "", "")
@@ -716,7 +721,6 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	pauseRule := fs.String("pause", "", "")
 	resumeRule := fs.String("resume", "", "")
 	rm := fs.String("rm", "", "")
-	muteFor := fs.String("for", "week", "")
 	endMute := fs.String("end", "", "")
 	addPin := fs.String("pin", "", "")
 	suggestions := fs.Bool("suggestions", false, "")
@@ -1414,6 +1418,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintf(t, "%d\t%s\t%s\t%s\n", a.ID, how, a.Source, a.Title)
 		}
 		return t.Flush()
+	case "sitting":
+		return sitting(ctx, c, words, sittingFor{*forWhat, *speed, *voice, *asJSON}, out)
 	case "queue":
 		type step struct {
 			method, path string
@@ -2437,7 +2443,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			}
 			return nil
 		case len(words) > 0:
-			body["for"] = *muteFor
+			body["for"] = cmp.Or(*forWhat, "week")
 			path := "/api/v1/mutes?lang=" + language()
 			if *asJSON {
 				return raw("POST", path, body)

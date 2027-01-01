@@ -109,6 +109,12 @@ pick): the first page on the episode to go on with, a podcast's on its own, an e
 from the tokens. The pictures are covers (`Cover`, an initial where there is none); buttons and lines keep the accent. The
 large play button is for one episode in a page, a row has the outlined one.
 
+What fits in the time one has (`web/src/time`, built on 2027-01-01 without a proposal, as the maintainer asked) is one page with three moments: how long, where one
+is, and the end. The title is the answer ("I have 15 minutes") and the slider under it changes it. The `Ribbon` is the whole of it on one line: a piece for each
+thing, as long as it takes, the accent for what is read and violet for what is heard, with the icon beside each name saying the same. It fills with what was read and heard,
+never with time: nothing counts down. Over an article it takes the place of the line of progress. Its way in is the hourglass beside the search, not a place of its own; on a
+phone a door in the library (`TimeDoor.tsx`).
+
 The galaxy (`web/src/galaxy`, built on 2026-12-24 without a proposal, as the maintainer asked) is one canvas behind a list. A
 group (a theme, a collection or a source) has one of the accent hues; what is read is faint and what is kept has a ring, so that no
 meaning is in a hue alone. Names, then smaller groups, then articles on cards show the closer one looks, and none covers another.

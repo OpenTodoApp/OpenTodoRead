@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **"I have 15 minutes".** Say how much time you have, and whether to read, to listen or both: Read prepares what fits, with what you began and put off
+  first, and then the best of what is new. Change one for another, begin, and go from one to the next without a list between them. What you hear goes on by
+  itself, a long episode gives its next part, and then it is over: no countdown and no alarm. It is the hourglass beside the search (`g` then `i`), on a phone
+  in the library, and it needs no AI. The guide: [The time you have](docs/guide/time.md).
+- *For scripts and agents:* `GET /api/v1/sitting`, `otr sitting 15` and the tool `prepare_sitting`.
 - **Front pages: more pages like Today, each for a theme of yours.** Say what one is about in your words, or give it words, folders, collections or
   sources, and it is in the sidebar with up to five articles a day on that theme, and then it ends. You see what it would hold while you write. It works without an
   AI, by what articles mean; with yours, the AI chooses. A list already open becomes one with **Make a front page of it**. Also with `otr front`, the API and MCP.

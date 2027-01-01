@@ -227,6 +227,7 @@ var apiDocs = map[string]apiDoc{
 	"GET /api/v1/explore":                 {"Articles", "Something beyond today's five: one article from a source seldom opened, and two for each folder."},
 	"GET /api/v1/pins":                    {"Sources", "The places pinned: sources, folders, collections and watchers, in the person's order."},
 	"PUT /api/v1/pins":                    {"Sources", "Pins these places, in this order, and no others."},
+	"GET /api/v1/sitting":                 {"Articles", "What fits in the time one has: `minutes`, 5 to 180, `for` read, listen or both, at a `speed`, with articles to hear when `voice` is true. Gives the pieces in order, what was begun first, each `as` read or listen with its minutes, `of` how many when it is only a part, and others to change one for. Changes nothing."},
 	"GET /api/v1/halfway":                 {"Articles", "What the person started in the last two weeks and left before its end, the last one first."},
 	"GET /api/v1/memory/echoes":           {"Memory", "New articles that follow up something kept."},
 	"GET /api/v1/memory/{id}/related":     {"Memory", "The kept things closest to one, and the new articles that echo it."},

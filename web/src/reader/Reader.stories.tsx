@@ -791,6 +791,7 @@ export const CollectedList: StoryObj = {
           onArrange={() => {}}
           onPlace={nothing}
           onHome={nothing}
+          onTime={nothing}
           onSearch={nothing}
           onSettings={nothing}
         />
@@ -1128,6 +1129,7 @@ export const Sidebar: StoryObj = {
         onArrange={() => {}}
         onPlace={nothing}
         onHome={nothing}
+        onTime={nothing}
         onSearch={nothing}
         onSettings={nothing}
       />
@@ -1151,6 +1153,7 @@ export const SidebarWithFolders: StoryObj = {
         onArrange={() => {}}
         onPlace={nothing}
         onHome={nothing}
+        onTime={nothing}
         onSearch={nothing}
         onSettings={nothing}
       />
@@ -1231,6 +1234,7 @@ export const SidebarStrip: StoryObj = {
         onArrange={() => {}}
         onPlace={nothing}
         onHome={nothing}
+        onTime={nothing}
         onSearch={nothing}
         onSettings={nothing}
       />

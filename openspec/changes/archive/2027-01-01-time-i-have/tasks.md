@@ -1,0 +1,4 @@
+- [x] 1.1 `GET /api/v1/sitting`: what fits, with tests, OpenAPI, the MCP tool `prepare_sitting` and `otr sitting`
+- [x] 1.2 The page at `/time`: choosing, going through it, its end; its ways in; stories and tests
+- [x] 1.3 From an article to the next, and sound that goes on by itself before the queue, up to the end of a part
+- [x] 1.4 The guide in two languages, the design system, the changelog

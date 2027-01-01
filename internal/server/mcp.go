@@ -369,6 +369,12 @@ var mcpTools = []schema{
 	{"name": "halfway", "title": "What was left halfway", "annotations": readOnly,
 		"description": "What the person started in the last two weeks and left before its end, the last one first (at most 10): podcast episodes half heard, with position and duration in seconds, and articles half read. What they put off until later is not here. Good for asking whether they want to go on.",
 		"inputSchema": object(nil, schema{})},
+	{"name": "prepare_sitting", "title": "What fits in the time they have", "annotations": readOnly,
+		"description": "What fits in the minutes a person says they have, in the order to go through it: articles to read (as: read) and then episodes to hear (as: listen), what they began, put off or lined up before what is new (why: begun, lined, later, today or new). Each has the minutes it takes; of, when it is only the next part of something longer, says how many are left in all. Others can take the place of one. It changes nothing: in the app they begin the same at /time, and change_queue with set lines up what is to be heard.",
+		"inputSchema": object([]string{"minutes"}, schema{"minutes": schema{"type": "integer", "minimum": sittingLeast, "maximum": sittingMost},
+			"for":   schema{"type": "string", "enum": []string{"read", "listen", "both"}, "description": "Default both."},
+			"speed": schema{"type": "number", "minimum": 0.5, "maximum": 3, "description": "The speed they hear at, 1 by default."},
+			"voice": schema{"type": "boolean", "description": "Articles said by a voice may be among what is heard."}})},
 	{"name": "explore", "title": "Look around", "annotations": readOnly,
 		"description": "Something to read beyond today's five, for a person who wants to look around: unusual, one unread article from a source they seldom open (the same all day, absent with few sources), and shelves, two unread articles for each folder of theirs, from different sources. For everything of a folder, or a search, use list_articles.",
 		"inputSchema": object(nil, schema{})},
@@ -1399,6 +1405,16 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		return map[string]any{"queue": articles(list)}, nil
+	case "prepare_sitting":
+		var in sittingAsk
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		pieces, others, err := s.fits(ctx, in)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"minutes": in.Minutes, "takes": takes(pieces), "pieces": sayPieces(pieces), "others": sayPieces(others[:min(len(others), 10)])}, nil
 	case "halfway":
 		list, err := s.halfwayItems(ctx)
 		if err != nil {
