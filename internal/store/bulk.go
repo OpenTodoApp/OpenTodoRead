@@ -18,11 +18,16 @@ const (
 	DoKeep    = "keep"
 	DoLabel   = "label"
 	DoUnlabel = "unlabel"
+	// DoForget is for kept things only.
+	DoForget = "forget"
 )
 
 // Bulk is one change to many articles.
 type Bulk struct {
 	IDs []int64
+	// Kept are kept things, by their own id, for DoLabel, DoUnlabel and DoForget: what is filed is their article, or the
+	// thing itself when it is a page or a book.
+	Kept []int64
 	// Do is StateNew, StateRead or one of those above.
 	Do string
 	// Until is when what is put off comes back; zero when the person has time.
@@ -40,6 +45,10 @@ type Undo struct {
 	touched []tableRows
 	kept    []int64
 	placed  []place
+	// filed are those placed in label without an article, as they were; gone is what was forgotten.
+	filed []place
+	now   string // where those filed are now
+	gone  *forgotten
 }
 
 // place is where something kept was, before its article was taken out of there.
@@ -133,6 +142,10 @@ var changes = map[string]string{
 // ChangeItems makes one change to many articles, and says how many of those named it changed, what they are kept as when
 // it keeps them, and how to take it back. What the person cannot see, and what is so already, is left alone.
 func (s *Store) ChangeItems(ctx context.Context, b Bulk, now time.Time) (n int, kept map[int64]int64, undo *Undo, err error) {
+	if b.Do == DoForget {
+		n, undo, err = s.forgetMany(ctx, b.Kept)
+		return n, nil, undo, err
+	}
 	where, ok := changes[b.Do]
 	if !ok {
 		return 0, nil, nil, ErrState
@@ -150,6 +163,10 @@ func (s *Store) ChangeItems(ctx context.Context, b Bulk, now time.Time) (n int, 
 	var last int64 // the newest thing kept before this
 	err = s.inTx(ctx, func(tx *sql.Tx) error {
 		if err := tx.QueryRowContext(ctx, "SELECT coalesce(max(id), 0) FROM memory").Scan(&last); err != nil {
+			return err
+		}
+		alone, err := b.withKept(ctx, tx)
+		if err != nil {
 			return err
 		}
 		// In the order they were named, which is that of their places in a collection that has one.
@@ -177,6 +194,13 @@ func (s *Store) ChangeItems(ctx context.Context, b Bulk, now time.Time) (n int, 
 				return err
 			}
 		}
+		if b.Do == DoLabel {
+			undo.now = b.Label
+		}
+		if undo.filed, err = fileAlone(ctx, tx, b, alone, now); err != nil {
+			return err
+		}
+		n += len(undo.filed)
 		return change(ctx, tx, b, found, now)
 	})
 	if err != nil || b.Do != DoKeep {
@@ -254,6 +278,14 @@ func (s *Store) Restore(ctx context.Context, u *Undo) error {
 			if _, err := tx.ExecContext(ctx, "UPDATE memory SET category = ?, placed_by = ? WHERE id = ? AND category = ''", p.category, p.by, p.kept); err != nil {
 				return err
 			}
+		}
+		for _, p := range u.filed {
+			if _, err := tx.ExecContext(ctx, "UPDATE memory SET category = ?, placed_by = ? WHERE id = ? AND category = ?", p.category, p.by, p.kept, u.now); err != nil {
+				return err
+			}
+		}
+		if err := u.gone.back(ctx, tx); err != nil {
+			return err
 		}
 		for _, t := range u.touched {
 			where, args := u.about(t.table)

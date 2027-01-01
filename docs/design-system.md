@@ -223,6 +223,13 @@ three of its **Pages and books**, which are no article and would be lost after h
 not shown there. A level is written with "›", never with the slash of its path, and a row inside a
 collection says only the rest of the name. Kept shows the collections in one line of names, without how many each holds.
 
+Shaping them (`shape-collections`, 2027-01-01, stories in `Collections/Raccolte`): the page of every collection (`collections/CollectionsPage.tsx`) is a grid of
+covers on its colour: up to three of the last pictures in it that are large enough, or its last titles in the serif. Those inside one are named under it and are on
+its page. Everything about a collection is in its one menu (`useShaping`), the same there and on its page, and **Edit** is one dialog for its name,
+where it is and its colour. The colour chosen, pressed again, goes back to the one it would have by itself. Dragging does what the menu does: the edges of a cover put beside, its middle puts inside. Each change is made at
+once and has an undo; only deleting asks. The colour of a collection comes from `collections/hues.ts`, and its dot is `collections/Dot.tsx`, never `hueOf`: what is inside one looks like
+it, unless it has a colour of its own.
+
 Newsletters from the mail are "Chi ti scrive" (proposal A of `Proposals/mail`, chosen on 2026-12-21,
 `web/src/sources/Mail.tsx`, stories in `Sources/Newsletter`): a "Newsletter" tab beside "Un sito" in "Aggiungi una
 fonte"; first the mailbox (address, the server guessed from it, an app password, two promises), then the senders that

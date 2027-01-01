@@ -6,6 +6,7 @@ import { KeptPanel } from '../reader/KeptMenu'
 import { DossierView } from './Dossier'
 import { ImportSaved } from './ImportSaved'
 import { KeepPage } from './KeepPage'
+import { KeptBar } from './KeptBar'
 import { KeptView } from './KeptView'
 import { SharePage } from './SharePage'
 import { QuotePicture } from './QuotePicture'
@@ -112,6 +113,40 @@ export const List: StoryObj = {
           />
         ))}
       </ul>
+    </div>
+  ),
+}
+
+/** Many chosen at once. */
+export const Choosing: StoryObj = {
+  name: 'Scelta di molte cose',
+  render: () => (
+    <div className="flex min-h-dvh flex-col bg-surface lg:h-dvh">
+      <ul className="page w-full flex-1">
+        {kept.map((k, i) => (
+          <KeptLine
+            key={k.id}
+            words={words}
+            kept={k}
+            lang="it"
+            now={NOW}
+            active={false}
+            tick={{ on: i < 2 }}
+            onPick={nothing}
+            onOpen={nothing}
+            onChanged={nothing}
+          />
+        ))}
+      </ul>
+      <KeptBar
+        words={words}
+        ids={new Set(kept.slice(0, 2).map((k) => k.id))}
+        shown={kept}
+        collections={collections}
+        onAll={nothing}
+        onDo={async () => true}
+        onDone={nothing}
+      />
     </div>
   ),
 }

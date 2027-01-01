@@ -231,14 +231,15 @@ var mcpTools = []schema{
 		"description": "Marks articles read, or unread with read false, which leaves one that was opened among those to finish. state says more: new is as if they never opened it, started is opened and to finish, skipped is set aside without reading.",
 		"inputSchema": object([]string{"ids"}, schema{"ids": ids, "read": schema{"type": "boolean", "description": "Default true."}, "state": schema{"type": "string", "enum": []string{store.StateNew, store.StateStarted, store.StateRead, store.StateSkipped}, "description": "In place of read."}})},
 	{"name": "change_articles", "title": "Change many articles", "annotations": changes,
-		"description": "Makes one change to many articles at once, up to 5000: those of ids, or everything in a list (in), such as every unread article of a source, also what list_articles did not show. do: read; new, as if never opened; later, until a time; skip, which marks read what is unread and leaves the rest alone; keep, in the person's memory, 500 at most; label and unlabel. Look first with preview true, which only counts, and tell the person how many before changing a whole list. The answer has undo: calling again with undo alone gives every article back as it was, until the next change of many.",
+		"description": "Makes one change to many articles at once, up to 5000: those of ids, or everything in a list (in), such as every unread article of a source, also what list_articles did not show. do: read; new, as if never opened; later, until a time; skip, which marks read what is unread and leaves the rest alone; keep, in the person's memory, 500 at most; label and unlabel; forget, which takes the things of kept out of the memory with their highlights. What is kept can also be named by its own id, in kept, for label, unlabel and forget. Look first with preview true, which only counts, and tell the person how many before changing a whole list. The answer has undo: calling again with undo alone gives every article back as it was, until the next change of many.",
 		"inputSchema": object(nil, schema{
 			"ids": schema{"type": "array", "items": schema{"type": "integer"}, "maxItems": markMost, "description": "Article ids; or use in."},
 			"in": schema{"type": "object", "additionalProperties": false, "description": "A list, as list_articles takes it: at least one of these.", "properties": schema{
 				"show":   schema{"type": "string", "enum": []string{"unread", "all", "later", "listening", "episodes", store.ShelfRecent, store.ShelfToRead, store.ShelfRead, store.ShelfNew}, "description": "Default unread."},
 				"source": str("A source id from list_sources."), "folder": str("A folder's name."), "label": str("A label."), "query": str("Words, as in list_articles.")}},
 			"except":  schema{"type": "array", "items": schema{"type": "integer"}, "description": "Ids to leave out."},
-			"do":      schema{"type": "string", "enum": []string{store.StateRead, store.StateNew, store.DoLater, store.DoSkip, store.DoKeep, store.DoLabel, store.DoUnlabel}},
+			"do":      schema{"type": "string", "enum": []string{store.StateRead, store.StateNew, store.DoLater, store.DoSkip, store.DoKeep, store.DoLabel, store.DoUnlabel, store.DoForget}},
+			"kept":    schema{"type": "array", "items": schema{"type": "integer"}, "description": "Ids of kept things (search_memory), such as pages and books, which are no articles."},
 			"until":   str("For later: an RFC 3339 time within a year, or someday (the default)."),
 			"to":      str("The label, or the category what is kept goes in."),
 			"preview": schema{"type": "boolean", "description": "Only says how many articles it would reach."},
@@ -281,6 +282,15 @@ var mcpTools = []schema{
 	{"name": "keep_label", "title": "Keep a temporary label", "annotations": changes,
 		"description": "Makes a temporary label, one the AI made (list_labels), the person's own. Only when they ask.",
 		"inputSchema": object([]string{"label"}, schema{"label": schema{"type": "string", "maxLength": labelMost}})},
+	{"name": "change_collection", "title": "Shape the collections", "annotations": changes,
+		"description": "Makes, renames, moves, joins, colours, orders or removes the person's collections (labels). do make: a new empty one called label. do change: to is its new whole name, so \"Technology/Databases\" puts it inside Technology; with merge true and the name of another, the two become one; hue is its colour. do remove: it goes with those below it; its articles and what is kept stay, only no longer filed there, and rules stop filling it. do order: order has the names as they should be listed, each among those beside it; none means by name. Change and remove answer with undo, a name that do undo takes back while it is the last change. Ask the person before joining or removing.",
+		"inputSchema": object([]string{"do"}, schema{"do": schema{"type": "string", "enum": []string{"make", "change", "remove", "order", "undo"}},
+			"label": schema{"type": "string", "maxLength": labelMost}, "to": schema{"type": "string", "maxLength": labelMost}, "merge": schema{"type": "boolean"},
+			"hue":   schema{"type": "string", "enum": append([]string{""}, store.Hues...), "description": "Empty for the colour of its name."},
+			"order": schema{"type": "array", "items": schema{"type": "string"}}, "undo": str("What a change answered.")})},
+	{"name": "suggest_collections", "title": "Where things belong", "annotations": readOnly,
+		"description": "Where things belong among the person's collections, by what they say; nothing is filed. With ids, kept or both, up to 50 each: labels, the collections that fit them, best first. Without, everything the person kept or put off and never filed, in groups that belong together: in the collection label, or in a new one (new true) with a name to propose, which is empty when none came up; rest fits nowhere. id is an article's, kept a kept thing's own. Show the person the groups, then file what they agree to with change_articles, do label.",
+		"inputSchema": object(nil, schema{"ids": schema{"type": "array", "items": schema{"type": "integer"}, "maxItems": suggestIDs}, "kept": schema{"type": "array", "items": schema{"type": "integer"}, "maxItems": suggestIDs, "description": "Ids of kept things."}})},
 	{"name": "collection_feed", "title": "Where a collection is shared", "annotations": readOnly,
 		"description": "The address of a label (a collection) the person shares as a feed, whether it carries whole articles, and since when; feed is null when it is not shared. Whoever has the address reads the feed without signing in: give it only to the person.",
 		"inputSchema": object([]string{"label"}, schema{"label": schema{"type": "string", "maxLength": labelMost}})},
@@ -1918,6 +1928,10 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		return map[string]any{"kept": in.Label}, nil
+	case "change_collection":
+		return s.shapeTool(ctx, decode)
+	case "suggest_collections":
+		return s.toolSuggest(ctx, decode)
 	case "share_kept":
 		return s.sharePageTool(ctx, decode)
 	case "collection_feed", "share_collection":

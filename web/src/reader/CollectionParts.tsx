@@ -2,7 +2,8 @@ import { useState } from 'react'
 import type { Kept } from '../api'
 import type { Words } from '../i18n/words'
 import { KeptLine } from '../library/LibraryRow'
-import { Button, hueOf, Icon } from '../ui'
+import { Dot } from '../collections/Dot'
+import { Button, Icon } from '../ui'
 import { below, levels } from './collections'
 
 const FEW = 3
@@ -11,11 +12,11 @@ const link =
   'flex min-h-9 max-w-full cursor-pointer items-center gap-2 rounded-control text-start text-body text-default hover:text-strong hover:underline pointer-coarse:min-h-11'
 
 /** A collection by its name, in a line of them. */
-export function CollectionLink({ name, hue, onOpen }: { name: string; hue: string; onOpen: () => void }) {
+export function CollectionLink({ name, of, onOpen }: { name: string; of: string; onOpen: () => void }) {
   return (
     <li className="min-w-0 max-lg:shrink-0">
       <button type="button" onClick={onOpen} className={link}>
-        <span aria-hidden data-hue={hueOf(hue)} className="size-2 shrink-0 rounded-full bg-hue-solid" />
+        <Dot of={of} />
         <span className="truncate">{name}</span>
       </button>
     </li>
@@ -51,7 +52,7 @@ export function CollectionPlaces({
         </li>
       )}
       {inside.map((c) => (
-        <CollectionLink key={c} name={levels(c.slice(at.length + 1))} hue={c} onOpen={() => onCollection(c)} />
+        <CollectionLink key={c} name={levels(c.slice(at.length + 1))} of={c} onOpen={() => onCollection(c)} />
       ))}
     </ul>
   )

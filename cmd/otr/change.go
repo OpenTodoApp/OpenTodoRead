@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -20,7 +21,7 @@ type manyFlags struct {
 	preview                       bool
 }
 
-const howToChange = "otr change read|new|later|skip|keep|label NAME|unlabel NAME  ID… | -source ID | -folder NAME | -label NAME | -show LIST  [-not ID] [-preview]"
+const howToChange = "otr change read|new|later|skip|keep|label NAME|unlabel NAME  ID… | -source ID | -folder NAME | -label NAME | -show LIST  [-not ID] [-preview]; what is kept is kept:ID, for label, unlabel and forget"
 
 // changeMany makes one change to many articles: those named, or everything in a list.
 func changeMany(ctx context.Context, c *client, words []string, f manyFlags, asJSON bool, out io.Writer) error {
@@ -58,21 +59,26 @@ func changeMany(ctx context.Context, c *client, words []string, f manyFlags, asJ
 			in["until"] = when
 		}
 	}
-	var except, list []int64
+	var except, list, kept []int64
 	for _, side := range []struct {
 		words []string
 		ids   *[]int64
 	}{{f.except, &except}, {words, &list}} {
 		for _, w := range side.words {
+			w, isKept := strings.CutPrefix(w, "kept:")
 			id, err := strconv.ParseInt(w, 10, 64)
 			if err != nil {
 				return fmt.Errorf("%q is not an article id", w)
+			}
+			if isKept || do == "forget" {
+				kept = append(kept, id)
+				continue
 			}
 			*side.ids = append(*side.ids, id)
 		}
 	}
 	named := f.source != "" || f.folder != nil || f.label != "" || f.show != ""
-	if named == (len(list) > 0) {
+	if named == (len(list)+len(kept) > 0) {
 		return errors.New(howToChange)
 	}
 	if named {
@@ -95,13 +101,20 @@ func changeMany(ctx context.Context, c *client, words []string, f manyFlags, asJ
 	var r changed
 	if f.preview {
 		if asJSON {
-			return json.NewEncoder(out).Encode(map[string]any{"ids": list})
+			reach := map[string]any{"ids": list}
+			if len(kept) > 0 {
+				reach["kept"] = kept
+			}
+			return json.NewEncoder(out).Encode(reach)
 		}
-		_, err := fmt.Fprintf(out, "It would reach %d articles.\n", len(list))
+		_, err := fmt.Fprintf(out, "It would reach %d articles.\n", len(list)+len(kept))
 		return err
 	}
-	if len(list) > 0 {
+	if len(list)+len(kept) > 0 {
 		in["ids"] = list
+		if len(kept) > 0 {
+			in["kept"] = kept
+		}
 		if err := c.call(ctx, "POST", "/api/v1/items/bulk", in, &r); err != nil {
 			return err
 		}

@@ -86,6 +86,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            keep [-category PATH], label NAME, unlabel NAME
   otr change DO -source ID | -folder NAME | -label NAME | -show LIST [-not ID]…   the same for everything in a list, unread
                            unless -show says otherwise; -preview only says how many
+  otr change label NAME kept:ID… | unlabel NAME kept:ID… | forget ID…   the same for what is kept, by its own number;
+                           forget takes it out of your memory, with its highlights
   otr change undo CODE     takes the last one back, with the code it printed
   otr later                what you put off, with when it comes back
   otr later ID… [-until tonight|tomorrow|weekend|someday|TIME]   put off for later (someday by default);
@@ -110,6 +112,12 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr listen ID -at 31:20 | -done   where to go on from in an episode (0 starts over), or heard to the end
   otr label NAME ID… [-undo]   put a label (a collection) on articles, or take it off
   otr labels [-keep NAME]  your labels, with how many unread; a temporary one was made by the AI, -keep makes it yours
+  otr labels -make NAME [-hue COLOR]   an empty one; a name such as Technology/Databases puts it inside another
+  otr labels -rename NAME NEW | -merge NAME INTO   another name, with all that is in it and below it; or two become one
+  otr labels -hue COLOR NAME | -arrange [NAME]… | -remove NAME   its colour; your order, by name again without names; or
+                           take it away, which keeps every article. Each prints how to take it back
+  otr tidy                 what you kept or put off and never filed, in groups that belong together, and where
+  otr tidy ID|kept:ID…     the collections where these belong
   otr collect ID… [-undo]  have the AI put articles in the labels they belong in (needs the AI set up);
                            -undo takes off every label the AI put on them
   otr share                the labels you share as a feed, with their addresses
@@ -720,6 +728,10 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	write := fs.Bool("write", false, "")
 	makeIt := fs.Bool("make", false, "")
 	remove := fs.Bool("remove", false, "")
+	rename := fs.Bool("rename", false, "")
+	merge := fs.Bool("merge", false, "")
+	var hue *string
+	fs.Func("hue", "", func(v string) error { hue = &v; return nil })
 	first := fs.Bool("next", false, "")
 	fill := fs.Int("fill", 0, "")
 	clearAll := fs.Bool("clear", false, "")
@@ -1206,6 +1218,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return nil
 	case "change":
 		return changeMany(ctx, c, words, manyFlags{source: *source, folder: folder, label: *label, show: *show, category: *category, until: until, except: except, preview: *preview}, *asJSON, out)
+	case "tidy":
+		return tidyUp(ctx, c, words, *asJSON, raw, out)
 	case "later":
 		if len(words) == 0 {
 			path := "/api/v1/items?show=later"
@@ -1554,6 +1568,12 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		return nil
 	case "labels":
+		if sh := (shaping{*makeIt, *arrange, *rename, *merge, *remove, hue}); sh.any() {
+			if !*asJSON {
+				return shapeLabels(ctx, c, words, sh, nil, out)
+			}
+			return shapeLabels(ctx, c, words, sh, raw, out)
+		}
 		if *keepName != "" {
 			if err := c.call(ctx, "POST", "/api/v1/labels/"+url.PathEscape(*keepName)+"/keep", nil, nil); err != nil {
 				return err

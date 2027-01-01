@@ -5,6 +5,19 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Your collections, as you want them.** A new page, **Collections**, shows them all with what is in them. Make one before you have anything to put
+  there, give it another name or a colour, put it inside another, join two, drag them into your own order, or delete one: its articles stay in Read.
+  Rules, pins and shared addresses follow, and one press takes any of it back. The guide: [Collections](docs/guide/collections.md).
+- *For scripts and agents:* `POST`, `PUT`, `PATCH` and `DELETE` on `/api/v1/labels`, `covers=true` on `GET /api/v1/labels`, which now follows the person's order
+  and lists empty collections too; `otr labels -make`, `-rename`, `-merge`, `-hue`, `-arrange` and `-remove`; the tool `change_collection`.
+- **Tidy up, without the work.** In Collections, **Tidy up** gathers what you kept or put off and never filed, in groups, each with the collection it
+  belongs in or a name for a new one. One press files a group, another files them all, and it can be undone. It needs no AI.
+- **The right collection comes first** wherever you file something, and a few letters find any other. `c` opens the choice on an article, and `z` takes
+  back the last change.
+- **Choose many of the things you kept,** and put them all in a collection or take them out of the memory, with an undo.
+- *For scripts and agents:* `GET /api/v1/tidy` and `GET /api/v1/labels/suggested`; `kept` and `forget` in `POST /api/v1/items/bulk`; `otr tidy`, and `kept:ID`
+  and `forget` in `otr change`; the tool `suggest_collections`, and `kept` and `forget` in `change_articles`.
+
 ## 0.13.0 - 2027-01-01
 
 - **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no

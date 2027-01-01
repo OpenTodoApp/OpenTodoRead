@@ -17,6 +17,7 @@ import {
   type Item,
   type Listed,
   type Person,
+  type Pin,
   type State,
   type Source,
   type Arranged,
@@ -41,6 +42,8 @@ import { ListHeader } from './reader/ListHeader'
 import { SelectionBar, selectionBarRoom, type Bulk } from './reader/SelectionBar'
 import { useSelection } from './reader/useSelection'
 import { EmptyList, placeTitle, ProposalNote, SourceErrorNote, SuggestionNote, WebNote } from './reader/ListNotes'
+import { CollectMenu } from './reader/DecideMenus'
+import { Dialog } from './reader/Dialog'
 import { MarkAllDialog } from './reader/MarkAllDialog'
 import { Pause, useEnough } from './reader/pace'
 import { Pills } from './reader/Pills'
@@ -80,6 +83,12 @@ import { ShowPage } from './podcasts/ShowPage'
 import { usePodcasts } from './podcasts/usePodcasts'
 import { ExplorePage, inExplore, useExplore } from './reader/ExplorePage'
 import { isIn, sameName } from './reader/collections'
+import { CollectionsPage } from './collections/CollectionsPage'
+import { TidyPage } from './collections/TidyPage'
+import { useCovers } from './collections/useCovers'
+import { setCollectionHues } from './collections/hues'
+import type { ListAct } from './reader/ListMenu'
+import { useShaping } from './collections/useShaping'
 import { CollectionPlaces, PagesIn } from './reader/CollectionParts'
 import { usePagesIn } from './reader/usePagesIn'
 import { pinOf, samePin, togglePin } from './reader/pins'
@@ -228,13 +237,15 @@ export function Reader({
     setPlaceOnly(p)
   })
   usePlaceKept(place, !under && !remembered && !settings, open?.id)
-  // An article opened from the library, Explore, the podcasts or the memory lies over the page, and Back gives it back as it was.
-  const laid = under === '/library' || under === '/explore' || under === '/podcasts' || !!remembered
+  // An article opened from the library, Explore, the podcasts, what is to be filed or the memory lies over the page, and Back gives it back as it was.
+  const laid =
+    under === '/library' || under === '/explore' || under === '/podcasts' || under === '/tidy' || !!remembered
   const memory = open ? undefined : remembered
   const page = laid && open ? null : under
   const sourcesPage = page === '/sources'
   const statsPage = page === '/statistics'
   const galaxyPage = page === '/galaxy'
+  const collectionsPage = page === '/collections'
   const laidPage = laid && !!page
   // Read again once an article put off or skipped there cannot be had back, for the one that takes its place.
   const discover = useDiscover(() => void followed.reload())
@@ -1036,6 +1047,23 @@ export function Reader({
   }
 
   const collections = labels.map((l) => l.label)
+  useEffect(() => setCollectionHues(labels), [labels])
+  const covers = useCovers(under === '/collections' && !over, labels)
+  const shaping = useShaping({
+    words,
+    labels,
+    setLabels,
+    onUndo: list.setUndo,
+    onFailed: (e) => setProblem(failed(e)),
+    onMoved: (from, to) => {
+      // The list of what was renamed, joined or put inside another is that of where it is now.
+      if (place.label && isIn(place.label, from) && !under) {
+        if (to) setPlace({ ...place, label: to + place.label.slice(from.length) })
+        else openPage('/collections')
+      } else void list.reload()
+      void followed.reload()
+    },
+  })
   const currentSource = place.source ? sources.find((s) => s.id === place.source) : undefined
   const title = placeTitle(words, place, currentSource, byDate)
   const count = currentSource
@@ -1074,6 +1102,10 @@ export function Reader({
   const selection = useSelection(JSON.stringify(chooseIn ?? null))
   const canSelect = !!chooseIn && listed.length > 0 && !resting
   const [changing, setChanging] = useState(false)
+  // Things kept are being chosen in the memory, whose bar is where the tabs are.
+  const [choosingKept, setChoosingKept] = useState(false)
+  // What the person files with a key: an article, or all those chosen.
+  const [filing, setFiling] = useState<number | 'chosen'>()
   // Why the last thing asked about many was not done.
   const [refused, setRefused] = useState('')
   /** Begins choosing, or ends it. */
@@ -1239,6 +1271,7 @@ export function Reader({
   const around = inLibrary ? library.items : laid ? [] : shown
   const at = rowOf(around, open?.id ?? peek)
   const peeked = open && !selection.on ? undefined : around[at]
+  const filed = open?.id === filing ? open : around.find((i) => i.id === filing)
   /** Marks the article a person is on, read or not, and goes on to the next: open when it was, else its row. */
   function mark(item: Item, read: boolean) {
     if (item.read !== read) patch(item.id, { read })
@@ -1253,10 +1286,12 @@ export function Reader({
     sidebar: () => setColumns({ strip: !columns.strip }),
     columns: () => setColumns({ one: !columns.one }),
     help: () => setKeysShown(true),
+    undo: () => (list.undo ? list.undo.run() : false),
     goToday: () => goHome('today'),
     goPodcasts: () => goHome('podcasts'),
     goLibrary: () => goHome('library'),
     goKept: () => openLibrary('kept'),
+    goCollections: () => goHome('collections'),
     goGalaxy: () => goHome('galaxy'),
     goExplore: () => goHome('explore'),
     goSettings: () => go({ view: 'settings' }),
@@ -1270,6 +1305,7 @@ export function Reader({
           later: () => void change({ do: 'later', until: 'someday' }),
           skip: () => void change({ do: 'skip' }),
           readRow: () => void change({ do: 'read' }),
+          file: () => (selection.ids.size ? setFiling('chosen') : false),
           leave: selection.end,
         }
       : {
@@ -1277,6 +1313,7 @@ export function Reader({
           select: () => (canSelect ? select(peeked) : false),
           later: () => (peeked ? later(peeked, 'someday') : false),
           skip: () => (peeked ? skip(peeked) : false),
+          file: () => (peeked ? setFiling(peeked.id) : false),
           leave: () => (peeked ? setPeek(null) : false),
           readNext: () => (peeked ? mark(peeked, true) : false),
           unreadNext: () => (peeked ? mark(peeked, false) : false),
@@ -1292,6 +1329,7 @@ export function Reader({
       return turn ? turn() : false
     },
     keep: () => (open && !open.kept ? keepOpen(open) : false),
+    fileIt: () => (open ? setFiling(open.id) : false),
     original: () => {
       const url = open && originalOf(open)
       if (!url) return false
@@ -1331,7 +1369,7 @@ export function Reader({
   // Next after the open article: the next of those in view (the five first) not yet read nor put off, then any.
   function nextAfter(it: Item): Item | undefined {
     // After something to hear, nothing to read.
-    if (under === '/podcasts' || remembered || isEpisode(it)) return undefined
+    if (under === '/podcasts' || under === '/tidy' || remembered || isEpisode(it)) return undefined
     if (under === '/library') {
       const at = library.items.findIndex((i) => i.id === it.id)
       return tab === 'toread' && !library.q ? library.items.slice(at + 1).find((i) => !i.read) : undefined
@@ -1429,24 +1467,27 @@ export function Reader({
   )
   // Reading, an article has the window to itself: the sidebar and the list are gone until it is closed.
   const reading = !!open && whole && !memory && !page && !over
-  // Which of the places always at hand what is shown belongs to: the memory and the collections are part of the
+  // Which of the places always at hand what is shown belongs to: the memory is part of the
   // library, and whatever else is not Today is part of Explore.
   const home: Home | undefined = over
     ? undefined
     : page === '/library' || memory
       ? 'library'
-      : galaxyPage
-        ? 'galaxy'
-        : page === '/podcasts'
-          ? 'podcasts'
-          : page
-            ? 'explore'
-            : isToday(place)
-              ? 'today'
-              : place.label
-                ? 'library'
-                : 'explore'
+      : collectionsPage || page === '/tidy'
+        ? 'collections'
+        : galaxyPage
+          ? 'galaxy'
+          : page === '/podcasts'
+            ? 'podcasts'
+            : page
+              ? 'explore'
+              : isToday(place)
+                ? 'today'
+                : place.label
+                  ? 'collections'
+                  : 'explore'
   function goHome(to: Home) {
+    if (to === 'collections') return openPage('/collections')
     if (to === 'library') return openLibrary()
     if (to === 'today') setPlace({ show: 'unread' })
     else if (to === 'podcasts') openPodcast()
@@ -1458,10 +1499,16 @@ export function Reader({
   const lineUp = useQueueAll(under === '/library' ? library.items : items)
   const here: Place = podcastShown ? { show: 'all', source: podcastShown.id } : place
   const pinHere = pinOf(here)
-  function pin(name: string) {
-    if (!pinHere) return
+  const pin = (name: string) => pinHere && turnPin({ ...pinHere, name })
+  /** Pinning a collection, or taking its pin away. */
+  function pinAct(label: string): ListAct[] {
+    const it = { kind: 'label' as const, ref: label, name: label }
+    const on = pins.some((p) => samePin(p, it))
+    return [{ icon: 'pin', label: on ? words.unpinIt : words.pinIt, run: () => turnPin(it) }]
+  }
+  function turnPin(it: Pin) {
     const was = followed.pins
-    const next = togglePin(pins, { ...pinHere, name })
+    const next = togglePin(pins, it)
     setPins(next)
     setChosen(true)
     api.setPins(next).then(
@@ -1540,7 +1587,7 @@ export function Reader({
 
   return (
     <div
-      className={`flex min-h-dvh flex-col lg:bg-sidebar ${over ? 'max-lg:bg-ground' : 'max-lg:bg-surface'} lg:h-[calc(100dvh-var(--player-room,0px))] lg:min-h-0 ${open || over ? '' : selectionBar ? selectionBarRoom : tabBarRoom}`}
+      className={`flex min-h-dvh flex-col lg:bg-sidebar ${over ? 'max-lg:bg-ground' : 'max-lg:bg-surface'} lg:h-[calc(100dvh-var(--player-room,0px))] lg:min-h-0 ${open || over ? '' : selectionBar || choosingKept ? selectionBarRoom : tabBarRoom}`}
     >
       {reached !== 'server' && (
         <p role="status" className="bg-info-soft px-4 py-1.5 text-center text-meta text-on-info-soft">
@@ -1602,6 +1649,7 @@ export function Reader({
                     onOpenKept={(id) => void goKept(id)}
                     onShelf={(category) => goMemory({ category })}
                     onCollection={(label) => setPlace({ show: 'all', label })}
+                    onCollections={() => openPage('/collections')}
                   />
                 }
                 onTab={(to) => {
@@ -1681,9 +1729,36 @@ export function Reader({
                 onPlace={visit}
                 onSources={() => openPage('/sources')}
                 onStats={() => openPage('/statistics')}
+                onCollections={() => openPage('/collections')}
                 onNewWatcher={() => setEditing({})}
                 onFollowSubject={(subject) => setEditing({ words: subject, web: true })}
                 onMenu={() => setMenu(true)}
+              />
+            </div>
+          )}
+          {under === '/tidy' && !over && (
+            <div className={open ? 'hidden' : 'contents'}>
+              <TidyPage
+                words={words}
+                collections={collections}
+                onBack={() => openPage('/collections')}
+                onOpen={(t) => void (t.id ? openById(t.id) : goKept(t.kept!))}
+                onMenu={() => setMenu(true)}
+                onDone={(text, back) => {
+                  feel('success')
+                  void followed.reload()
+                  list.setUndo({
+                    text,
+                    stay: 12_000,
+                    run: () => {
+                      list.setUndo(null)
+                      back().then(
+                        () => void followed.reload(),
+                        (e) => setProblem(failed(e)),
+                      )
+                    },
+                  })
+                }}
               />
             </div>
           )}
@@ -1702,6 +1777,8 @@ export function Reader({
                 onMenu={() => setMenu(true)}
                 onOut={onOut}
                 onOpenItem={openFromMemory}
+                onUndo={list.setUndo}
+                onChoosing={setChoosingKept}
               />
             </div>
           )}
@@ -1731,6 +1808,25 @@ export function Reader({
                 refreshCopy()
                 void followed.reload()
               }}
+            />
+          ) : collectionsPage ? (
+            <CollectionsPage
+              words={words}
+              labels={labels}
+              covers={covers}
+              acts={(label) => [
+                ...shaping.acts(label, [
+                  ...pinAct(label),
+                  ...(demo ? [] : [{ icon: 'share-2' as const, label: words.shareFeed, run: () => setSharing(label) }]),
+                ]),
+                shaping.removal(label),
+              ]}
+              onOpen={(label) => visit({ show: 'all', label })}
+              onNew={() => shaping.make()}
+              onTidy={() => openPage('/tidy')}
+              onOrder={shaping.order}
+              onNest={shaping.nest}
+              onMenu={() => setMenu(true)}
             />
           ) : galaxyPage ? (
             <GalaxyPage
@@ -1815,10 +1911,22 @@ export function Reader({
                           : undefined
                       }
                       more={
-                        place.label && (pagesIn.pages.some((k) => k.markCount > 0) || items.some((i) => i.kept))
-                          ? [{ icon: 'rotate-cw', label: words.goBackOver, run: () => setSitting(place.label) }]
+                        place.label
+                          ? [
+                              ...(pagesIn.pages.some((k) => k.markCount > 0) || items.some((i) => i.kept)
+                                ? [
+                                    {
+                                      icon: 'rotate-cw' as const,
+                                      label: words.goBackOver,
+                                      run: () => setSitting(place.label),
+                                    },
+                                  ]
+                                : []),
+                              ...(collections.includes(place.label) ? shaping.acts(place.label) : []),
+                            ]
                           : undefined
                       }
+                      last={place.label && collections.includes(place.label) ? shaping.removal(place.label) : undefined}
                       pin={pinHere && { on: pins.some((p) => samePin(p, pinHere)), run: () => pin(title) }}
                       onShare={
                         place.label && !demo && labels.some((l) => l.label === place.label)
@@ -2065,7 +2173,7 @@ export function Reader({
           )}
         </Sheet>
       </div>
-      {!open && !over && !selectionBar && (
+      {!open && !over && !selectionBar && !choosingKept && (
         <TabBar
           words={words}
           current={home}
@@ -2084,6 +2192,25 @@ export function Reader({
           onHow={() => go({ view: 'settings', section: 'today' })}
           onClose={() => setAsksWhy(false)}
         />
+      )}
+      {shaping.dialog}
+      {filing && (filing === 'chosen' || filed) && (
+        <Dialog title={words.toCollection} words={words} onClose={() => setFiling(undefined)} sheet>
+          <div className="-mx-2">
+            <CollectMenu
+              words={words}
+              collections={collections}
+              chosen={filed?.labels ?? []}
+              about={{ ids: filed ? [filed.id] : [...selection.ids] }}
+              onChoose={(label, on) => {
+                if (filed) return collect(filed, label)
+                setFiling(undefined)
+                return change({ do: on ? 'label' : 'unlabel', label })
+              }}
+              onClose={() => setFiling(undefined)}
+            />
+          </div>
+        </Dialog>
       )}
       {naming && (
         <NewCollection
@@ -2232,6 +2359,10 @@ export function Reader({
             onAdd: setAdding,
             onSave: () => setSaving({}),
             onNewWatcher: () => setEditing({}),
+            onNewCollection: () => {
+              openPage('/collections')
+              shaping.make()
+            },
             onKeys: () => setKeysShown(true),
           })}
           onClose={() => setCommanding(false)}

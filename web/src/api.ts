@@ -415,7 +415,25 @@ export type RulePreview = {
 export type Suggestion = { key: string; sourceId: string; source: string; word: string; skipped: number }
 /** A collection the AI put an article in; temporary when the AI made it too and the person has not made it theirs. */
 export type AILabel = { label: string; temporary?: boolean }
-export type LabelCount = AILabel & { unread: number; shared?: boolean }
+export type LabelCount = AILabel & {
+  unread: number
+  shared?: boolean
+  /** The colour the person gave it. */
+  hue?: Hue
+  /** What it shows of itself, when asked for. */
+  cover?: LabelCover
+}
+/** The pictures and the titles of the last things in a collection, and how many it holds. */
+export type LabelCover = { pictures: string[]; titles: string[]; holds: number }
+/** What a change to a collection did, and the name that takes it back. */
+/** Articles, and kept things by their own id. */
+export type About = { ids?: number[]; kept?: number[] }
+/** Something in no collection: an article, by its id, what is kept, by its own, or both. */
+export type Loose = { id?: number; kept?: number; title: string; source: string; published?: string }
+/** Things that belong together, in a collection or in a new one, whose name may be empty. */
+export type TidyGroup = { label: string; new?: boolean; things: Loose[] }
+export type Tidy = { groups: TidyGroup[]; rest: Loose[] }
+export type LabelChanged = { label: string; changed: number; undo?: string }
 /** Where a collection is shared: whoever has the address reads it as a feed. */
 export type LabelFeed = { url: string; whole: boolean; since: string }
 
@@ -1099,11 +1117,18 @@ export const api = {
   itemIds: (p: Listed) => call<{ ids: number[] }>('GET', `/api/v1/items/ids?${listed(p)}`),
   /** One change to many articles; undo takes it back. Without until, what is put off waits for the person's time. */
   bulk: (p: {
-    ids: number[]
-    do: 'read' | 'new' | 'later' | 'skip' | 'keep' | 'label' | 'unlabel'
+    ids?: number[]
+    /** Kept things by their own id, to file them or take them out of the memory. */
+    kept?: number[]
+    do: 'read' | 'new' | 'later' | 'skip' | 'keep' | 'label' | 'unlabel' | 'forget'
     until?: string
     label?: string
   }) => call<{ changed: number; kept?: Record<number, number>; undo?: string }>('POST', '/api/v1/items/bulk', p),
+  /** The collections where these belong, by what is in each, best first. */
+  suggested: ({ ids = [], kept = [] }: About) =>
+    call<{ labels: string[] }>('GET', `/api/v1/labels/suggested?ids=${ids.slice(0, 50)}&kept=${kept.slice(0, 50)}`),
+  /** What was kept or put off and never filed, in groups that belong together. */
+  tidy: () => call<Tidy>('GET', '/api/v1/tidy'),
   undoBulk: (undo: string) => call<void>('POST', '/api/v1/items/bulk/undo', { undo }),
   /** Remembers the order of the list of a source or a folder. */
   setListOrder: (p: { source?: string; folder?: string; order?: Order; show?: ListShow }) =>
@@ -1144,7 +1169,15 @@ export const api = {
   shareLabel: (label: string, whole?: boolean) => call<{ feed: LabelFeed }>('PUT', feedPath(label), { whole }),
   renewLabelFeed: (label: string) => call<{ feed: LabelFeed }>('POST', `${feedPath(label)}/renew`),
   unshareLabel: (label: string) => call<void>('DELETE', feedPath(label)),
-  labels: () => call<{ labels: LabelCount[] }>('GET', '/api/v1/labels'),
+  labels: (covers = false) =>
+    call<{ labels: LabelCount[] }>('GET', covers ? '/api/v1/labels?covers=true' : '/api/v1/labels'),
+  makeLabel: (label: string, hue?: Hue) => call<{ label: string }>('POST', '/api/v1/labels', { label, hue }),
+  /** Another whole name, with which it goes inside another, or joins the one that has it; or another colour, '' for that
+   * of its name. */
+  changeLabel: (label: string, c: { to?: string; merge?: boolean; hue?: Hue | '' }) =>
+    call<LabelChanged>('PATCH', `/api/v1/labels/${encodeURIComponent(label)}`, c),
+  removeLabel: (label: string) => call<LabelChanged>('DELETE', `/api/v1/labels/${encodeURIComponent(label)}`),
+  orderLabels: (labels: string[]) => call<{ labels: LabelCount[] }>('PUT', '/api/v1/labels', { labels }),
   entities: () => call<{ entities: EntityCount[] }>('GET', '/api/v1/entities'),
   /** ai says whether there is one to write rules from a sentence and to judge what articles are about. */
   rules: () => call<{ rules: Rule[]; ai?: boolean }>('GET', '/api/v1/rules'),

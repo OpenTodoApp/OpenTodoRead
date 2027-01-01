@@ -20,12 +20,14 @@ export const shortcuts = [
   { id: 'search', keys: ['/'], section: 'everywhere' },
   { id: 'sidebar', keys: ['['], section: 'everywhere' },
   { id: 'columns', keys: [']'], section: 'everywhere' },
+  { id: 'undo', keys: ['z'], section: 'everywhere' },
   { id: 'help', keys: ['?'], section: 'everywhere' },
 
   { id: 'goToday', keys: ['g t'], section: 'go' },
   { id: 'goPodcasts', keys: ['g h'], section: 'go' },
   { id: 'goLibrary', keys: ['g l'], section: 'go' },
   { id: 'goKept', keys: ['g m'], section: 'go' },
+  { id: 'goCollections', keys: ['g c'], section: 'go' },
   { id: 'goGalaxy', keys: ['g g'], section: 'go' },
   { id: 'goExplore', keys: ['g e'], section: 'go' },
   { id: 'goSettings', keys: ['g s'], section: 'go' },
@@ -38,6 +40,7 @@ export const shortcuts = [
   { id: 'readRow', keys: ['m'], section: 'list' },
   { id: 'later', keys: ['d'], section: 'list' },
   { id: 'skip', keys: ['x'], section: 'list' },
+  { id: 'file', keys: ['c'], section: 'list' },
   { id: 'select', keys: ['v'], section: 'list' },
   { id: 'leave', keys: ['Esc'], section: 'list' },
 
@@ -51,6 +54,7 @@ export const shortcuts = [
   { id: 'unreadOn', keys: ['u'], section: 'article' },
   { id: 'whole', keys: ['f'], section: 'article' },
   { id: 'keep', keys: ['s'], section: 'article' },
+  { id: 'fileIt', keys: ['c'], section: 'article' },
   { id: 'original', keys: ['v'], section: 'article' },
   { id: 'close', keys: ['Esc'], section: 'article' },
 ] as const satisfies readonly Declared[]

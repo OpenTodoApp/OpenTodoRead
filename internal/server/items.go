@@ -757,6 +757,15 @@ func (s *Server) labels(w http.ResponseWriter, r *http.Request, v *visitor) erro
 	if list == nil {
 		list = []store.LabelCount{}
 	}
+	if r.URL.Query().Get("covers") == "true" {
+		for i := range list {
+			c, err := s.Store.Cover(r.Context(), list[i].Label)
+			if err != nil {
+				return err
+			}
+			list[i].Cover = &c
+		}
+	}
 	s.answer(w, http.StatusOK, map[string]any{"labels": list})
 	return nil
 }

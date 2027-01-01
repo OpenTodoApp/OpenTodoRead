@@ -1,5 +1,5 @@
 import type { RuleAction, RuleBody, RuleCondition, RuleWordsField } from '../../api'
-import { hueOf, type Hue, type IconName } from '../../ui'
+import { type Hue, type IconName } from '../../ui'
 
 /** The kinds of block a condition is built with; longer and shorter share one. */
 export type BlockId = RuleWordsField | 'about' | 'source' | 'folder' | 'kind' | 'length'
@@ -25,7 +25,7 @@ export const actionIcon: Record<Do, IconName> = {
   queue: 'list-end',
   read: 'check',
 }
-export function actionHue(a: RuleAction): Hue {
+export function actionHue(a: RuleAction, hueOf: (collection: string) => Hue): Hue {
   return a.do === 'label'
     ? hueOf(a.label)
     : a.do === 'keep'

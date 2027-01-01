@@ -442,7 +442,9 @@ A feed, a site, or whoever controls its DNS.
   mail sources, and has no enclosure and no feed address. A collection has what is kept in it and in those inside it: a feed
   shared before that was so (`shared_labels.all_in` = 0) goes on with only the articles put there, so an update shares nothing new.
   Web pages, books and documents kept are never in it. `X-Robots-Tag: noindex`. `demoDenied()` throughout.
-- **Verified by:** `TestShareACollection`, `TestSharedFeedIsNotGuessed`, `TestTheDemoSharesNothing`
+  A collection that is renamed keeps its address. Joined to another, its own address ends, so that whoever had it does not get the
+  articles of the other; the app says it before one is put inside, or joined to, a shared one, whose readers then have it too.
+- **Verified by:** `TestShareACollection`, `TestSharedFeedIsNotGuessed`, `TestTheDemoSharesNothing`, `TestJoinSharedCollections`
   (`internal/server/share_test.go`), `TestShareNeedsTheKey`, `TestShareFromBeforeStaysAsItWas` (`internal/store/share_test.go`).
 - **Not defended:** the address is the only lock: whoever gets it, from the person, a reader's export or a proxy's log, reads
   the feed until it is renewed or ended, and keeps what they copied. A rule or the AI adds to a shared collection what it

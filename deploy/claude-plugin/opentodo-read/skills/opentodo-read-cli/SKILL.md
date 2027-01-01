@@ -60,6 +60,9 @@ otr change read -source ID -preview # how many articles it is about; without -pr
 otr change undo CODE               # takes the last change back, with the code it answered
 otr label Lavoro 42 43 -json       # a label (a collection); -undo takes it off
 otr labels -json                   # their labels; "temporary" ones the AI made. -keep NAME makes one theirs
+otr labels -make "Tech/Databases"  # an empty one. -rename NAME NEW, -hue COLOR NAME, -arrange NAME…; only when they ask: -merge NAME INTO, -remove NAME
+otr tidy -json                     # kept or put off and never filed, in groups, with where each belongs; with ids, where those belong. It files nothing
+otr change label Tech 42 kept:7    # kept:ID is what is kept, by its own id; otr change forget ID… takes it out of the memory, only when they ask
 otr collect 42 43 -json            # the AI puts articles in the labels they belong in; -undo takes off all it put
 otr share Weekend -json            # share a label as a feed anyone with its address reads: only when they ask, and give the address
                                    # only to them. -whole, -renew (ends the old address), -stop; otr share alone lists them
