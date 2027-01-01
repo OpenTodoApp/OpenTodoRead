@@ -8,6 +8,19 @@ Una raccolta è un nome che dai ad articoli che per te stanno insieme, come Week
 - Con una [regola](rules.md), che ci mette ogni nuovo articolo con certe parole.
 - Con [la AI](ai.md), se accendi **Metti i nuovi articoli nelle tue raccolte** in **Impostazioni › AI**. Legge l’inizio di ogni nuovo articolo e lo mette nelle raccolte adatte, o in nessuna.
 
+## Le tue raccolte
+
+**Raccolte**, nella barra laterale, le mostra tutte, ognuna con le ultime immagini o gli ultimi titoli che contiene. Sul telefono è sotto ciò che hai conservato, nella [libreria](library.md), e nel menu. **Nuova raccolta** ne crea una vuota, da riempire quando vuoi.
+
+I tre puntini accanto al nome, o in cima alla sua pagina, la cambiano:
+
+- **Modifica** ha il nome, la raccolta in cui sta e il colore. Quelle al suo interno hanno lo stesso colore, a meno che tu non ne dia loro uno.
+- **Nuova raccolta qui dentro** e **Unisci a un’altra**, che di due ne fa una. Anche dare a una raccolta il nome di un’altra le unisce, e il pulsante lo dice.
+- **Sposta** la mette nell’ordine che vuoi, qui e in ogni menu. Con il mouse, trascinala tra altre due, o sopra una per metterla dentro.
+- **Elimina** toglie la raccolta e quelle al suo interno. Quello che contenevano resta in Read, e nelle altre tue raccolte.
+
+Con una raccolta va tutto il resto: gli articoli, le tue [regole](rules.md), il suo posto nella barra laterale e l’indirizzo a cui è condivisa. **Annulla**, in fondo alla pagina, torna indietro.
+
 ## Una dentro l’altra
 
 Un nome può avere dei livelli: `Tecnologia/Database` è la raccolta Database dentro Tecnologia. Tecnologia mostra anche ciò che è in Database, e la sua pagina ci porta e riporta.

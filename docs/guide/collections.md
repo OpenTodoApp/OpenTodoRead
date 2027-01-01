@@ -8,6 +8,19 @@ A collection is a name you give to articles that belong together for you, such a
 - With a [rule](rules.md), which puts there every new article with certain words.
 - With [the AI](ai.md), if you turn on **Put new articles in your collections** in **Settings › AI**. It reads the start of each new article and puts it in the collections it fits, or in none.
 
+## Your collections
+
+**Collections**, in the sidebar, shows them all, each with the last pictures or titles in it. On a phone it is under what you kept, in the [library](library.md), and in the menu. **New collection** makes an empty one, to fill when you like.
+
+The three dots beside a name, or at the top of its page, change it:
+
+- **Edit** has its name, the collection it is inside and its colour. Those inside it have the same colour, unless you give them their own.
+- **New collection inside** and **Join with another**, which puts two in one. Giving a collection the name of another joins them too, and the button says so.
+- **Move** puts it in the order you want, here and in every menu. With a mouse, drag it between two others, or onto one to put it inside.
+- **Delete** takes away the collection and those inside it. What was in them stays in Read, and in your other collections.
+
+Everything goes along with a collection: its articles, your [rules](rules.md), its place in the sidebar and the address it is shared at. **Undo**, at the foot of the page, takes the change back.
+
 ## One inside another
 
 A name can have levels: `Technology/Databases` is the collection Databases inside Technology. Technology shows what is in Databases too, and its page leads there and back.

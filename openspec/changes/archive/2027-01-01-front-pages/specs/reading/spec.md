@@ -6,7 +6,7 @@ A person SHALL be able to make up to 30 front pages, each a page like Today for 
 about in the person's words, words to look for written as in a search, folders, collections and sources; and it SHALL leave out
 what says any of the words the person excludes. With a subject (what it is about, or words) and places together an article SHALL
 fit both, or either when the person says so. A page that draws from nothing SHALL be refused. Without a name it SHALL take one from its subject, its folders or its collections.
-A renamed folder SHALL be followed.
+A folder or collection that is renamed SHALL be followed, and a collection that is removed SHALL leave the page, unless it draws from nothing else.
 
 Each day a page is first opened it SHALL choose up to five unread articles that fit, among the last three days and then back to
 30, by the signals of the five, with those that fit the subject better first and those already shown after the others. They SHALL stay until the

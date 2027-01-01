@@ -1,7 +1,8 @@
 import { Fragment, type ReactNode } from 'react'
 import type { Rule, RuleAction, RuleCondition, RuleKind, Source, Suggestion } from '../../api'
+import { useCollectionHue } from '../../collections/hues'
 import type { Words } from '../../i18n/words'
-import { Button, Chip, hueOf, Icon, Switch } from '../../ui'
+import { Button, Chip, Icon, Switch } from '../../ui'
 import { actionHue, actionIcon, asks, isLength, starterHue, starters, type StarterId } from './model'
 
 const card = 'rounded-card border border-soft bg-surface max-lg:rounded-phone-card max-lg:border-0'
@@ -30,6 +31,7 @@ export function RuleList({
   onOpen: (r: Rule) => void
   onPause: (r: Rule, paused: boolean) => void
 }) {
+  const collectionHue = useCollectionHue()
   return (
     <ul className={`${card} divide-y divide-soft overflow-hidden`}>
       {rules.map((r) => (
@@ -39,7 +41,7 @@ export function RuleList({
             onClick={() => onOpen(r)}
             className="flex min-w-0 flex-1 cursor-pointer items-center gap-4 p-4 pe-0 text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
           >
-            <Tile hue={r.paused ? 'slate' : actionHue(r.then[0])} icon={actionIcon[r.then[0].do]} />
+            <Tile hue={r.paused ? 'slate' : actionHue(r.then[0], collectionHue)} icon={actionIcon[r.then[0].do]} />
             <span className="min-w-0 flex-1">
               <span className="sr-only">{words.editRule}: </span>
               <span
@@ -50,7 +52,7 @@ export function RuleList({
                     {i > 0 && <span className="text-muted">·</span>}
                     {a.do === 'label' ? (
                       <>
-                        {words.ruleIn} <Chip hue={hueOf(a.label)}>{a.label}</Chip>
+                        {words.ruleIn} <Chip hue={collectionHue(a.label)}>{a.label}</Chip>
                       </>
                     ) : (
                       said(words, a)

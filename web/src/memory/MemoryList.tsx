@@ -1,6 +1,7 @@
 import type { Words } from '../i18n/words'
 import { below, levels } from '../reader/collections'
-import { hueOf, Icon } from '../ui'
+import { Dot } from '../collections/Dot'
+import { Icon } from '../ui'
 
 /** Beside what is kept: all of it, what is in no collection, and the collections, each under the one it is in. A
  * collection is a page of its own; what is dragged onto it goes there. */
@@ -37,7 +38,7 @@ export function Places({
       ) : key === '-' ? (
         <Icon name="inbox" size="sm" className="shrink-0 text-muted" />
       ) : (
-        <span aria-hidden data-hue={hueOf(key)} className="mx-1 size-2 shrink-0 rounded-full bg-hue-solid" />
+        <Dot of={key} className="mx-1" />
       )}
       <span className="min-w-0 flex-1 truncate">{label}</span>
     </button>

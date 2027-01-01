@@ -25,7 +25,7 @@ export function NewCollection({
           label={words.collectionName}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          maxLength={40}
+          maxLength={200}
           data-focus
         />
         <Button variant="primary" type="submit" className="self-end" disabled={!name.trim()}>

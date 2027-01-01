@@ -18,6 +18,7 @@ import {
   type Item,
   type Listed,
   type Person,
+  type Pin,
   type State,
   type Source,
   type Arranged,
@@ -85,6 +86,11 @@ import { ShowPage } from './podcasts/ShowPage'
 import { usePodcasts } from './podcasts/usePodcasts'
 import { ExplorePage, inExplore, useExplore } from './reader/ExplorePage'
 import { isIn, sameName } from './reader/collections'
+import { CollectionsPage } from './collections/CollectionsPage'
+import { useCovers } from './collections/useCovers'
+import { setCollectionHues } from './collections/hues'
+import type { ListAct } from './reader/ListMenu'
+import { useShaping } from './collections/useShaping'
 import { CollectionPlaces, PagesIn } from './reader/CollectionParts'
 import { usePagesIn } from './reader/usePagesIn'
 import { pinOf, samePin, togglePin } from './reader/pins'
@@ -245,6 +251,7 @@ export function Reader({
   const sourcesPage = page === '/sources'
   const statsPage = page === '/statistics'
   const galaxyPage = page === '/galaxy'
+  const collectionsPage = page === '/collections'
   const laidPage = laid && !!page
   // Read again once an article put off or skipped there cannot be had back, for the one that takes its place.
   const discover = useDiscover(() => void followed.reload())
@@ -1108,6 +1115,23 @@ export function Reader({
   }
 
   const collections = labels.map((l) => l.label)
+  useEffect(() => setCollectionHues(labels), [labels])
+  const covers = useCovers(under === '/collections' && !over, labels)
+  const shaping = useShaping({
+    words,
+    labels,
+    setLabels,
+    onUndo: list.setUndo,
+    onFailed: (e) => setProblem(failed(e)),
+    onMoved: (from, to) => {
+      // The list of what was renamed, joined or put inside another is that of where it is now.
+      if (place.label && isIn(place.label, from) && !under) {
+        if (to) setPlace({ ...place, label: to + place.label.slice(from.length) })
+        else openPage('/collections')
+      } else void list.reload()
+      void followed.reload()
+    },
+  })
   const currentSource = place.source ? sources.find((s) => s.id === place.source) : undefined
   const title = placeTitle(words, place, currentSource, byDate)
   const count = currentSource
@@ -1329,6 +1353,7 @@ export function Reader({
     goPodcasts: () => goHome('podcasts'),
     goLibrary: () => goHome('library'),
     goKept: () => openLibrary('kept'),
+    goCollections: () => goHome('collections'),
     goGalaxy: () => goHome('galaxy'),
     goExplore: () => goHome('explore'),
     goSettings: () => go({ view: 'settings' }),
@@ -1502,26 +1527,29 @@ export function Reader({
   )
   // Reading, an article has the window to itself: the sidebar and the list are gone until it is closed.
   const reading = !!open && whole && !memory && !page && !over
-  // Which of the places always at hand what is shown belongs to: the memory and the collections are part of the
+  // Which of the places always at hand what is shown belongs to: the memory is part of the
   // library, and whatever else is not Today is part of Explore.
   const home: Home | undefined = over
     ? undefined
     : page === '/library' || memory
       ? 'library'
-      : galaxyPage
-        ? 'galaxy'
-        : page === '/podcasts'
-          ? 'podcasts'
-          : page === '/fronts'
-            ? undefined
-            : page
-              ? 'explore'
-              : isToday(place)
-                ? 'today'
-                : place.label
-                  ? 'library'
-                  : 'explore'
+      : collectionsPage
+        ? 'collections'
+        : galaxyPage
+          ? 'galaxy'
+          : page === '/podcasts'
+            ? 'podcasts'
+            : page === '/fronts'
+              ? undefined
+              : page
+                ? 'explore'
+                : isToday(place)
+                  ? 'today'
+                  : place.label
+                    ? 'collections'
+                    : 'explore'
   function goHome(to: Home) {
+    if (to === 'collections') return openPage('/collections')
     if (to === 'library') return openLibrary()
     if (to === 'today') setPlace({ show: 'unread' })
     else if (to === 'podcasts') openPodcast()
@@ -1534,10 +1562,16 @@ export function Reader({
   const here: Place = podcastShown ? { show: 'all', source: podcastShown.id } : place
   const pinHere = pinOf(here)
   const asFront = fromPlace(place, title)
-  function pin(name: string) {
-    if (!pinHere) return
+  const pin = (name: string) => pinHere && turnPin({ ...pinHere, name })
+  /** Pinning a collection, or taking its pin away. */
+  function pinAct(label: string): ListAct[] {
+    const it = { kind: 'label' as const, ref: label, name: label }
+    const on = pins.some((p) => samePin(p, it))
+    return [{ icon: 'pin', label: on ? words.unpinIt : words.pinIt, run: () => turnPin(it) }]
+  }
+  function turnPin(it: Pin) {
     const was = followed.pins
-    const next = togglePin(pins, { ...pinHere, name })
+    const next = togglePin(pins, it)
     setPins(next)
     setChosen(true)
     api.setPins(next).then(
@@ -1682,6 +1716,7 @@ export function Reader({
                     onOpenKept={(id) => void goKept(id)}
                     onShelf={(category) => goMemory({ category })}
                     onCollection={(label) => setPlace({ show: 'all', label })}
+                    onCollections={() => openPage('/collections')}
                   />
                 }
                 onTab={(to) => {
@@ -1781,6 +1816,7 @@ export function Reader({
                 onPlace={visit}
                 onSources={() => openPage('/sources')}
                 onStats={() => openPage('/statistics')}
+                onCollections={() => openPage('/collections')}
                 onNewWatcher={() => setEditing({})}
                 onFollowSubject={(subject) => setEditing({ words: subject, web: true })}
                 onMenu={() => setMenu(true)}
@@ -1831,6 +1867,24 @@ export function Reader({
                 refreshCopy()
                 void followed.reload()
               }}
+            />
+          ) : collectionsPage ? (
+            <CollectionsPage
+              words={words}
+              labels={labels}
+              covers={covers}
+              acts={(label) => [
+                ...shaping.acts(label, [
+                  ...pinAct(label),
+                  ...(demo ? [] : [{ icon: 'share-2' as const, label: words.shareFeed, run: () => setSharing(label) }]),
+                ]),
+                shaping.removal(label),
+              ]}
+              onOpen={(label) => visit({ show: 'all', label })}
+              onNew={() => shaping.make()}
+              onOrder={shaping.order}
+              onNest={shaping.nest}
+              onMenu={() => setMenu(true)}
             />
           ) : galaxyPage ? (
             <GalaxyPage
@@ -1927,7 +1981,9 @@ export function Reader({
                         ...(asFront
                           ? [{ icon: 'newspaper' as const, label: words.fronts.fromThis, run: () => newFront(asFront) }]
                           : []),
+                        ...(place.label && collections.includes(place.label) ? shaping.acts(place.label) : []),
                       ]}
+                      last={place.label && collections.includes(place.label) ? shaping.removal(place.label) : undefined}
                       pin={pinHere && { on: pins.some((p) => samePin(p, pinHere)), run: () => pin(title) }}
                       onShare={
                         place.label && !demo && labels.some((l) => l.label === place.label)
@@ -2194,6 +2250,7 @@ export function Reader({
           onClose={() => setAsksWhy(false)}
         />
       )}
+      {shaping.dialog}
       {naming && (
         <NewCollection
           words={words}
@@ -2344,6 +2401,10 @@ export function Reader({
             fronts,
             onFront: openFront,
             onNewFront: sources.length > 0 ? () => newFront() : undefined,
+            onNewCollection: () => {
+              openPage('/collections')
+              shaping.make()
+            },
             onKeys: () => setKeysShown(true),
           })}
           onClose={() => setCommanding(false)}

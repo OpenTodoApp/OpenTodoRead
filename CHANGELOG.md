@@ -8,6 +8,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Front pages: more pages like Today, each for a theme of yours.** Say what one is about in your words, or give it words, folders, collections or
   sources, and it is in the sidebar with up to five articles a day on that theme, and then it ends. You see what it would hold while you write. It works without an
   AI, by what articles mean; with yours, the AI chooses. A list already open becomes one with **Make a front page of it**. Also with `otr front`, the API and MCP.
+- **Your collections, as you want them.** A new page, **Collections**, shows them all with what is in them. Make one before you have anything to put
+  there, give it another name or a colour, put it inside another, join two, drag them into your own order, or delete one: its articles stay in Read.
+  Rules, pins and shared addresses follow, and one press takes any of it back. The guide: [Collections](docs/guide/collections.md).
+- *For scripts and agents:* `POST`, `PUT`, `PATCH` and `DELETE` on `/api/v1/labels`, `covers=true` on `GET /api/v1/labels`, which now follows the person's order
+  and lists empty collections too; `otr labels -make`, `-rename`, `-merge`, `-hue`, `-arrange` and `-remove`; the tool `change_collection`.
 
 ## 0.13.0 - 2027-01-01
 

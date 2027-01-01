@@ -3187,6 +3187,12 @@
                   "about": {
                     "type": "string"
                   },
+                  "collections": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
                   "folders": {
                     "items": {
                       "type": "string"
@@ -3219,7 +3225,9 @@
                       "type": "string"
                     },
                     "collections": {
-                      "items": {},
+                      "items": {
+                        "type": "string"
+                      },
                       "type": "array"
                     },
                     "either": {
@@ -3555,7 +3563,9 @@
                       "type": "string"
                     },
                     "collections": {
-                      "items": {},
+                      "items": {
+                        "type": "string"
+                      },
                       "type": "array"
                     },
                     "either": {
@@ -7974,6 +7984,15 @@
       "get": {
         "description": "Signed in, with a session or a token.",
         "operationId": "getLabels",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "covers",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -7983,6 +8002,34 @@
                     "labels": {
                       "items": {
                         "properties": {
+                          "cover": {
+                            "properties": {
+                              "holds": {
+                                "type": "integer"
+                              },
+                              "pictures": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "titles": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "required": [
+                              "holds",
+                              "pictures",
+                              "titles"
+                            ],
+                            "type": "object"
+                          },
+                          "hue": {
+                            "type": "string"
+                          },
                           "label": {
                             "type": "string"
                           },
@@ -8025,7 +8072,341 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "The person's labels (collections), with how many unread articles each holds; temporary ones the AI made.",
+        "summary": "The person's labels (collections) in their order, with how many unread articles each holds; temporary ones the AI made. With covers=true, also the last pictures and titles in each and how many things it holds.",
+        "tags": [
+          "Articles"
+        ]
+      },
+      "post": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "postLabels",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "hue": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `label`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict: `there`"
+          }
+        },
+        "summary": "Makes an empty label (a collection), with its own colour or that of its name.",
+        "tags": [
+          "Articles"
+        ]
+      },
+      "put": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "putLabels",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "labels": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "hue": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "unread": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "label",
+                          "unread"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "labels"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "summary": "Puts the labels in the order given, each among those beside it; an empty list is by name again. Answers as GET.",
+        "tags": [
+          "Articles"
+        ]
+      }
+    },
+    "/api/v1/labels/{label}": {
+      "delete": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "deleteLabelsLabel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "label",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "changed": {
+                      "type": "integer"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "undo": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "changed",
+                    "label",
+                    "undo"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "summary": "Removes a label and those below it; what was in them stays, and undo takes it back.",
+        "tags": [
+          "Articles"
+        ]
+      },
+      "patch": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "patchLabelsLabel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "label",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "merge": {
+                    "type": "boolean"
+                  },
+                  "to": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "changed": {
+                      "type": "integer"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "undo": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "changed",
+                    "label",
+                    "undo"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `label`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict: `there`"
+          }
+        },
+        "summary": "Gives a label another whole name (to), which also puts it inside another or takes it out, or another colour (hue). To the name of another one it needs merge: the two become one. undo takes it back through POST /api/v1/items/bulk/undo.",
         "tags": [
           "Articles"
         ]

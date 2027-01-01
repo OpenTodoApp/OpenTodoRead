@@ -13,10 +13,11 @@ import { LanguageSelect } from './LanguageSelect'
 import { rightToLeft, translationChoices, type TranslationChoice } from './languages'
 import { useQueueActions } from '../player/useQueueActions'
 import type { Entity, Item, Kept, Mark, OTDItem, Translation } from '../api'
+import { useCollectionHue } from '../collections/hues'
 import type { Words } from '../i18n/words'
 import { useKeyOf } from '../keys/useKeys'
 import { usePlayer, useShown } from '../player/usePlayer'
-import { Button, Chip, hueOf, Icon, Problem, SegmentedControl, type IconName } from '../ui'
+import { Button, Chip, Icon, Problem, SegmentedControl, type IconName } from '../ui'
 import { Edits } from './Edits'
 import { Episode } from './Episode'
 import { imagesWait } from '../offline/copy'
@@ -169,6 +170,7 @@ export function ArticleView({
   /** Of an episode: opens the page of its podcast. */
   onSource?: () => void
 }) {
+  const collectionHue = useCollectionHue()
   const [label, setLabel] = useState('')
   const columnsKey = useKeyOf('columns')
   const wholeKey = useKeyOf('whole')
@@ -404,7 +406,7 @@ export function ArticleView({
                 onClick={() => onLabel(item.id, l, false)}
                 className="inline-flex cursor-pointer items-center max-lg:py-1.5 pointer-coarse:min-h-11"
               >
-                <Chip hue={hueOf(l)} temporary={ai?.temporary} title={by}>
+                <Chip hue={collectionHue(l)} temporary={ai?.temporary} title={by}>
                   {ai && <Icon name="sparkles" size="xs" />}
                   {levels(l)} <span aria-hidden>×</span>
                 </Chip>

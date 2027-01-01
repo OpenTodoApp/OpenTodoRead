@@ -279,3 +279,35 @@ func TestFrontPageWithASlowAI(t *testing.T) {
 	}
 	t.Fatal("the AI's choice never came")
 }
+
+// A front page that draws from a collection follows it to its new name and back, and keeps what it has without it.
+func TestFrontPagesFollowCollections(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	b := &browser{t: t, s: s}
+	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "A", "password": "a long password"})
+	b.must(201, "POST", "/api/v1/labels", map[string]string{"label": "Sea/Boats"})
+	make := func(draws map[string]any) string {
+		return b.must(201, "POST", "/api/v1/fronts", draws)["id"].(string)
+	}
+	both := make(map[string]any{"name": "Both", "about": "regattas", "collections": []string{"Sea/Boats"}})
+	only := make(map[string]any{"name": "Only", "collections": []string{"Sea/Boats"}})
+	want := func(when string, inBoth, inOnly string) {
+		t.Helper()
+		for id, want := range map[string]string{both: inBoth, only: inOnly} {
+			if got := fmt.Sprint(b.must(200, "GET", "/api/v1/fronts/"+id, nil)["collections"]); got != want {
+				t.Errorf("%s: draws from %s, not %s", when, got, want)
+			}
+		}
+	}
+	undo := func(done map[string]any) {
+		b.must(204, "POST", "/api/v1/items/bulk/undo", map[string]any{"undo": done["undo"]})
+	}
+	renamed := b.must(200, "PATCH", "/api/v1/labels/Sea", map[string]string{"to": "Water"})
+	want("renamed", "[Water/Boats]", "[Water/Boats]")
+	undo(renamed)
+	want("renamed back", "[Sea/Boats]", "[Sea/Boats]")
+	removed := b.must(200, "DELETE", "/api/v1/labels/Sea", nil)
+	want("removed", "[]", "[Sea/Boats]") // a page of nothing else keeps it, and finds nothing
+	undo(removed)
+	want("removed and back", "[Sea/Boats]", "[Sea/Boats]")
+}

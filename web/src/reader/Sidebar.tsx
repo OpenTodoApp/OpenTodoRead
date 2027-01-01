@@ -7,9 +7,9 @@ import { plain, type Place } from './place'
 import { SidebarFolders } from './SidebarFolders'
 import { YourApps } from './YourApps'
 
-/** The places always in the sidebar and, but the galaxy, in the phone's bar ("La soglia", Proposals/calm), without counts:
+/** The places always in the sidebar and, but the collections and the galaxy, in the phone's bar ("La soglia", Proposals/calm), without counts:
  * Read is not a list to empty. */
-export type Home = 'today' | 'podcasts' | 'library' | 'galaxy' | 'explore'
+export type Home = 'today' | 'podcasts' | 'library' | 'collections' | 'galaxy' | 'explore'
 
 /** The app's sidebar, as OpenTodo's (design A, chosen by the maintainer): the logo and name at the top, the places, the
  * front pages the person made, what they pinned, the folders for who wants them, then the person's other apps and the account at the foot. Every source, collection
@@ -81,6 +81,7 @@ export function Sidebar({
     { id: 'today', icon: byDate ? 'inbox' : 'sparkles', label: byDate ? words.unread : words.tabToday },
     { id: 'podcasts', icon: 'headphones', label: words.podcasts },
     { id: 'library', icon: 'library', label: words.library.title },
+    { id: 'collections', icon: 'tag', label: words.labels },
     { id: 'galaxy', icon: 'orbit', label: words.galaxy.title },
     { id: 'explore', icon: 'compass', label: words.explore },
   ]

@@ -26,6 +26,7 @@ export function barCommands({
   onNewWatcher,
   onFront = () => {},
   onNewFront,
+  onNewCollection,
   onKeys,
 }: {
   words: Words
@@ -49,6 +50,7 @@ export function barCommands({
   onNewWatcher: () => void
   onFront?: (id: string) => void
   onNewFront?: () => void
+  onNewCollection: () => void
   onKeys: () => void
 }): Command[] {
   const kinds = words.commandBar
@@ -117,6 +119,14 @@ export function barCommands({
     },
     { ...go, id: 'all', label: words.everything, icon: 'inbox', run: () => onPlace({ show: 'all' }) },
     { ...go, id: 'sources', label: words.sources, icon: 'rss', run: () => onPage('/sources') },
+    {
+      ...go,
+      id: 'collections',
+      label: words.labels,
+      icon: 'tag',
+      shortcut: 'goCollections',
+      run: () => onPage('/collections'),
+    },
     { ...go, id: 'stats', label: words.stats.title, icon: 'chart-column', run: () => onPage('/statistics') },
     { ...go, id: 'settings', label: words.settings, icon: 'settings', shortcut: 'goSettings', run: () => onSettings() },
     ...sections.map((s): Command => ({
@@ -163,6 +173,7 @@ export function barCommands({
     { ...act, id: 'add', label: words.addSource, icon: 'plus', run: () => onAdd('site') },
     { ...act, id: 'mail', label: kinds.mail, icon: 'mail', run: () => onAdd('mail') },
     ...(demo ? [] : [{ ...act, id: 'save', label: words.savePage, icon: 'clock', run: onSave } as Command]),
+    { ...act, id: 'collection', label: words.newLabel, icon: 'tag', run: onNewCollection },
     { ...act, id: 'watch', label: words.newWatcher, icon: 'eye', run: onNewWatcher },
     ...(onNewFront
       ? [{ ...act, id: 'front', label: words.fronts.add, icon: 'newspaper', run: onNewFront } as Command]

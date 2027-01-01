@@ -86,8 +86,8 @@ type Server struct {
 	vecs    vectors
 	// soundSizes are the sizes of the episodes whose hosts do not say them, by address (audio_part.go).
 	soundSizes sync.Map
-	// lastBulk is the last change of many articles, until it is taken back (bulk.go).
-	lastBulk lastBulk
+	// undos are the last changes of many articles, until they are taken back (bulk.go).
+	undos undos
 	// images are the images the image route fetched, kept on disk.
 	images *imageCache
 	// documents is held while a file is read.
@@ -221,6 +221,7 @@ func New(c Config) *Server {
 	s.speakingRoutes()
 	s.offlineRoutes()
 	s.collectRoutes()
+	s.shapeRoutes()
 	s.shareRoutes()
 	s.aiRoutes()
 	s.searchModelRoutes()
@@ -483,10 +484,10 @@ func (s *Server) app(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 		return errNotFound
 	}
 	name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
-	// The app's own addresses (the reader, the sources page, the galaxy, Explore, the podcasts, the library, the front pages, the memory, the settings and their sections) are its page.
+	// The app's own addresses (the reader, the sources page, the galaxy, Explore, the podcasts, the library, the collections, the front pages, the memory, the settings and their sections) are its page.
 	// /share is where the phone's share menu sends a page (the manifest's share target); /theme is where a theme link opens.
 	switch top, _, below := strings.Cut(name, "/"); {
-	case name == "", name == "sources", name == "statistics", name == "share", name == "settings", name == "library", name == "galaxy", name == "explore", name == "podcasts", name == "memory", name == "theme",
+	case name == "", name == "sources", name == "statistics", name == "share", name == "settings", name == "library", name == "galaxy", name == "collections", name == "explore", name == "podcasts", name == "memory", name == "theme",
 		name == "listen", // where the podcasts were
 		below && (top == "settings" || top == "podcasts" || top == "fronts"):
 		name = "index.html"

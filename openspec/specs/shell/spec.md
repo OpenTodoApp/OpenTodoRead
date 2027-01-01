@@ -8,12 +8,13 @@ The app's frame: the sidebar with the logo always in sight, and the drawer on a 
 ### Requirement: Sidebar
 
 On a wide screen the app SHALL show a sidebar with the logo and the app's name at its top, its places
-(Today, Podcasts, the library, the galaxy and Explore), the front pages the person made with a way to make another, what the person pinned, and the person's account
+(Today, Podcasts, the library, the collections, the galaxy and Explore), the front pages the person made with a way to make another, what the person pinned, and the person's account
 and the settings at its foot. The running version SHALL be in the settings, under About, and not in the sidebar. The logo SHALL open Today, wherever the person is, the settings
 and an open article included. On a narrow screen the person's picture or the menu SHALL open the same sidebar as a drawer,
 and choosing a place SHALL close it. None of these SHALL have a count (the folders a person asks for do: see Folders in the sidebar). Everything
 else SHALL be reached from Explore, which SHALL then be marked as the current place. The bar at the foot of a phone SHALL have no
-galaxy: the library SHALL begin with a door to it there, and be marked as the current place while it is shown.
+galaxy: the library SHALL begin with a door to it there, and be marked as the current place while it is shown. The
+collections SHALL have no tab there either: what is kept leads to them, and the library is marked too.
 
 #### Scenario: The logo is in sight
 

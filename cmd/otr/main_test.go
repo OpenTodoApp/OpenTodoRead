@@ -659,6 +659,8 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 			_, _ = io.WriteString(w, `{"matches":12,"days":30,"items":[{"id":9,"title":"Crypto again","source":"Wire"}]}`)
 		case r.URL.Path == "/api/v1/suggestions":
 			_, _ = io.WriteString(w, `{"suggestions":[{"key":"s1:crypto","source":"Wire","word":"crypto","skipped":6}]}`)
+		case strings.HasPrefix(r.URL.Path, "/api/v1/labels") && r.Method != "GET" && !strings.HasSuffix(r.URL.Path, "/keep"):
+			_, _ = io.WriteString(w, `{"label":"Tech/Databases","changed":4,"undo":"CODE"}`)
 		case r.URL.Path == "/api/v1/labels":
 			_, _ = io.WriteString(w, `{"labels":[{"label":"Money","unread":2},{"label":"Space","unread":3,"temporary":true}]}`)
 		case strings.HasSuffix(r.URL.Path, "/ai-labels") && r.Method == "DELETE":
@@ -808,6 +810,21 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 	}
 	if out := do("labels", "-keep", "Space"); out != "Space is yours.\n" || sent[0] != "POST /api/v1/labels/Space/keep " {
 		t.Fatalf("keep a label: %q %v", out, sent)
+	}
+	for _, x := range []struct {
+		sent, out string
+		args      []string
+	}{
+		{`POST /api/v1/labels {"hue":"teal","label":"Tech"}`, "Tech/Databases\n", []string{"-make", "-hue", "teal", "Tech"}},
+		{`PATCH /api/v1/labels/Tech%2FDB {"merge":false,"to":"Tech/Databases"}`, "Tech/DB is now Tech/Databases, with 4 in it.\n", []string{"-rename", "Tech/DB", "Tech/Databases"}},
+		{`PATCH /api/v1/labels/DB {"merge":true,"to":"Tech/Databases"}`, "DB is now Tech/Databases, with 4 in it.\n", []string{"-merge", "DB", "Tech/Databases"}},
+		{`PATCH /api/v1/labels/Tech {"hue":""}`, "", []string{"-hue", "", "Tech"}},
+		{`PUT /api/v1/labels {"labels":["B","A"]}`, "In your order.\n", []string{"-arrange", "B", "A"}},
+		{`DELETE /api/v1/labels/Tech `, "To take it back: otr change undo CODE\n", []string{"-remove", "Tech"}},
+	} {
+		if out := do(append([]string{"labels"}, x.args...)...); sent[0] != x.sent || !strings.Contains(out, x.out) {
+			t.Fatalf("labels %v: %q %v", x.args, out, sent)
+		}
 	}
 	if out := do("collect", "7", "8"); out != "7  Money, Space (temporary)\n8  no label fits\n" || sent[0] != "POST /api/v1/items/7/ai-labels " {
 		t.Fatalf("collect: %q %v", out, sent)

@@ -27,6 +27,7 @@ const commands = barCommands({
   onAdd: nothing,
   onSave: nothing,
   onNewWatcher: nothing,
+  onNewCollection: nothing,
   onKeys: nothing,
 })
 
