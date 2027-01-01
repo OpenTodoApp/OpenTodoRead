@@ -86,5 +86,5 @@ dependencies {
     implementation("androidx.webkit:webkit:1.18.0")
     testImplementation("junit:junit:4.13.2")
     // The platform's org.json is a stub in unit tests; the real one reads the bridge's messages there.
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.json:json:20260814")
 }
