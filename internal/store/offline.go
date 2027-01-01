@@ -54,6 +54,7 @@ func (s *Store) Offline(ctx context.Context, now time.Time) (*Offline, error) {
 		return nil
 	}, `SELECT i.id, i.title, `+itemContent+` FROM (SELECT id, min(rank) AS rank FROM (
 		  SELECT item_id AS id, 0 AS rank FROM picks
+		  UNION ALL SELECT item_id, 0 FROM front_picks
 		  UNION ALL SELECT item_id, 1 FROM item_states WHERE later_at > 0 AND read_at = 0
 		  UNION ALL SELECT * FROM (SELECT i.id, 2 FROM items i `+itemJoins+`
 		    WHERE sub.pages = 'always' AND i.published >= ? AND `+listedNow+` ORDER BY i.published DESC, i.id DESC LIMIT ?)

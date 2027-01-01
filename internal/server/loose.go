@@ -320,7 +320,7 @@ func named(loose []store.Loose, groups [][]int) []string {
 		}
 	}
 	out := make([]string, len(groups))
-	for g, names := range m.Names(titles, starts, 1) {
+	for g, names := range m.Names(titles, starts, 1, meaning) {
 		if len(names) > 0 {
 			first, size := utf8.DecodeRuneInString(names[0])
 			out[g] = strings.ReplaceAll(string(unicode.ToUpper(first))+names[0][size:], "/", " ")

@@ -766,6 +766,25 @@ var migrations = []string{
 	   hue TEXT NOT NULL DEFAULT '', -- empty: the one of its name
 	   made_at INTEGER NOT NULL
 	 ) STRICT, WITHOUT ROWID;`,
+	// 71: the front pages a person made (OpenSpec change front-pages), and the articles chosen for each.
+	`CREATE TABLE fronts (
+	   id TEXT PRIMARY KEY,
+	   name TEXT NOT NULL,
+	   draws TEXT NOT NULL, -- JSON: FrontDraws
+	   created_at INTEGER NOT NULL,
+	   chosen_at INTEGER NOT NULL DEFAULT 0, -- when its articles were chosen; 0: they are to be chosen
+	   chosen_by TEXT NOT NULL DEFAULT ''
+	 ) STRICT;
+	 CREATE TABLE front_picks (
+	   front_id TEXT NOT NULL REFERENCES fronts(id) ON DELETE CASCADE,
+	   item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+	   rank INTEGER NOT NULL,
+	   why TEXT NOT NULL DEFAULT '',
+	   reason TEXT NOT NULL DEFAULT '',
+	   signals TEXT NOT NULL DEFAULT '[]',
+	   PRIMARY KEY (front_id, item_id)
+	 ) STRICT, WITHOUT ROWID;
+	 CREATE INDEX front_picks_item ON front_picks (item_id);`,
 }
 
 const databaseFile = "read.db"

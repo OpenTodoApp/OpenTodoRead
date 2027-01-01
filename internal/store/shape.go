@@ -165,6 +165,7 @@ type shape struct {
 	placed []place            // what is kept in them
 	rules  map[string]ruleActs
 	pins   string
+	fronts map[string]string // what the front pages draw from, by page (fronts.go)
 }
 
 type ruleActs struct {
@@ -191,7 +192,7 @@ func keysOf(table string) int {
 // shapeOf reads everything that names one of these collections or one below them.
 func shapeOf(ctx context.Context, tx *sql.Tx, labels ...string) (sh shape, err error) {
 	slices.SortFunc(labels, func(a, b string) int { return len(a) - len(b) })
-	sh = shape{tables: map[string][][]any{}, rules: map[string]ruleActs{}}
+	sh = shape{tables: map[string][][]any{}, rules: map[string]ruleActs{}, fronts: map[string]string{}}
 	for i, label := range labels {
 		if i > 0 && slices.ContainsFunc(labels[:i], func(o string) bool { return isWithin(label, o) }) {
 			continue // read with the one above it
@@ -220,6 +221,12 @@ func shapeOf(ctx context.Context, tx *sql.Tx, labels ...string) (sh shape, err e
 	}
 	for _, r := range rows {
 		sh.rules[r[0].(string)] = ruleActs{r[1].(string), r[2].(int64) != 0}
+	}
+	if rows, err = rowsWhere(ctx, tx, 2, "SELECT id, draws FROM fronts"); err != nil {
+		return sh, err
+	}
+	for _, r := range rows {
+		sh.fronts[r[0].(string)] = r[1].(string)
 	}
 	err = tx.QueryRowContext(ctx, "SELECT CAST(value AS TEXT) FROM settings WHERE name = 'pins'").Scan(&sh.pins)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -424,12 +431,16 @@ func (sh *shape) rename(ctx context.Context, tx *sql.Tx, from, to string, now ti
 	if err != nil {
 		return err
 	}
-	return sh.changePins(ctx, tx, func(label string) (string, bool) {
+	follow := func(label string) (string, bool) {
 		if isWithin(label, from) {
 			return named(label), true
 		}
 		return label, true
-	})
+	}
+	if err := sh.changeFronts(ctx, tx, follow); err != nil {
+		return err
+	}
+	return sh.changePins(ctx, tx, follow)
 }
 
 // byHand says whether the person put this row of item_labels there themselves.
@@ -469,6 +480,37 @@ func (sh *shape) changeRules(ctx context.Context, tx *sql.Tx, change func([]Acti
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, "UPDATE rules SET actions = ?, paused = ? WHERE id = ?", string(raw), r.paused || stop, id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// changeFronts renames or drops the collections front pages draw from. A page that would draw from nothing keeps the one
+// it had, and finds nothing until the person changes it. The articles of today stay.
+func (sh *shape) changeFronts(ctx context.Context, tx *sql.Tx, change func(label string) (string, bool)) error {
+	for id, was := range sh.fronts {
+		var d FrontDraws
+		if err := json.Unmarshal([]byte(was), &d); err != nil {
+			return err
+		}
+		next := []string{}
+		for _, c := range d.Collections {
+			if name, stays := change(c); stays && !slices.Contains(next, name) {
+				next = append(next, name)
+			}
+		}
+		if slices.Equal(next, d.Collections) {
+			continue
+		}
+		if d.Collections = next; !d.hasSubject() && !d.hasPlaces() {
+			continue
+		}
+		raw, err := json.Marshal(d)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, "UPDATE fronts SET draws = ? WHERE id = ?", string(raw), id); err != nil {
 			return err
 		}
 	}
@@ -566,7 +608,11 @@ func (s *Store) RemoveLabel(ctx context.Context, label string, now time.Time) (d
 		if err != nil {
 			return err
 		}
-		if err := done.before.changePins(ctx, tx, func(l string) (string, bool) { return l, !isWithin(l, label) }); err != nil {
+		stays := func(l string) (string, bool) { return l, !isWithin(l, label) }
+		if err := done.before.changeFronts(ctx, tx, stays); err != nil {
+			return err
+		}
+		if err := done.before.changePins(ctx, tx, stays); err != nil {
 			return err
 		}
 		done.after, err = shapeOf(ctx, tx, label)
@@ -614,6 +660,13 @@ func (s *Store) Reshape(ctx context.Context, was *Shaped) error {
 		for id, r := range was.before.rules {
 			if now, ok := was.after.rules[id]; ok && now != r {
 				if _, err := tx.ExecContext(ctx, "UPDATE rules SET actions = ?, paused = ? WHERE id = ? AND actions = ?", r.acts, r.paused, id, now.acts); err != nil {
+					return err
+				}
+			}
+		}
+		for id, draws := range was.before.fronts {
+			if now, ok := was.after.fronts[id]; ok && now != draws {
+				if _, err := tx.ExecContext(ctx, "UPDATE fronts SET draws = ? WHERE id = ? AND draws = ?", draws, id, now); err != nil {
 					return err
 				}
 			}

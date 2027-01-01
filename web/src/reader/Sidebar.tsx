@@ -1,4 +1,4 @@
-import type { Arranged, FamilyApp, Person, Pin, Source, Watcher } from '../api'
+import type { Arranged, FamilyApp, Front, Person, Pin, Source, Watcher } from '../api'
 import type { Words } from '../i18n/words'
 import { useKeyOf } from '../keys/useKeys'
 import { Button, Face, Icon, Logo, SidebarGroup, SidebarItem, type IconName } from '../ui'
@@ -11,8 +11,8 @@ import { YourApps } from './YourApps'
  * Read is not a list to empty. */
 export type Home = 'today' | 'podcasts' | 'library' | 'collections' | 'galaxy' | 'explore'
 
-/** The app's sidebar, as OpenTodo's (design A, chosen by the maintainer): the logo and name at the top, the places, what
- * the person pinned, the folders for who wants them, then the person's other apps and the account at the foot. Every source, collection
+/** The app's sidebar, as OpenTodo's (design A, chosen by the maintainer): the logo and name at the top, the places, the
+ * front pages the person made, what they pinned, the folders for who wants them, then the person's other apps and the account at the foot. Every source, collection
  * and watcher is in Explore.
  * The logo is the way home: it opens Today, from anywhere. Always there on a computer; on a phone the person's picture opens it as a drawer. */
 export function Sidebar({
@@ -20,6 +20,8 @@ export function Sidebar({
   me,
   place,
   home,
+  fronts = [],
+  front,
   pins,
   apps = [],
   sources,
@@ -30,6 +32,8 @@ export function Sidebar({
   onPlace,
   onArrange,
   onHome,
+  onFront = () => {},
+  onNewFront,
   onSearch,
   onSettings,
   onClose,
@@ -41,6 +45,9 @@ export function Sidebar({
   place?: Place
   /** Which of the places what is shown belongs to; none in the settings. */
   home?: Home
+  /** The pages like Today that the person made, and the one shown. */
+  fronts?: Front[]
+  front?: string
   pins: Pin[]
   /** The person's other apps of the family, as the linked OpenTodo lists them. */
   apps?: FamilyApp[]
@@ -56,6 +63,9 @@ export function Sidebar({
   /** Puts the folders and the sources in an order; none is by name again. */
   onArrange: (to: Arranged[]) => void
   onHome: (to: Home) => void
+  onFront?: (id: string) => void
+  /** Makes a page like Today for a theme; absent where there is nothing to make it of. */
+  onNewFront?: () => void
   onSearch: () => void
   /** Opens a section of the settings, or their list. */
   onSettings: (section?: string) => void
@@ -168,6 +178,39 @@ export function Sidebar({
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-2 [scrollbar-gutter:stable]">
         {destinations}
+        {fronts.length > 0 ? (
+          <SidebarGroup
+            title={words.fronts.title}
+            actions={
+              onNewFront && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="ui-btn--icon max-lg:size-11"
+                  aria-label={words.fronts.add}
+                  onClick={onNewFront}
+                >
+                  <Icon name="plus" size="sm" />
+                </Button>
+              )
+            }
+          >
+            {fronts.map((f) => (
+              <SidebarItem
+                key={f.id}
+                icon="newspaper"
+                label={f.name}
+                tone="own"
+                active={front === f.id}
+                onClick={() => onFront(f.id)}
+              />
+            ))}
+          </SidebarGroup>
+        ) : (
+          onNewFront && (
+            <SidebarItem className="mt-0.5" icon="plus" label={words.fronts.add} tone="quiet" onClick={onNewFront} />
+          )
+        )}
         {pins.length > 0 && <SidebarGroup title={words.pinned}>{pins.map(pin)}</SidebarGroup>}
         {folders && sources.length > 0 && (
           <SidebarFolders

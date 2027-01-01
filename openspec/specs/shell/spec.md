@@ -8,7 +8,7 @@ The app's frame: the sidebar with the logo always in sight, and the drawer on a 
 ### Requirement: Sidebar
 
 On a wide screen the app SHALL show a sidebar with the logo and the app's name at its top, its places
-(Today, Podcasts, the library, the collections, the galaxy and Explore), what the person pinned, and the person's account
+(Today, Podcasts, the library, the collections, the galaxy and Explore), the front pages the person made with a way to make another, what the person pinned, and the person's account
 and the settings at its foot. The running version SHALL be in the settings, under About, and not in the sidebar. The logo SHALL open Today, wherever the person is, the settings
 and an open article included. On a narrow screen the person's picture or the menu SHALL open the same sidebar as a drawer,
 and choosing a place SHALL close it. None of these SHALL have a count (the folders a person asks for do: see Folders in the sidebar). Everything
@@ -50,6 +50,16 @@ collections SHALL have no tab there either: what is kept leads to them, and the 
 
 - **WHEN** a person opens the library on a phone
 - **THEN** a strip of stars under the search opens the galaxy
+
+#### Scenario: A front page
+
+- **WHEN** a person who made the front page Boats chooses it in the sidebar
+- **THEN** the page Boats opens at an address of its own and is marked as the current place
+
+#### Scenario: No front page yet
+
+- **WHEN** a person made none
+- **THEN** one quiet entry under the places makes the first
 
 ### Requirement: Phone tab bar
 

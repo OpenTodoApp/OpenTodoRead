@@ -54,7 +54,7 @@ for people who run Read and the disclosure policy.
 | Server → search engine | `internal/discover` through `outbound.ForModel` | The engine the owner set up, when somebody searches for new sites and, every 8 hours, for each watcher told to look on the web: the words and the language |
 | Server → speech services | `internal/sound` through `outbound.ForSound` | The services the owner configured, only for an episode someone asked to have written or an article to have said |
 | Fetched text → browser | Article HTML, letters, titles, summaries | Whoever wrote the feed or the newsletter |
-| Fetched text → AI | Questions, summaries, passages, translations, tags, collections, rules on what articles are about, the five, ordering the memory | Whoever wrote the feed, trying to steer the model |
+| Fetched text → AI | Questions, summaries, passages, translations, tags, collections, rules on what articles are about, the five, front pages, ordering the memory | Whoever wrote the feed, trying to steer the model |
 | Host → data | `/data` volume | The operator, a backup, a stolen disk |
 | Page → phone app | The bridge (`web/src/appShell.ts`): today's five, sign-out, notifications on and off | The saved server's own page only: Android's web message listener and iOS's message handler accept the saved origin's main frame; an article's embedded page of another origin is not heard |
 | Phone app → server | `/api/v1/widget/today` and `/api/v1/widget/news`, with the widget's own key (`internal/server/widget.go`) | Whoever holds the key reads the titles, sources and reading state of today's five, and the notifications of the last days once the person allowed that phone, and nothing else |
@@ -395,7 +395,8 @@ A feed, a site, or whoever controls its DNS.
   shows in the memory, but the request has gone. Prompt injection is reduced, not
   removed: a convincing article can still bias a summary, a tag, the collection it is put in (or the name of a new one: at most
   two a day, 40 bytes, temporary, taken off with one button; `placeIn` in `internal/server/collect.go`, `TestPlaceIn`),
-  the five of today, where a kept article goes, or whether a rule on what articles are about takes it: the model answers only with the
+  the five of today, the articles of a front page (the model answers with numbers of those it was given, anything else is dropped;
+  `chooseFrontByAI` in `internal/server/fronts.go`, `TestFrontPageAboutSomething`), where a kept article goes, or whether a rule on what articles are about takes it: the model answers only with the
   numbers of the articles of its batch, anything else takes none, and what is done to them is the rule the person wrote
   (`about` in `internal/server/rulewords.go`, `TestRulesOnWhatArticlesAreAbout`). Those
   are all things the person sees and can change; no AI action reaches accounts, tokens, settings or the network.

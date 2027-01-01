@@ -4,6 +4,7 @@ import {
   Refusal,
   type EntityCount,
   type FamilyApp,
+  type Front,
   type LabelCount,
   type Pin,
   type ListShow,
@@ -16,7 +17,7 @@ import {
 const FRESH = 5_000
 
 /** What the sidebar lists, read together and again every minute while the app is in view: the sources with their
- * unread counts, the places pinned, the collections, the rules proposed from skipped articles, what is talked about and the watchers. */
+ * unread counts, the places pinned, the collections, the rules proposed from skipped articles, what is talked about, the watchers and the front pages. */
 export function useFollowed(onOut: () => void) {
   const [sources, setSources] = useState<Source[]>([])
   /** What the person chose for the lists of their folders. */
@@ -30,6 +31,7 @@ export function useFollowed(onOut: () => void) {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [talked, setTalked] = useState<EntityCount[]>([])
   const [watchers, setWatchers] = useState<Watcher[]>([])
+  const [fronts, setFronts] = useState<Front[]>([])
   const [apps, setApps] = useState<FamilyApp[]>([])
 
   // When the sources were last asked for.
@@ -54,6 +56,7 @@ export function useFollowed(onOut: () => void) {
       ),
       part(api.entities(), (r) => setTalked(r.entities.slice(0, 8))),
       part(api.watchers(), (r) => setWatchers(r.watchers)),
+      part(api.fronts(), (r) => setFronts(r.fronts)),
       part(api.pins(), (r) => {
         setPins(r.pins)
         setChosen(r.chosen)
@@ -109,6 +112,8 @@ export function useFollowed(onOut: () => void) {
     talked,
     watchers,
     setWatchers,
+    fronts,
+    setFronts,
     reload,
     recount,
   }

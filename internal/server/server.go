@@ -236,6 +236,7 @@ func New(c Config) *Server {
 	s.importRoutes()
 	s.askRoutes()
 	s.todayRoutes()
+	s.frontRoutes()
 	s.widgetRoutes()
 	s.correctRoutes()
 	s.orderRoutes()
@@ -490,12 +491,12 @@ func (s *Server) app(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 		return errNotFound
 	}
 	name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
-	// The app's own addresses (the reader, the sources page, the galaxy, Explore, the podcasts, the library, the collections, what is to be filed, the memory, the settings and their sections) are its page.
+	// The app's own addresses (the reader, the sources page, the galaxy, Explore, the podcasts, the library, the collections, what is to be filed, the front pages, the memory, the settings and their sections) are its page.
 	// /share is where the phone's share menu sends a page (the manifest's share target); /theme is where a theme link opens.
 	switch top, _, below := strings.Cut(name, "/"); {
 	case name == "", name == "sources", name == "statistics", name == "share", name == "settings", name == "library", name == "galaxy", name == "collections", name == "tidy", name == "explore", name == "podcasts", name == "memory", name == "theme",
 		name == "listen", // where the podcasts were
-		below && (top == "settings" || top == "podcasts"):
+		below && (top == "settings" || top == "podcasts" || top == "fronts"):
 		name = "index.html"
 	}
 	info, err := fs.Stat(s.App, name)

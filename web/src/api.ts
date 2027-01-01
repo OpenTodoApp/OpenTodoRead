@@ -223,7 +223,7 @@ export type Fetching = { every: number; choices: number[]; proxy?: boolean }
 /** The five of today: what chose them, and why the AI did not when it was asked to. */
 /** One reason an article is a candidate for the five, said in words, with its weight in the choice. */
 export type Signal = {
-  kind: 'covered' | 'echo' | 'taste' | 'rule' | 'recent' | 'source' | 'only'
+  kind: 'covered' | 'echo' | 'taste' | 'rule' | 'recent' | 'source' | 'only' | 'words' | 'about'
   text: string
   weight: number
 }
@@ -243,6 +243,30 @@ export type Today = {
   /** The person is back after days away: the five are of all of them, and rest is how many others came in meanwhile. */
   away?: { since: string; until: string; days: number; rest: number }
 }
+/** What a front page draws from: an article fits when it comes from one of the places and is on the subject (says one of
+ * the words, or is about it); with either, one of the two is enough. */
+export type FrontDraws = {
+  about: string
+  words: string[]
+  except: string[]
+  sources: string[]
+  folders: string[]
+  collections: string[]
+  either: boolean
+}
+/** A page like Today that the person made for a theme. */
+export type Front = FrontDraws & { id: string; name: string }
+/** It with its articles of the day; more says that there are others to ask for. */
+export type FrontPage = Front & {
+  picks: Chosen[]
+  by: 'rules' | 'ai' | ''
+  pickedAt: string
+  note?: string
+  more: boolean
+}
+/** What a front page would hold now; fits is how many unread articles of the last 30 days fit, and ai that the AI will
+ * choose among them. */
+export type FrontTrial = { picks: Chosen[]; fits: number; ai: boolean }
 /** How the five are chosen: each signal's weight (0 off, 1 usual, 2 twice), what the corrections taught, the prompt. */
 export type How = {
   signals: { kind: Signal['kind']; weight: number }[]
@@ -899,6 +923,8 @@ const lookAtMany = (
 /** Whether Read asks somewhere for the source: not of what the person saved, nor of what the watchers found on the web. */
 export const fetched = (s: Source) => s.url !== 'saved:' && s.url !== 'web:'
 
+const appLanguage = () => document.documentElement.lang || 'en'
+
 export const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
 /**
@@ -1337,6 +1363,15 @@ export const api = {
       Purpose: 'prefetch',
     }),
   /** Skips what came in while the person was away, but the five. */
+  fronts: () => call<{ fronts: Front[] }>('GET', '/api/v1/fronts'),
+  front: (id: string) => call<FrontPage>('GET', `/api/v1/fronts/${encodeURIComponent(id)}?lang=${appLanguage()}`),
+  moreOfFront: (id: string) =>
+    patient<FrontPage>('POST', `/api/v1/fronts/${encodeURIComponent(id)}/more?lang=${appLanguage()}`),
+  previewFront: (d: FrontDraws) => call<FrontTrial>('POST', `/api/v1/fronts/preview?lang=${appLanguage()}`, d),
+  addFront: (f: FrontDraws & { name: string }) => call<Front>('POST', '/api/v1/fronts', f),
+  changeFront: (id: string, f: FrontDraws & { name: string }) =>
+    call<Front>('PATCH', `/api/v1/fronts/${encodeURIComponent(id)}`, f),
+  removeFront: (id: string) => call<void>('DELETE', `/api/v1/fronts/${encodeURIComponent(id)}`),
   skipRest: () => call<{ changed: number; undo?: string }>('POST', '/api/v1/today/skip-rest'),
   correct: (id: number, more: boolean) =>
     call<Today>('POST', `/api/v1/today/feedback/${id}?lang=${document.documentElement.lang || 'en'}`, { more }),

@@ -91,6 +91,9 @@ otr today -prompt "…" -json        # change how they are chosen; -prompt "" us
 otr today -weigh covered=1.5,recent=0 -json   # signals from 0 (off) to 2: covered, echo, taste, rule, recent
 otr today -again -json             # choose anew
 otr today -days 10 -json           # choose anew from the last 10 days, such as after a holiday; -again then gives the next five of them
+otr front -json                    # the pages like Today that they made for a theme; otr front ID -json gives its articles, -more the next few
+otr front -preview -about "regattas and boats" -folder Sea -json   # what such a page would hold, saving nothing; then -add NAME with the same flags, when they ask
+otr front -change ID -word regatta -json   # change one; otr front -rm ID removes it
 otr today -skip-rest -json         # skip the rest of those days, only when they ask; the answer's undo is for otr change undo
 ```
 

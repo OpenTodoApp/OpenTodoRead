@@ -218,6 +218,13 @@ var ways = map[string]way{
 	"GET /api/v1/widget/news":            {only: "the phone app, for what it notifies"},
 	"DELETE /api/v1/widget/key":          {only: "the phone app's widget"},
 	"GET /api/v1/today":                  {mcp: "get_today", cli: "today"},
+	"GET /api/v1/fronts":                 {mcp: "list_front_pages", cli: "front"},
+	"POST /api/v1/fronts":                {mcp: "change_front_page", cli: "front -add"},
+	"POST /api/v1/fronts/preview":        {mcp: "change_front_page", cli: "front -preview"},
+	"GET /api/v1/fronts/{id}":            {mcp: "front_page", cli: "front ID"},
+	"PATCH /api/v1/fronts/{id}":          {mcp: "change_front_page", cli: "front -change"},
+	"DELETE /api/v1/fronts/{id}":         {mcp: "remove_front_page", cli: "front -rm"},
+	"POST /api/v1/fronts/{id}/more":      {mcp: "front_page", cli: "front ID -more"},
 	"PUT /api/v1/today":                  {mcp: "pick_today", cli: "today"},
 	"POST /api/v1/today/again":           {mcp: "today_candidates", cli: "today"},
 	"POST /api/v1/today/skip-rest":       {mcp: "skip_rest", cli: "today -skip-rest"},
@@ -285,6 +292,10 @@ func TestEveryFeatureHasEveryWay(t *testing.T) {
 		for _, c := range regexp.MustCompile(`"([a-z]+)"`).FindAllStringSubmatch(m[1], -1) {
 			commands[c[1]] = true
 		}
+	}
+	// A command with a file of its own is handed on before the flags are read.
+	for _, c := range regexp.MustCompile(`(?m)^\tif cmd == "([a-z]+)" \{\n\t\treturn`).FindAllStringSubmatch(string(otr), -1) {
+		commands[c[1]] = true
 	}
 	var gaps []string
 	seen := map[string]bool{}
