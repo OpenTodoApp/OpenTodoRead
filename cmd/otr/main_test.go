@@ -171,6 +171,8 @@ func TestCLI(t *testing.T) {
 			_, _ = io.WriteString(w, `{"preview":{"url":"https://c.test/feed","title":"Ocean Daily","perDay":2.4,"minutes":3,"articles":[{"title":"Whales sing","published":"2026-12-21T10:00:00Z"}],"folder":"Natura","alike":["Whale Notes"],"cites":[{"site":"example.org","times":6}],"following":false}}`)
 		case r.URL.Path == "/api/v1/galaxy/themes":
 			_, _ = io.WriteString(w, `{"state":"ready","themes":[{"id":4,"parent":-1,"names":["Whales","Ocean"],"articles":12,"unread":5,"kept":1},{"id":9,"parent":4,"names":["Calves"],"articles":8,"unread":2,"kept":0}]}`)
+		case r.URL.Path == "/api/v1/galaxy/close" && r.URL.Query().Get("collection") == "Sea life":
+			_, _ = io.WriteString(w, `{"articles":[{"id":33,"title":"Whales rest","source":"Ocean Daily","published":"2026-12-20T10:00:00Z","ties":4}]}`)
 		case r.URL.Path == "/api/v1/galaxy/themes/4":
 			_, _ = io.WriteString(w, `{"theme":{"id":4,"names":["Whales","Ocean"],"articles":12,"unread":5,"kept":1},"articles":[{"id":31,"title":"Whales sing","source":"Ocean Daily","published":"2026-12-21T10:00:00Z","kept":2}]}`)
 		case r.URL.Path == "/api/v1/stats" && r.URL.Query().Get("period") == "7" && r.URL.Query().Get("timezone") == "Europe/Rome":
@@ -595,6 +597,9 @@ func TestCLI(t *testing.T) {
 	}
 	if out, err := do("galaxy", "4"); err != nil || !strings.Contains(out, "12 articles, 5 unread, 1 kept") || !strings.Contains(out, "2026-12-21  Ocean Daily  Whales sing") {
 		t.Fatalf("galaxy 4: %q %v", out, err)
+	}
+	if out, err := do("galaxy", "-label", "Sea life"); err != nil || !strings.Contains(out, "Whales rest") {
+		t.Fatalf("galaxy -label: %q %v", out, err)
 	}
 	if _, err := do("galaxy", "whales"); err == nil {
 		t.Fatal("galaxy took a word for a theme")

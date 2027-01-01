@@ -7,14 +7,20 @@ import { sampleGalaxy } from './sample'
 import {
   around,
   between,
+  colours,
   fitted,
+  groupsOf,
   growing,
   huesOf,
+  inside,
+  isOf,
   middles,
   sameTheme,
+  towards,
   toView,
   under,
   whole,
+  wrapped,
   zoomed,
   type Label,
 } from './sky'
@@ -83,13 +89,69 @@ describe('the map', () => {
   })
 
   it('writes no name over another', () => {
-    const label = (id: number, x: number): Label => ({ id, x, y: 100, w: 100, h: 16, text: 'a', kind: 'theme' })
+    const label = (id: number, x: number): Label => ({
+      id: `${id}`,
+      x,
+      y: 100,
+      w: 100,
+      h: 16,
+      text: 'a',
+      kind: 'group',
+    })
     const placed = fitted([label(1, 200), label(2, 250), label(3, 400)], size)
-    expect(placed.map((l) => l.id)).toEqual([1, 2, 3])
+    expect(placed.map((l) => l.id)).toEqual(['1', '2', '3'])
     expect(placed[1].y).not.toBe(placed[0].y) // a theme's name steps aside
-    const titles = [label(1, 200), label(2, 250), label(3, 400)].map((l) => ({ ...l, kind: 'title' as const }))
-    expect(fitted(titles, size).map((l) => l.id)).toEqual([1, 3])
+    const cards = [label(1, 200), label(2, 250), label(3, 400)].map((l) => ({ ...l, kind: 'card' as const }))
+    expect(fitted(cards, size).map((l) => l.id)).toEqual(['1', '3'])
     expect(fitted([label(1, 10)], size)[0].x).toBe(58)
+    // A card goes above its star rather than over another, and is never cut.
+    expect(fitted([cards[0], { ...cards[1], or: 60 }], size)[1].y).toBe(60)
+    expect(fitted([{ ...cards[0], y: 595 }], size)).toEqual([])
+  })
+
+  it('goes to the star in the way of an arrow', () => {
+    const at = (id: number, x: number, y: number) => ({ ...g.stars[0], id, x, y })
+    const [here, right, aside, left] = [at(1, 0, 0), at(2, 0.3, 0.05), at(3, 0.1, 0.5), at(4, -0.2, 0)]
+    const all = [here, right, aside, left]
+    expect(towards(all, here, [1, 0], () => true)).toBe(right)
+    expect(towards(all, here, [0, 1], () => true)).toBe(aside)
+    expect(towards(all, here, [1, 0], (s) => s !== right)).toBeUndefined()
+  })
+
+  it('knows what a line was drawn around', () => {
+    const line = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+      { x: 5, y: 2 },
+      { x: 0, y: 10 },
+    ]
+    expect(inside(line, { x: 2, y: 2 })).toBe(true)
+    expect(inside(line, { x: 5, y: 8 })).toBe(false)
+  })
+
+  it('groups and colours the stars by collection and by source', () => {
+    const groups = groupsOf(g, 'collection')
+    expect(groups.map((o) => o.name)).toContain('Tecnologia')
+    const tech = groups.find((o) => o.id === 'Tecnologia')!
+    expect(tech.inside.map((o) => o.name).sort()).toEqual(['Cervello', 'Database'])
+    expect(tech.articles).toBe(tech.inside.reduce((n, o) => n + o.articles, 0))
+    const hues = colours(g, 'collection', groups)
+    const filed = g.stars.filter((s) => s.collections)
+    expect(hues.size).toBe(filed.length)
+    expect(hues.get(filed.find((s) => isOf(s, 'collection', 'Tecnologia'))!.id)).toBe(tech.hue)
+    expect(
+      groupsOf(g, 'source')
+        .map((o) => o.name)
+        .sort(),
+    ).toEqual(['Aeon', 'Il Post', 'Quanta'])
+  })
+
+  it('writes a title on two lines, and cuts the rest', () => {
+    const measure = (t: string) => t.length
+    expect(wrapped('one two three', 7, 2, measure)).toEqual(['one two', 'three'])
+    expect(wrapped('one two three four five', 7, 2, measure)).toEqual(['one two', 'three…'])
+    expect(wrapped('incomprehensible', 7, 2, measure)).toEqual(['incomp…'])
   })
 
   it('says which themes grow', () => {
@@ -118,7 +180,20 @@ describe('the page', () => {
     const calls: string[] = []
     vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
       calls.push(`${init.method ?? 'GET'} ${url}${init.body ? ` ${String(init.body)}` : ''}`)
-      const body = url.includes('/search') ? { stars: [3, 1, 999] } : url.endsWith('/galaxy') ? answer() : { marked: 1 }
+      if (url.endsWith('/undo')) return new Response(null, { status: 204 })
+      const body = url.includes('/search')
+        ? { stars: [3, 1, 999] }
+        : url.endsWith('/galaxy')
+          ? answer()
+          : url.includes('/articles')
+            ? { items: [] }
+            : url.includes('/close')
+              ? {
+                  articles: sampleGalaxy()
+                    .stars.filter((s) => s.theme === 6 && !s.collections)
+                    .slice(0, 2),
+                }
+              : { changed: 1, undo: 'last' }
       return new Response(JSON.stringify(body), { status: 200 })
     })
     render(
@@ -127,6 +202,9 @@ describe('the page', () => {
         lang="en"
         onOpenItem={(id) => opened.push(id)}
         onOpenKept={(id) => opened.push(-id)}
+        collections={['Spazio']}
+        onList={() => {}}
+        onPicking={() => {}}
         onChanged={() => {}}
         onMenu={() => {}}
         onOut={() => {}}
@@ -145,18 +223,52 @@ describe('the page', () => {
     expect(opened).toEqual([121])
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
-    expect(screen.getByRole('heading', { name: 'Themes' })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'Themes' })).toBeTruthy()
   })
+
+  const sent = (calls: string[], what: RegExp) => waitFor(() => expect(calls.some((c) => what.test(c))).toBe(true))
 
   it('marks a theme read, and has it back', async () => {
     const calls = open(sampleGalaxy)
     fireEvent.click(await screen.findByRole('button', { name: /^Musica/ }))
     fireEvent.click(screen.getByRole('button', { name: /^Mark \d+ as read$/ }))
-    await waitFor(() => expect(calls.some((c) => /items\/read .*"read":true/.test(c))).toBe(true))
-    expect(screen.queryByRole('button', { name: /^Mark \d+ as read$/ })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
-    await waitFor(() => expect(calls.some((c) => /items\/read .*"read":false/.test(c))).toBe(true))
-    expect(screen.getByRole('button', { name: /^Mark \d+ as read$/ })).toBeTruthy()
+    await sent(calls, /items\/bulk .*"do":"read"/)
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    await sent(calls, /items\/bulk\/undo .*"last"/)
+    expect(await screen.findByRole('button', { name: /^Mark \d+ as read$/ })).toBeTruthy()
+  })
+
+  it('makes a collection of a theme', async () => {
+    const calls = open(sampleGalaxy)
+    fireEvent.click(await screen.findByRole('button', { name: /^Musica/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Make a collection' }))
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: en.collectionName }).value).toBe('Musica')
+    fireEvent.click(screen.getByRole('button', { name: en.add }))
+    await sent(calls, /items\/bulk .*"do":"label","label":"Musica"/)
+    expect(await screen.findByText('1 article in “Musica”')).toBeTruthy()
+  })
+
+  it('shows the collections, and adds what is close to one', async () => {
+    const calls = open(sampleGalaxy)
+    fireEvent.click(await screen.findByRole('radio', { name: 'Collections' }))
+    expect(screen.getByRole('button', { name: /^In no collection/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /^Tecnologia/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cervello' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Add these 2' }))
+    await sent(calls, /items\/bulk .*"label":"Tecnologia\/Cervello"/)
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Close to it' })).toBeNull())
+  })
+
+  it('selects a whole theme, and decides for all of it', async () => {
+    const calls = open(sampleGalaxy)
+    fireEvent.click(await screen.findByRole('button', { name: /^Musica/ }))
+    fireEvent.click(screen.getByRole('button', { name: en.many.all }))
+    expect(screen.getByText('45 selected')).toBeTruthy()
+    fireEvent.click(screen.getAllByRole('checkbox')[0])
+    expect(screen.getByText('44 selected')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en.skip }))
+    await sent(calls, /items\/bulk .*"do":"skip"/)
+    await waitFor(() => expect(screen.queryByRole('toolbar', { name: en.many.bar })).toBeNull())
   })
 
   it('lists what a search found, best first', async () => {

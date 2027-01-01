@@ -60,7 +60,7 @@ import {
   type Page,
   type Tab,
 } from './reader/route'
-import { asIt, backTo, moved, stateOf, waits } from './reader/state'
+import { asIt, backTo, changedBy, moved, stateOf, waits } from './reader/state'
 import { LibraryPage } from './library/LibraryPage'
 import { KeptPane } from './library/KeptPane'
 import { useLibrary } from './library/useLibrary'
@@ -111,7 +111,8 @@ import { FirstSource } from './reader/FirstSource'
 import { TodayPage } from './reader/TodayPage'
 import { rowOf, withVersionRead } from './reader/versions'
 import { useHalfway } from './reader/useHalfway'
-import { GalaxyPage } from './galaxy/GalaxyPage'
+import { GalaxyPage, lookFor } from './galaxy/GalaxyPage'
+import type { Chosen as OnSky } from './galaxy/GalaxyView'
 import { AddSource } from './sources/AddSource'
 import { useDiscover } from './discover/useDiscover'
 import { EngineDialog } from './discover/WebEngine'
@@ -235,6 +236,8 @@ export function Reader({
   const sourcesPage = page === '/sources'
   const statsPage = page === '/statistics'
   const galaxyPage = page === '/galaxy'
+  // The person selects articles on the galaxy: what to do with them is where the tabs are.
+  const [onSky, setOnSky] = useState(false)
   const laidPage = laid && !!page
   // Read again once an article put off or skipped there cannot be had back, for the one that takes its place.
   const discover = useDiscover(() => void followed.reload())
@@ -1131,24 +1134,8 @@ export function Reader({
     selection.end()
     const { changed, kept, undo } = done
     if (!undo) return true
-    const to = (i: Item): Partial<Item> => {
-      switch (bulk.do) {
-        case 'skip':
-          return i.read ? {} : moved(stateOf(i) === 'started' ? 'read' : 'skipped')
-        case 'keep':
-          return kept?.[i.id] ? { kept: kept[i.id] } : {}
-        case 'later':
-          return moved('later', bulk.until)
-        case 'label':
-          return { labels: [...new Set([...i.labels, bulk.label])] }
-        case 'unlabel':
-          return { labels: i.labels.filter((l) => !isIn(l, bulk.label)) }
-        default:
-          return { ...moved(bulk.do), ...(isEpisode(i) && { position: undefined }) }
-      }
-    }
     const here = listed.filter((i) => selection.ids.has(i.id))
-    here.forEach((i) => put(i, to(i)))
+    here.forEach((i) => put(i, changedBy(bulk, i, kept)))
     if (inLists) {
       // As after one decision, what no longer belongs to the list leaves it.
       const leaves =
@@ -1479,6 +1466,11 @@ export function Reader({
     setCareGroup(group)
     setPage(to)
   }
+  /** Opens the galaxy on an article, a collection or a source. */
+  function seeInGalaxy(what: Partial<OnSky>) {
+    lookFor(what)
+    openPage('/galaxy')
+  }
   function goFromStats(g: StatsGoal) {
     if (g.to === 'sources') openPage('/sources', g.care)
     else if (g.to === 'settings') go({ view: 'settings', section: g.section })
@@ -1741,7 +1733,14 @@ export function Reader({
                 void openById(id)
               }}
               onOpenKept={(id) => void goKept(id)}
-              onChanged={() => void followed.reload()}
+              onList={(by, id) => visit(by === 'source' ? { show: 'all', source: id } : { show: 'all', label: id })}
+              collections={collections}
+              demo={demo}
+              onChanged={() => {
+                refreshCopy(20_000)
+                void followed.reload()
+              }}
+              onPicking={setOnSky}
               onMenu={() => setMenu(true)}
               onOut={onOut}
             />
@@ -1814,11 +1813,31 @@ export function Reader({
                           ? () => keepLabel(place.label!)
                           : undefined
                       }
-                      more={
-                        place.label && (pagesIn.pages.some((k) => k.markCount > 0) || items.some((i) => i.kept))
-                          ? [{ icon: 'rotate-cw', label: words.goBackOver, run: () => setSitting(place.label) }]
-                          : undefined
-                      }
+                      more={[
+                        ...(place.label && (pagesIn.pages.some((k) => k.markCount > 0) || items.some((i) => i.kept))
+                          ? [
+                              {
+                                icon: 'rotate-cw' as const,
+                                label: words.goBackOver,
+                                run: () => setSitting(place.label),
+                              },
+                            ]
+                          : []),
+                        ...(place.label || place.source
+                          ? [
+                              {
+                                icon: 'orbit' as const,
+                                label: words.galaxy.see,
+                                run: () =>
+                                  seeInGalaxy(
+                                    place.label
+                                      ? { by: 'collection', group: place.label }
+                                      : { by: 'source', group: place.source },
+                                  ),
+                              },
+                            ]
+                          : []),
+                      ]}
                       pin={pinHere && { on: pins.some((p) => samePin(p, pinHere)), run: () => pin(title) }}
                       onShare={
                         place.label && !demo && labels.some((l) => l.label === place.label)
@@ -2003,6 +2022,7 @@ export function Reader({
                   >
                     {open ? (
                       <ArticleView
+                        onGalaxy={() => seeInGalaxy({ trail: [open.id] })}
                         onSource={
                           shows.some((s) => s.id === open.sourceId) ? () => openPodcast(open.sourceId) : undefined
                         }
@@ -2065,7 +2085,7 @@ export function Reader({
           )}
         </Sheet>
       </div>
-      {!open && !over && !selectionBar && (
+      {!open && !over && !selectionBar && !onSky && (
         <TabBar
           words={words}
           current={home}

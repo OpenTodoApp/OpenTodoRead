@@ -218,6 +218,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr health               how the server is: speed, sizes, failing sources, background jobs
   otr galaxy [THEME]       the themes your articles make by meaning, with how many are unread and kept; with its number,
                            the articles of a theme
+  otr galaxy -label NAME   articles close to that collection and not in it, to file there with otr change label
   otr stats [-period 7|30|365|all]   what came in, what you opened and kept, your sources, memory and AI, and what
                            stands out; nothing is counted outside your server
   otr stats -prices MODEL=IN:OUT…   what a million tokens in and out of each AI model cost you, to count the cost
@@ -1807,6 +1808,13 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	case "galaxy":
 		if len(words) > 1 {
 			return errors.New("otr galaxy takes at most the number of a theme")
+		}
+		if *label != "" {
+			path := "/api/v1/galaxy/close?collection=" + url.QueryEscape(*label)
+			if *asJSON {
+				return raw("GET", path, nil)
+			}
+			return showClose(ctx, c, path, out)
 		}
 		path := "/api/v1/galaxy/themes"
 		if len(words) == 1 {

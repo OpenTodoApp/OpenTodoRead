@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Work from the Galaxy.** Draw around some stars and mark those articles read, keep them or put them in a collection, all at once and
+  with a way back. Colour the map by theme, collection or source; come closer, and the stars open into cards with titles and pictures.
+  A collection shows the articles close to it that you have not filed yet, and a theme becomes a collection in one move. On a phone the
+  sky has the whole page, with the list on a sheet you pull up. **See in the Galaxy** takes you there from an article, a collection or a
+  source.
+- **Better names for the themes of the Galaxy**: the words closest to what a theme is about, and no longer those of a single title.
 - **The Galaxy is back at hand.** It has its place in the sidebar, under the library, and the keys `g g`. On a phone, a strip of stars at the
   top of the library opens it.
 - **OpenTodo Wall among your other apps.** When Wall is on the list in your OpenTodo, its icon is at the foot of the sidebar, beside the

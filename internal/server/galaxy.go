@@ -1,6 +1,7 @@
 package server
 
 import (
+	"cmp"
 	"compress/gzip"
 	"context"
 	"encoding/json"
@@ -37,6 +38,10 @@ const (
 	galaxyNames = 3
 	// galaxyListed is how many of a theme's articles an agent is given.
 	galaxyListed = 50
+	// galaxyTies is how many of a collection's articles one must be tied to, to be close to the collection.
+	galaxyTies = 2
+	// galaxyLooked is how many articles can be looked at closely at once.
+	galaxyLooked = 60
 )
 
 // star is what a star of the saved map is: an article, or what was kept from elsewhere or long ago.
@@ -65,6 +70,8 @@ func (s *Server) galaxyRoutes() {
 	s.handle("GET /api/v1/galaxy/themes", signedIn, s.galaxyThemes)
 	s.handle("GET /api/v1/galaxy/themes/{id}", signedIn, s.galaxyTheme)
 	s.handle("GET /api/v1/galaxy/search", signedIn, s.galaxySearch)
+	s.handle("GET /api/v1/galaxy/close", signedIn, s.galaxyClose)
+	s.handle("GET /api/v1/galaxy/articles", signedIn, s.galaxyArticles)
 }
 
 type galaxyView struct {
@@ -81,15 +88,19 @@ type galaxyView struct {
 
 type starView struct {
 	// ID is the article's, or minus the id of what was kept when the article is no longer among the sources'.
-	ID        int64   `json:"id"`
-	Kept      int64   `json:"kept,omitempty"`
-	Title     string  `json:"title"`
-	Source    string  `json:"source"`
-	Published string  `json:"published"`
-	Read      bool    `json:"read,omitempty"`
-	Later     bool    `json:"later,omitempty"`
-	X         float64 `json:"x"`
-	Y         float64 `json:"y"`
+	ID        int64  `json:"id"`
+	Kept      int64  `json:"kept,omitempty"`
+	Title     string `json:"title"`
+	Source    string `json:"source"`
+	Published string `json:"published"`
+	Read      bool   `json:"read,omitempty"`
+	Later     bool   `json:"later,omitempty"`
+	// SourceID is the source it came from; none for what was kept from elsewhere.
+	SourceID string `json:"sourceId,omitempty"`
+	// Collections are those it is in.
+	Collections []string `json:"collections,omitempty"`
+	X           float64  `json:"x"`
+	Y           float64  `json:"y"`
 	// Theme and Part are indexes in themes: the theme, and the smaller one inside it. -1 is none.
 	Theme int `json:"theme"`
 	Part  int `json:"part"`
@@ -164,7 +175,7 @@ func (s *Server) galaxyOf(ctx context.Context) (*galaxyView, error) {
 		}
 		p := c.Points[i]
 		one := starView{ID: ids[i], Kept: is.Kept, Title: is.Title, Source: is.Source, Published: is.Published.UTC().Format(time.RFC3339),
-			Read: is.Read, Later: is.Later, X: thousandths(p.X), Y: thousandths(p.Y), Theme: c.Theme[i], Part: c.Part[i], Near: []int64{}}
+			Read: is.Read, Later: is.Later, SourceID: is.SourceID, Collections: is.Collections, X: thousandths(p.X), Y: thousandths(p.Y), Theme: c.Theme[i], Part: c.Part[i], Near: []int64{}}
 		for _, j := range c.Links[i] {
 			if j != galaxy.None && ids[j] != 0 {
 				one.Near = append(one.Near, ids[j])
@@ -288,7 +299,7 @@ func (s *Server) drawSky(ctx context.Context) error {
 	}
 	if len(vecs) >= galaxyFew {
 		c.Map = galaxy.Make(vecs, tongues, was, size)
-		c.Names = c.Map.Names(titles, starts, galaxyNames)
+		c.Names = c.Map.Names(titles, starts, galaxyNames, meaning)
 	} else {
 		c.Map = &galaxy.Map{}
 	}
@@ -296,6 +307,16 @@ func (s *Server) drawSky(ctx context.Context) error {
 	s.sky.chart, s.sky.looked = c, true
 	s.sky.mu.Unlock()
 	return s.saveChart(c)
+}
+
+// meaning is the vector of a few words by the model inside Read, whichever one the search uses: naming themes asks
+// it for thousands of them.
+func meaning(text string) []float32 {
+	v, err := embed.Builtin{}.Embed(context.Background(), []string{text})
+	if err != nil {
+		return nil
+	}
+	return v[0]
 }
 
 func (s *Server) chartFile() string { return filepath.Join(s.Store.Dir(), "index", "galaxy.json") }
@@ -475,5 +496,89 @@ func (s *Server) galaxySearch(w http.ResponseWriter, r *http.Request, v *visitor
 	}
 	s.noteSearch(r.Context(), q, v.via(r))
 	s.answer(w, http.StatusOK, map[string]any{"stars": ids})
+	return nil
+}
+
+// closeView is an article that belongs near a collection, with how many of those closest to it are in it.
+type closeView struct {
+	starView
+	Ties int `json:"ties"`
+}
+
+// closeTo are the articles that are in no part of a collection and whose closest ones are, the most first: what the
+// person may have forgotten to file, found without an AI.
+func (s *Server) closeTo(ctx context.Context, collection string, most int) ([]closeView, error) {
+	v, err := s.galaxyOf(ctx)
+	if err != nil {
+		return nil, err
+	}
+	in := map[int64]bool{}
+	for i := range v.Stars {
+		if slices.ContainsFunc(v.Stars[i].Collections, func(c string) bool { return c == collection || strings.HasPrefix(c, collection+"/") }) {
+			in[v.Stars[i].ID] = true
+		}
+	}
+	// A tie counts from either end: an article is close to those that have it among their closest, too.
+	ties := map[int64]map[int64]bool{}
+	tie := func(out, member int64) {
+		if in[out] || !in[member] {
+			return
+		}
+		if ties[out] == nil {
+			ties[out] = map[int64]bool{}
+		}
+		ties[out][member] = true
+	}
+	for i := range v.Stars {
+		for _, n := range v.Stars[i].Near {
+			tie(v.Stars[i].ID, n)
+			tie(n, v.Stars[i].ID)
+		}
+	}
+	found := []closeView{}
+	for _, st := range v.Stars {
+		if n := len(ties[st.ID]); n >= galaxyTies {
+			found = append(found, closeView{st, n})
+		}
+	}
+	slices.SortStableFunc(found, func(a, b closeView) int {
+		return cmp.Or(cmp.Compare(b.Ties, a.Ties), strings.Compare(b.Published, a.Published))
+	})
+	return found[:min(most, len(found))], nil
+}
+
+func (s *Server) galaxyClose(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+	collection := strings.TrimSpace(r.URL.Query().Get("collection"))
+	if collection == "" || len(collection) > 200 {
+		return &failure{http.StatusBadRequest, "collection", "Name a collection."}
+	}
+	found, err := s.closeTo(r.Context(), collection, galaxyListed)
+	if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, map[string]any{"articles": found})
+	return nil
+}
+
+// galaxyArticles gives what a list says of the articles that the person is looking at on the map, which has only their
+// titles.
+func (s *Server) galaxyArticles(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+	var ids []int64
+	for id := range strings.SplitSeq(r.URL.Query().Get("ids"), ",") {
+		n, err := strconv.ParseInt(id, 10, 64)
+		if err != nil || n <= 0 || len(ids) == galaxyLooked {
+			return &failure{http.StatusBadRequest, "ids", "Ask for 1 to 60 articles by their ids."}
+		}
+		ids = append(ids, n)
+	}
+	list, err := s.Store.Items(r.Context(), store.Query{Now: s.Now(), IDs: ids, WithEpisodes: true, Limit: galaxyLooked})
+	if err != nil {
+		return err
+	}
+	views := make([]itemView, 0, len(list))
+	for i := range list {
+		views = append(views, itemOf(&list[i]))
+	}
+	s.answer(w, http.StatusOK, map[string]any{"items": views})
 	return nil
 }

@@ -36,7 +36,7 @@ OpenTodo does (`docs/contributing/packages.md` in its repository).
 | --- | --- |
 | `web/src/ui/` | Tokens and primitives, ported from OpenTodo's code (`Button`, `Field`, `Select`, `Switch`, `SettingsSection`, `SidebarItem`…), exported by `index.ts`. A screen never hand-makes one. |
 | `web/src/reader/` | The reader's pieces (sidebar, list header, rows, article, edition). They only draw what they are given. |
-| `web/src/galaxy` | The galaxy page: the canvas (`SkyCanvas.tsx`), the arithmetic of its look (`sky.ts`) and the lists beside it. |
+| `web/src/galaxy` | The galaxy page: the canvas (`SkyCanvas.tsx`), the arithmetic of its look and its groups (`sky.ts`), what is beside it (`GalaxyPanel.tsx`) and the phone's sheet that holds it (`SkySheet.tsx`). |
 | `web/src/stats` | The statistics page and its charts, drawn by hand. |
 | `web/src/Reader.tsx` | The reader's state and its calls to the server. |
 | `web/src/theme/` | Themes: OpenTodo's documents, catalogue and kit (copied by `scripts/sync-themes.mjs`), the choice, and reading a theme from a file, a paste or a link. |

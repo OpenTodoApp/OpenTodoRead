@@ -7,9 +7,12 @@ It is in the sidebar, under the library (`g` then `g`). On a phone, it is the st
 ## Moving around
 
 - Drag to move, scroll or pinch to zoom, and choose **See it all** to come back.
-- A name on the map is a theme: the words its articles share. Coming closer shows the smaller themes inside it, then the titles.
-- Choose an article to see its closest ones, joined by lines. Going from one to the next is a way to explore.
+- A name on the map is a theme: the words its articles share. Coming closer shows the smaller themes inside it, then the articles, on cards with their title and picture.
+- Choose an article to see its closest ones, joined by lines. Going from one to the next is a way to explore: the way you came stays drawn, and **Back** follows it.
 - **Search** finds by meaning and lights up what it found.
+- With the keyboard, the arrows move the map or, with an article chosen, go from star to star. **Enter** opens it, **Esc** goes back.
+- On a phone, the list under the map is a sheet: pull it up to see more, down to see the sky.
+- **Themes**, **Collections** and **Sources** change what the colours and the list stand for. Among the collections, what you never filed is grey, and **In no collection** lights it up.
 
 ## What the stars say
 
@@ -19,7 +22,14 @@ It is in the sidebar, under the library (`g` then `g`). On a phone, it is the st
 
 ## Doing something with it
 
-Choose a theme to read what is in it, or **Mark as read** all of it when it does not interest you: a week of articles on something you do not follow goes in one move, and **Undo** brings it back. Choose an article to read or keep it.
+Everything you do in a list, you can do here, and **Undo** takes it back.
+
+- **Draw around articles** (the loop beside the map, or a drag with Shift held) selects what is inside the line. Then mark them read, keep them, put them off, skip them or put them in a collection, all at once. Drawing again adds more; a touch on a star adds it or takes it out.
+- Choose a theme to read what is in it, to **mark it all as read** when it does not interest you, or to **make a collection** of it.
+- Choose a collection to see what is **close to it** and not in it yet. Add one, or all those in sight.
+- Choose an article to read it, or to decide on it there.
+
+To come here from elsewhere, choose **See in the Galaxy** in the menu of a collection or a source, or under the similar articles at the end of an article.
 
 ## How it is made
 
@@ -27,4 +37,4 @@ From the same vectors as [search by meaning](search.md), on your server and with
 
 ## From elsewhere
 
-`otr galaxy`, the API and an agent over MCP give the themes and their articles.
+`otr galaxy`, the API and an agent over MCP give the themes, their articles, and what is close to a collection (`otr galaxy -label Climate`).

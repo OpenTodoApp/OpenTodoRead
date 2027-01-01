@@ -76,6 +76,7 @@ export function ArticleView({
   onAsk,
   onAbout,
   onOpen,
+  onGalaxy,
   onBack,
   onPatch,
   onCorrect,
@@ -129,6 +130,8 @@ export function ArticleView({
   onAsk?: AskAbout
   onAbout: (e: Entity) => void
   onOpen: (it: Item) => void
+  /** Goes to it on the map of the galaxy. */
+  onGalaxy?: () => void
   onBack: () => void
   onPatch: (id: number, s: Pick<Item, 'read'>) => void
   /** The person's thumb: more like this, or less; the same one again takes it back. */
@@ -479,7 +482,15 @@ export function ArticleView({
     </>
   )
   const others = similar.length > 0 && (
-    <Similar words={words} lang={lang} items={similar} decide={decide} onOpen={onOpen} inset={paged} />
+    <Similar
+      words={words}
+      lang={lang}
+      items={similar}
+      decide={decide}
+      onOpen={onOpen}
+      onGalaxy={onGalaxy}
+      inset={paged}
+    />
   )
   return (
     <div

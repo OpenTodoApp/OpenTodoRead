@@ -29,6 +29,20 @@ func clouds(k, n int) [][]float32 {
 	return out
 }
 
+// meaning is a model that knows the sea from everything else.
+func meaning(text string) []float32 {
+	v := []float32{0.1, 0.1}
+	for w := range strings.FieldsSeq(strings.ToLower(text)) {
+		switch w {
+		case "whales", "ocean", "orca", "calves", "song":
+			v[0]++
+		default:
+			v[1] += 0.3
+		}
+	}
+	return v
+}
+
 func anew(int) (Point, bool) { return Point{}, false }
 
 func TestTheMapKeepsWhatIsAlikeTogether(t *testing.T) {
@@ -140,9 +154,26 @@ func TestNamesAreWhatATitleHasAndOthersDoNot(t *testing.T) {
 		titles = append(titles, []string{"The whales of the ocean today", "The football league today"}[i%2])
 		starts = append(starts, "")
 	}
-	names := m.Names(titles, starts, 3)
+	names := m.Names(titles, starts, 3, meaning)
 	if a, b := strings.ToLower(strings.Join(names[0], " ")), strings.ToLower(strings.Join(names[1], " ")); !strings.Contains(a, "whales") || !strings.Contains(b, "football") || strings.Contains(a+b, "the ") {
 		t.Fatalf("names %v", names)
+	}
+}
+
+// A word that a few of a theme's articles repeat does not name it, when others say what it is about.
+func TestNamesAreCloseToWhatAThemeIsAbout(t *testing.T) {
+	m := &Map{Themes: []Theme{{Parent: None, Stars: 9}, {Parent: None, Stars: 9}}}
+	var titles []string
+	for i := range 18 {
+		m.Theme, m.Part = append(m.Theme, i%2), append(m.Part, None)
+		titles = append(titles, []string{"Harvey Oldroyd calves", "football league", "calves song", "football striker", "Harvey Oldroyd song", "football draw"}[i%6])
+	}
+	name := func(near func(string) []float32) string { return m.Names(titles, make([]string, 18), 1, near)[0][0] }
+	if got := name(func(string) []float32 { return []float32{1, 0} }); got != "Harvey Oldroyd" {
+		t.Fatalf("without a meaning it is named %q", got)
+	}
+	if got := name(meaning); got != "calves" && got != "song" && got != "calves song" {
+		t.Fatalf("named %q", got)
 	}
 }
 

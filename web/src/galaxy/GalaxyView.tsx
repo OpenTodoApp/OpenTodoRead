@@ -1,80 +1,217 @@
-import { MenuButton } from '../reader/MenuButton'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { Galaxy, GalaxyStar, GalaxyTheme } from '../api'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import type { Galaxy, GalaxyStar, Item } from '../api'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
+import { MenuButton } from '../reader/MenuButton'
+import { SelectionBar, type Bulk } from '../reader/SelectionBar'
 import { Button, Icon, Notice, SegmentedControl, type IconName } from '../ui'
-import { growing, huesOf, isShown, middles, nameOf, type Shown, type StarHue } from './sky'
+import { decidable, itemOf, LOOKED, MANY } from './entries'
+import { GroupList, GroupPanel, Section, StarPanel, Stars } from './GalaxyPanel'
+import { colours, groupsOf, isOf, isShown, isUnread, type By, type Group, type Shown } from './sky'
 import { SkyCanvas, type SkyHandle } from './SkyCanvas'
+import { SkySheet, type Detent } from './SkySheet'
 
-/** What the person chose on the map. A star chosen from a theme goes back to it. */
-export type Chosen = { theme: number | null; star: number | null }
+/** What the person looks at on the map: what the stars are coloured by, the chosen group, and the articles they came by,
+ * the one they are on last. */
+export type Chosen = { by: By; group: string | null; trail: number[] }
+export const nothingChosen: Chosen = { by: 'theme', group: null, trail: [] }
 
-/** How many articles a list beside the map shows. */
-const LISTED = 60
+/** How much of the way the person came is remembered. */
+const TRAIL = 12
 
-/** The galaxy: the map, and beside it (under it on a phone) what is chosen on it: the themes, one theme, one article or
- * what a search found. Everything on the map can be reached from there too. */
+/** The galaxy: the map, and beside it (over its foot on a phone) what is chosen on it: the groups, one group, one article,
+ * what a search found or what is selected. Everything on the map can be reached and done from there too. */
 export function GalaxyView({
   words,
   lang,
   galaxy,
   chosen,
+  arriving = false,
   onChosen,
   query,
   onQuery,
-  lit,
+  found: lit,
+  known,
+  close,
+  collections,
+  demo = false,
   undo,
+  problem,
+  picking,
+  onPicking,
+  onLook,
   onOpen,
-  onKeep,
-  onMarkRead,
+  onList,
+  onChange,
+  onCopy,
+  onProblem,
   onMenu,
 }: {
   words: Words
   lang: string
   galaxy: Galaxy
   chosen: Chosen
+  /** The map goes to what is chosen: the person comes from there. */
+  arriving?: boolean
   onChosen: (c: Chosen) => void
   query: string
   onQuery: (q: string) => void
   /** The stars a search found, best first; null when nothing is searched. */
-  lit: number[] | null
-  /** What was just marked read, and how to have it back. */
-  undo?: { count: number; back: () => void }
+  found: number[] | null
+  /** What is known of the articles that were looked at. */
+  known: Map<number, Item>
+  /** What is close to the chosen collection. */
+  close: GalaxyStar[]
+  /** All of the person's collections. */
+  collections: string[]
+  demo?: boolean
+  /** What was just done, and how to have it back. */
+  undo?: { text: string; back: () => void }
+  /** Why the last change was not made. */
+  problem: string
+  /** Those selected, while the person selects. */
+  picking: ReadonlySet<number> | null
+  onPicking: (ids: ReadonlySet<number> | null) => void
+  /** Asks for more of some articles. */
+  onLook: (ids: number[]) => void
   onOpen: (s: GalaxyStar) => void
-  onKeep: (s: GalaxyStar) => void
-  onMarkRead: (stars: GalaxyStar[]) => void
+  /** Opens the list of a source or a collection. */
+  onList: (by: 'collection' | 'source', id: string) => void
+  onChange: (ids: number[], bulk: Bulk) => Promise<boolean>
+  /** The copy in the memory of an article changed. */
+  onCopy: (id: number, to: Partial<Item>) => void
+  onProblem: (problem: string) => void
   onMenu: () => void
 }) {
   const w = words.galaxy
+  const { by, trail } = chosen
   const [shown, setShown] = useState<Shown>('all')
+  const [drawing, setDrawing] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [detent, setDetent] = useState<Detent>(arriving ? 'half' : 'low')
+  const [covered, setCovered] = useState(0)
   const sky = useRef<SkyHandle>(null)
-  const litSet = useMemo(() => lit && new Set(lit), [lit])
   const byId = useMemo(() => new Map(galaxy.stars.map((s) => [s.id, s])), [galaxy])
-  const hues = useMemo(() => huesOf(galaxy, middles(galaxy)), [galaxy])
-  const grown = useMemo(() => growing(galaxy.themes), [galaxy])
+  const groups = useMemo(() => groupsOf(galaxy, by), [galaxy, by])
+  const hues = useMemo(() => colours(galaxy, by, groups), [galaxy, by, groups])
+  const free = useMemo((): Group => {
+    const some = by === 'collection' ? galaxy.stars.filter((s) => isOf(s, by, '')) : []
+    return {
+      id: '',
+      name: w.free,
+      hue: 'slate',
+      articles: some.length,
+      unread: some.filter(isUnread).length,
+      kept: some.filter((s) => s.kept).length,
+      inside: [],
+    }
+  }, [galaxy, by, w.free])
 
-  const of = (t: number) => galaxy.stars.filter((s) => s.theme === t || s.part === t)
-  function chooseTheme(id: number) {
-    onChosen({ theme: id, star: null })
-    sky.current?.flyTo(of(id))
+  const parent = groups.find((g) => g.id === chosen.group || g.inside.some((i) => i.id === chosen.group))
+  const group =
+    chosen.group === null
+      ? undefined
+      : chosen.group === '' && by === 'collection'
+        ? free
+        : parent?.id === chosen.group
+          ? parent
+          : parent?.inside.find((i) => i.id === chosen.group)
+  const star = byId.get(trail.at(-1) ?? 0)
+  const foundSet = useMemo(() => lit && new Set(lit), [lit])
+  const on = useCallback(
+    (s: GalaxyStar) =>
+      isShown(s, shown) &&
+      (!foundSet || foundSet.has(s.id)) &&
+      (group === undefined || !!foundSet || isOf(s, by, group.id)),
+    [shown, foundSet, group, by],
+  )
+  const hints = useMemo(
+    () => new Set(group && !star ? close.filter((s) => shown === 'all' || on(s)).map((s) => s.id) : []),
+    [close, group, star, shown, on],
+  )
+  const pictures = useMemo(
+    () => new Map([...known].flatMap(([id, i]) => (i.picture ? [[id, i.picture] as const] : []))),
+    [known],
+  )
+  const near = useMemo(
+    () => (star ? star.near.map((id) => byId.get(id)).filter((s) => s !== undefined) : []),
+    [star, byId],
+  )
+
+  const look = useCallback((ids: number[]) => onLook(ids.filter((id) => id > 0).slice(0, LOOKED)), [onLook])
+  useEffect(() => {
+    if (star) look([star.id, ...star.near])
+  }, [star, look])
+
+  function chooseBy(next: By) {
+    onChosen({ by: next, group: null, trail: [] })
   }
-  function chooseStar(id: number | null) {
-    const s = id === null ? undefined : byId.get(id)
-    onChosen({ theme: chosen.theme, star: s?.id ?? null })
+  function chooseGroup(id: string | null) {
+    onChosen({ by, group: id, trail: [] })
+    if (id === null || id === '') return sky.current?.whole()
+    if (detent === 'low') setDetent('half')
+    sky.current?.flyTo(galaxy.stars.filter((s) => isOf(s, by, id)))
   }
-  /** From a list: the map goes to it, and to those around it. */
-  function goTo(s: GalaxyStar) {
-    chooseStar(s.id)
+  /** One of the stars close to the last goes on with the way; any other begins a new one. */
+  function chooseStar(id: number | null, onward = false) {
+    if (id === null) return trail.length && onChosen({ ...chosen, trail: [] })
+    if (id === star?.id) return
+    const on = onward || star?.near.includes(id)
+    onChosen({ ...chosen, trail: on ? [...trail, id].slice(-TRAIL) : [id] })
+    if (detent === 'low') setDetent('half')
+  }
+  /** The map goes to a star and its closest ones. */
+  function flyTo(s: GalaxyStar) {
     sky.current?.flyTo([s, ...s.near.map((id) => byId.get(id)).filter((n) => n !== undefined)])
   }
-  function back() {
-    if (chosen.star !== null) return chooseStar(null)
-    const parent = theme && theme.parent >= 0 ? theme.parent : null
-    onChosen({ theme: parent, star: null })
-    if (parent === null) sky.current?.whole()
-    else sky.current?.flyTo(of(parent))
+  function goTo(s: GalaxyStar) {
+    chooseStar(s.id, !!star)
+    flyTo(s)
   }
+  function back() {
+    if (picking) return end()
+    if (star) {
+      const before = byId.get(trail.at(-2) ?? 0)
+      onChosen({ ...chosen, trail: trail.slice(0, -1) })
+      if (before) flyTo(before)
+      return
+    }
+    if (foundSet) return onQuery('')
+    if (group) chooseGroup(parent && parent !== group ? parent.id : null)
+  }
+
+  function pick(ids: number[], toggle = false) {
+    const next = new Set(picking)
+    for (const id of ids)
+      if (toggle && next.has(id)) next.delete(id)
+      else if (id > 0 && next.size < MANY) next.add(id)
+    onPicking(next)
+  }
+  function draw() {
+    if (drawing) return setDrawing(false)
+    setDrawing(true)
+    setDetent('low')
+    onChosen({ ...chosen, trail: [] })
+    if (!picking) onPicking(new Set())
+  }
+  function end() {
+    setDrawing(false)
+    onPicking(null)
+  }
+  async function decide(bulk: Bulk) {
+    setBusy(true)
+    const done = await onChange([...picking!], bulk)
+    setBusy(false)
+    if (done) end()
+    return done
+  }
+
+  useEffect(() => {
+    if (!arriving) return
+    if (star) flyTo(star)
+    else if (group) sky.current?.flyTo(galaxy.stars.filter((s) => isOf(s, by, group.id)))
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // The map goes to what a search found.
   useEffect(() => {
@@ -84,127 +221,100 @@ export function GalaxyView({
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [lit])
 
-  const star = chosen.star === null ? undefined : byId.get(chosen.star)
-  const theme = galaxy.themes.find((t) => t.id === chosen.theme)
-  const hueOfTheme = (t: GalaxyTheme): StarHue => hues.get(t.parent >= 0 ? t.parent : t.id) ?? 'slate'
+  const shared = {
+    words,
+    lang,
+    hues,
+    picked: picking,
+    onPick: (s: GalaxyStar) => pick([s.id], true),
+    onGo: goTo,
+    onOver: (id: number | null) => sky.current?.over(id),
+  }
   const found = lit?.map((id) => byId.get(id)).filter((s): s is GalaxyStar => !!s && isShown(s, shown))
-
-  const list = (stars: GalaxyStar[]) => (
-    <ul className="row-list flex flex-col max-lg:mx-2">
-      {stars.slice(0, LISTED).map((s) => (
-        <li key={s.id}>
-          <button
-            type="button"
-            onClick={() => goTo(s)}
-            className="flex min-h-11 w-full cursor-pointer items-start gap-2.5 rounded-control px-2 py-2 text-start max-lg:px-3 hover:bg-hover"
-          >
-            <Mark star={s} hue={hues.get(s.theme) ?? 'slate'} />
-            <span className="min-w-0 flex-1">
-              <span className={`line-clamp-2 text-body ${s.read ? 'text-muted' : 'text-strong'}`}>{s.title}</span>
-              <span className="block truncate text-meta text-muted">{where(s, lang)}</span>
-            </span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  )
+  const some = picking ? [...picking].map((id) => byId.get(id)).filter((s) => s !== undefined) : []
 
   let panel: ReactNode
-  if (star) {
-    const near = star.near.map((id) => byId.get(id)).filter((s) => s !== undefined)
+  let top: string
+  if (picking && some.length > 0) {
+    top = 'picking'
     panel = (
-      <>
-        <Head words={words} onBack={back} title={star.title}>
-          <p className="text-meta text-muted">{where(star, lang)}</p>
-        </Head>
-        <div className="flex flex-wrap gap-2 px-5 pb-4 lg:px-4">
-          <Button variant="primary" className="max-lg:min-h-11" onClick={() => onOpen(star)}>
-            {w.open}
-          </Button>
-          <Button className="max-lg:min-h-11" disabled={!!star.kept} onClick={() => onKeep(star)}>
-            <Icon name={star.kept ? 'check' : 'bookmark'} />
-            {star.kept ? words.kept : words.keep}
-          </Button>
-        </div>
-        {near.length > 0 && <Section title={w.near}>{list(near)}</Section>}
-      </>
+      <Section>
+        <Stars {...shared} stars={some} />
+      </Section>
+    )
+  } else if (star) {
+    top = `star ${star.id}`
+    panel = (
+      <StarPanel
+        key={star.id}
+        {...shared}
+        star={star}
+        item={known.get(star.id)}
+        near={near}
+        collections={collections}
+        demo={demo}
+        onBack={back}
+        onOpen={() => onOpen(star)}
+        onChange={onChange}
+        onCopy={(to) => onCopy(star.id, to)}
+        onProblem={onProblem}
+      />
     )
   } else if (found) {
-    panel = <Section title={w.found(found.length)}>{list(found)}</Section>
-  } else if (theme) {
-    const stars = of(theme.id).sort((a, b) => b.published.localeCompare(a.published))
-    const unread = stars.filter((s) => !s.read && !s.kept && !s.later)
-    const parts = galaxy.themes.filter((t) => t.parent === theme.id && t.articles > 0 && t.names.length > 0)
+    top = 'found'
     panel = (
-      <>
-        <Head words={words} onBack={back} title={nameOf(theme) || w.unnamed}>
-          <p className="text-meta text-muted">
-            {[w.articles(theme.articles), theme.unread && w.unread(theme.unread), theme.kept && w.kept(theme.kept)]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-        </Head>
-        <div className="flex flex-col gap-4 px-5 pb-4 lg:px-4">
-          <Weeks label={w.weeks} weeks={theme.weeks} hue={hueOfTheme(theme)} lang={lang} articles={w.articles} />
-          {unread.length > 0 && (
-            <Button className="self-start max-lg:min-h-11" onClick={() => onMarkRead(unread)}>
-              <Icon name="check" />
-              {w.markRead(unread.length)}
+      <Section
+        title={w.found(found.length)}
+        action={
+          found.some(decidable) &&
+          !picking && (
+            <Button variant="link" size="sm" className="max-lg:min-h-11" onClick={() => pick(found.map((s) => s.id))}>
+              {words.many.all}
             </Button>
-          )}
-          {parts.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {parts.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => chooseTheme(p.id)}
-                  className="min-h-7 cursor-pointer rounded-chip bg-sunken px-2 py-0.5 text-meta text-default hover:bg-hover hover:text-strong max-lg:min-h-11 max-lg:bg-surface max-lg:px-3"
-                >
-                  {nameOf(p)}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        <div className="border-soft py-2 lg:border-t lg:px-2">{list(stars.filter((s) => isShown(s, shown)))}</div>
-      </>
+          )
+        }
+      >
+        <Stars {...shared} stars={found} />
+      </Section>
+    )
+  } else if (group) {
+    top = `${by} ${group.id}`
+    const list = by !== 'theme' && group.id !== '' ? { by, id: group.id } : undefined
+    panel = (
+      <GroupPanel
+        key={top}
+        {...shared}
+        by={by}
+        group={group}
+        galaxy={galaxy}
+        shown={shown}
+        close={by === 'collection' ? close : []}
+        onBack={back}
+        onGroup={chooseGroup}
+        onPickAll={pick}
+        onChange={onChange}
+        onList={list && (by === 'collection' || sourced(galaxy, group.id)) ? () => onList(list.by, list.id) : undefined}
+      />
     )
   } else {
-    const large = galaxy.themes.filter((t) => t.parent < 0 && t.articles > 0)
-    const first = [...large].sort((a, b) => b.articles - a.articles)
+    top = by
     panel = (
-      <Section title={w.themes}>
-        <ul className="row-list max-lg:mx-2">
-          {first.map((t) => (
-            <li key={t.id}>
-              <button
-                type="button"
-                onClick={() => chooseTheme(t.id)}
-                className="flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-control px-2 py-1.5 text-start text-body max-lg:px-3 hover:bg-hover max-lg:min-h-11"
-              >
-                <span
-                  aria-hidden="true"
-                  data-hue={hueOfTheme(t)}
-                  className="size-2 shrink-0 rounded-full bg-hue-solid"
-                />
-                <span className="min-w-0 flex-1 truncate text-strong">{nameOf(t) || w.unnamed}</span>
-                {grown.has(t.id) && (
-                  <span data-tip={w.growing} className="flex text-accent">
-                    <Icon name="trending-up" label={w.growing} />
-                  </span>
-                )}
-                <span className="text-meta text-muted tabular-nums">{t.articles.toLocaleString(lang)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Section>
+      <GroupList
+        words={words}
+        lang={lang}
+        by={by}
+        onBy={chooseBy}
+        groups={groups}
+        free={free}
+        shown={shown}
+        onGroup={chooseGroup}
+        onDraw={draw}
+      />
     )
   }
 
-  // Without a theme there is nothing to list: the map has the whole page.
-  const bare = !star && !found && !theme && !undo && !galaxy.themes.some((t) => t.parent < 0 && t.articles > 0)
+  // A row that is gone does not say that the pointer left it.
+  useEffect(() => sky.current?.over(null), [top])
 
   return (
     <main
@@ -227,112 +337,126 @@ export function GalaxyView({
           />
         </label>
         <MenuButton words={words} onMenu={onMenu} />
-        <SegmentedControl
-          label={w.show}
-          className="max-lg:order-2 max-sm:w-full max-sm:*:min-h-11"
-          value={shown}
-          onChange={setShown}
-          options={(['all', 'unread', 'kept'] as const).map((id) => ({ id, label: w.shown[id] }))}
-        />
+        <Filter className="max-lg:hidden" words={words} value={shown} onChange={setShown} />
       </header>
-      <div className="flex min-h-0 flex-1 border-soft max-lg:contents lg:border-t">
+      <div className="relative flex min-h-0 flex-1 border-soft max-lg:flex-col lg:border-t">
         <div className="relative min-h-0 min-w-0 flex-1 border-soft max-lg:border-t">
           <SkyCanvas
             ref={sky}
             galaxy={galaxy}
-            shown={shown}
-            lit={litSet}
-            theme={chosen.theme}
+            hues={hues}
+            groups={groups}
+            group={foundSet ? null : (group?.id ?? null)}
+            on={on}
+            quiet={shown !== 'all' || !!foundSet || !!group}
+            best={lit}
             star={star?.id ?? null}
+            trail={trail}
+            picked={picking}
+            hints={hints}
+            drawing={drawing}
+            pictures={pictures}
+            covered={covered}
             label={w.sky}
-            onStar={chooseStar}
-            onTheme={chooseTheme}
+            onStar={(id) => {
+              if (picking) return id !== null && pick([id], true)
+              chooseStar(id)
+            }}
+            onGroup={chooseGroup}
+            onDrawn={(ids) => pick(ids)}
+            onOpen={(id) => byId.has(id) && onOpen(byId.get(id)!)}
+            onBack={back}
+            onLook={look}
           />
-          <div className="absolute right-3 bottom-3 flex flex-col overflow-hidden rounded-control border border-default bg-surface shadow-2">
+          <Filter
+            className="absolute top-3 left-3 shadow-2 *:min-h-10 lg:hidden"
+            words={words}
+            value={shown}
+            onChange={setShown}
+          />
+          <div className="absolute right-3 flex flex-col overflow-hidden rounded-control border border-default bg-surface shadow-2 max-lg:top-3 lg:bottom-3">
+            <Tool name="lasso" label={w.draw} on={drawing} onClick={draw} />
             <Tool className="max-lg:hidden" name="plus" label={w.zoomIn} onClick={() => sky.current?.zoom(1.8)} />
             <Tool className="max-lg:hidden" name="minus" label={w.zoomOut} onClick={() => sky.current?.zoom(1 / 1.8)} />
             <Tool name="maximize" label={w.whole} onClick={() => sky.current?.whole()} />
           </div>
-        </div>
-        <aside
-          aria-label={w.themes}
-          className={`relative ${bare ? 'hidden!' : ''} flex min-h-0 shrink-0 flex-col border-default bg-surface max-lg:border-t lg:w-80 lg:border-l ${chosen.theme === null && !star ? 'max-lg:h-[48%]' : 'max-lg:h-[58%]'}`}
-        >
-          <div key={`${star?.id}/${theme?.id}/${!!found}`} className="min-h-0 flex-1 overflow-y-auto max-lg:pb-28">
-            {panel}
-          </div>
-          {undo && (
-            <div className="border-t border-default p-2 max-lg:fixed max-lg:inset-x-3 max-lg:bottom-[calc(6rem+env(safe-area-inset-bottom))] max-lg:z-bar max-lg:border-0 max-lg:p-0">
-              <Notice
-                tone="success"
-                action={
-                  <Button variant="link" size="sm" onClick={undo.back}>
-                    {words.undo}
-                  </Button>
-                }
-              >
-                {w.marked(undo.count)}
-              </Notice>
+          {picking && (
+            <div className="lg:absolute lg:inset-x-16 lg:bottom-0 lg:mx-auto lg:max-w-3xl lg:[&_.bar-fade]:hidden">
+              <SelectionBar
+                words={words}
+                lang={lang}
+                ids={picking}
+                items={some.map((s) => itemOf(s, known.get(s.id)))}
+                collections={collections}
+                sources={[]}
+                busy={busy}
+                problem={problem}
+                onAll={() => pick(galaxy.stars.filter((s) => decidable(s) && on(s)).map((s) => s.id))}
+                onDo={decide}
+                onDone={end}
+              />
             </div>
           )}
-        </aside>
+        </div>
+        <SkySheet label={w.side} grip={w.grip} at={detent} onAt={setDetent} onCovered={setCovered} top={top}>
+          {panel}
+        </SkySheet>
+        {undo && (
+          <div className="absolute bottom-3 left-3 z-bar w-80 max-lg:w-auto max-lg:fixed max-lg:inset-x-3 max-lg:bottom-[calc(6rem+var(--player-room,0px)+env(safe-area-inset-bottom))] max-lg:max-w-none">
+            <Notice
+              tone="success"
+              action={
+                <Button variant="link" size="sm" onClick={undo.back}>
+                  {words.undo}
+                </Button>
+              }
+            >
+              {undo.text}
+            </Notice>
+          </div>
+        )}
       </div>
     </main>
   )
 }
 
-function where(s: GalaxyStar, lang: string) {
-  const day = new Date(s.published).toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' })
-  return s.source ? `${s.source} · ${day}` : day
-}
+/** Whether a group of the sources is one that is followed, or was: what was kept from elsewhere has only a name. */
+const sourced = (g: Galaxy, id: string) => g.stars.some((s) => s.sourceId === id)
 
-function Head({
+function Filter({
   words,
-  title,
-  onBack,
-  children,
+  value,
+  onChange,
+  className,
 }: {
   words: Words
-  title: string
-  onBack: () => void
-  children: ReactNode
+  value: Shown
+  onChange: (s: Shown) => void
+  className: string
 }) {
+  const w = words.galaxy
   return (
-    <div className="flex items-start gap-1 py-3 pr-4 pl-2">
-      <Button
-        variant="ghost"
-        size="sm"
-        className="ui-btn--icon shrink-0 max-lg:-my-2 max-lg:size-11"
-        aria-label={words.galaxy.back}
-        onClick={onBack}
-      >
-        <Icon name="arrow-left" />
-      </Button>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h2 className="text-title break-words text-strong">{title}</h2>
-        {children}
-      </div>
-    </div>
-  )
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="pb-3 lg:px-2">
-      <h2 className="px-5 lg:px-2 pt-4 pb-1.5 text-h3 text-strong">{title}</h2>
-      {children}
-    </section>
+    <SegmentedControl
+      label={w.show}
+      className={className}
+      value={value}
+      onChange={onChange}
+      options={(['all', 'unread', 'kept'] as const).map((id) => ({ id, label: w.shown[id] }))}
+    />
   )
 }
 
 function Tool({
   name,
   label,
+  on,
   onClick,
   className = '',
 }: {
   name: IconName
   label: string
+  /** For one that is on or off. */
+  on?: boolean
   onClick: () => void
   className?: string
 }) {
@@ -340,62 +464,12 @@ function Tool({
     <button
       type="button"
       aria-label={label}
+      aria-pressed={on}
+      data-tip={label}
       onClick={onClick}
-      className={`flex size-9 cursor-pointer items-center justify-center text-muted hover:bg-hover hover:text-strong max-lg:size-11 ${className}`}
+      className={`flex size-9 cursor-pointer items-center justify-center max-lg:size-11 ${on ? 'bg-accent text-on-accent' : 'text-muted hover:bg-hover hover:text-strong'} ${className}`}
     >
       <Icon name={name} />
     </button>
-  )
-}
-
-/** A star as the map draws it. */
-function Dot({ kind, hue }: { kind: 'kept' | 'unread' | 'read'; hue: StarHue }) {
-  return (
-    <span aria-hidden="true" data-hue={hue} className="flex size-3 shrink-0 items-center justify-center">
-      {kind === 'kept' ? (
-        <span className="flex size-3 items-center justify-center rounded-full border-[1.5px] border-hue-solid">
-          <span className="size-1.5 rounded-full bg-hue-solid" />
-        </span>
-      ) : (
-        <span className={`rounded-full bg-hue-solid ${kind === 'unread' ? 'size-2' : 'size-1.5 opacity-60'}`} />
-      )}
-    </span>
-  )
-}
-
-const Mark = ({ star, hue }: { star: GalaxyStar; hue: StarHue }) => (
-  <span className="mt-1">
-    <Dot kind={star.kept ? 'kept' : star.read ? 'read' : 'unread'} hue={hue} />
-  </span>
-)
-
-/** The articles of the last weeks, one column each. */
-function Weeks({
-  weeks,
-  hue,
-  label,
-  lang,
-  articles,
-}: {
-  weeks: number[]
-  hue: StarHue
-  label: string
-  lang: string
-  articles: (n: number) => string
-}) {
-  const top = Math.max(1, ...weeks)
-  return (
-    <ol aria-label={label} data-tip={label} data-hue={hue} className="flex h-12 items-end gap-0.5">
-      {weeks.map((n, i) => (
-        <li key={i} data-tip={articles(n)} className="flex h-full flex-1 items-end">
-          <span className="sr-only">{n.toLocaleString(lang)}</span>
-          <span
-            aria-hidden="true"
-            className="w-full rounded-t-chip bg-hue-solid"
-            style={{ height: `max(2px, ${(100 * n) / top}%)` }}
-          />
-        </li>
-      ))}
-    </ol>
   )
 }
