@@ -372,10 +372,9 @@ export const Mute: StoryObj = {
       <MuteDialog words={words} typed="elezioni" onClose={nothing} onMuted={nothing} />
     </div>
   ),
-  // What would go is asked a moment after the words stop changing: the picture is of the dialog with it.
-  play: async ({ canvasElement }) => {
-    while (!canvasElement.textContent!.includes(words.mutePreview(14)))
-      await new Promise((done) => setTimeout(done, 50))
+  // The preview is asked a moment after the words: a slow machine drew the picture before it.
+  play: async ({ canvas }) => {
+    await canvas.findByText(words.mutePreview(14))
   },
 }
 

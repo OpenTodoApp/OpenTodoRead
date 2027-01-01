@@ -11,14 +11,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
   sky has the whole page, with the list on a sheet you pull up. **See in the Galaxy** takes you there from an article, a collection or a
   source.
 - **Better names for the themes of the Galaxy**: the words closest to what a theme is about, and no longer those of a single title.
-- **The Galaxy is back at hand.** It has its place in the sidebar, under the library, and the keys `g g`. On a phone, a strip of stars at the
-  top of the library opens it.
-- **OpenTodo Wall among your other apps.** When Wall is on the list in your OpenTodo, its icon is at the foot of the sidebar, beside the
-  others.
-- **A feed cannot fill the disk of your server.** One that gave its articles a new name at every fetch left a few more names noted each
-  time, without end. What is noted of one source now stays within a few megabytes.
 
-## 0.13.0 - 2026-12-31
+## 0.13.0 - 2027-01-01
 
 - **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no
   going back without one.** 0.12.0 does not open data that this version has opened. The backup is in `/data/backups` (without
@@ -64,6 +58,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Sources start with the search,** and the card of a source that wrote next to nothing has no empty chart.
 - **A folder of podcasts opens the podcasts' place** also when one of its sources has no article or episode yet. It opened an empty list
   that said everything was read. Thanks to giba0 (@giba0).
+- **The Galaxy is back at hand.** It has its place in the sidebar, under the library, and the keys `g g`. On a phone, a strip of stars at the
+  top of the library opens it.
+- **OpenTodo Wall among your other apps.** When Wall is on the list in your OpenTodo, its icon is at the foot of the sidebar, beside the
+  others.
+- **A feed cannot fill the disk of your server.** One that gave its articles a new name at every fetch left a few more names noted each
+  time, without end. What is noted of one source now stays within a few megabytes.
 
 ## 0.12.0 - 2026-12-30
 
