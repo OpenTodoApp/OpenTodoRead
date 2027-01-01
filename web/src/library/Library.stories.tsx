@@ -139,6 +139,7 @@ const page = (tab: Tab, items: Item[], q = '', pane: ReactNode = null, found: Ke
       onAdd={nothing}
       onWatch={nothing}
       onMute={nothing}
+      onGalaxy={nothing}
       onMenu={nothing}
       decide={deciding}
     />
@@ -165,7 +166,6 @@ const front = (all: boolean) => (
     onShelf={nothing}
     onCollection={nothing}
     onGoBackOver={nothing}
-    onGalaxy={nothing}
     onChanged={nothing}
   />
 )
