@@ -54,11 +54,12 @@ func (p PageState) Due(now time.Time) bool {
 }
 
 // WaitingPages lists articles whose page may be worth reading before the person opens them, most wanted first: the
-// five of today, those put off to read later, those kept, and those of the last WholeDays by the
+// five of today and those of the front pages, those put off to read later, those kept, and those of the last WholeDays by the
 // sources the person wants whole at once.
 func (s *Store) WaitingPages(ctx context.Context, now time.Time, limit int) ([]int64, error) {
 	rows, err := s.rd.QueryContext(ctx, `SELECT w.id FROM (
 		  SELECT item_id AS id, 0 AS rank FROM picks
+		  UNION ALL SELECT item_id, 0 FROM front_picks
 		  UNION ALL SELECT item_id, 1 FROM item_states WHERE later_at > 0 AND read_at = 0
 		  UNION ALL SELECT item_id, 2 FROM memory WHERE item_id > 0
 		  UNION ALL SELECT i.id, 3 FROM subscriptions sub JOIN items i ON i.source_id = sub.source_id
@@ -113,9 +114,9 @@ func (s *Store) SetPage(ctx context.Context, id int64, content, text string, sai
 		if _, err := tx.ExecContext(ctx, "UPDATE items SET picture = ? WHERE id = ? AND picture = ''", pictureOf(content), id); err != nil {
 			return err
 		}
-		// The page may name a muted subject that the feed did not. One among today's five was shown already, and stays.
+		// The page may name a muted subject that the feed did not. One among today's five or on a front page was shown already, and stays.
 		var picked bool
-		if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM picks WHERE item_id = ?)", id).Scan(&picked); err != nil || picked {
+		if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM picks WHERE item_id = ?1) OR EXISTS (SELECT 1 FROM front_picks WHERE item_id = ?1)", id).Scan(&picked); err != nil || picked {
 			return err
 		}
 		return applyMutes(ctx, tx, id, id, now)

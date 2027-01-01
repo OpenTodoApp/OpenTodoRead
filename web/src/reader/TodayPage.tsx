@@ -2,9 +2,9 @@ import { useState, type ReactNode } from 'react'
 import type { Item, Person } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, Face, Icon } from '../ui'
-import { LibraryRow } from '../library/LibraryRow'
 import { isEpisode, minutesOf } from './episodes'
 import type { Decide } from './ItemRow'
+import { Picked } from './Picked'
 import { Piece } from './Piece'
 import { waits } from './state'
 
@@ -159,53 +159,29 @@ export function TodayPage({
         </div>
         {halfway && <Resume words={words} item={halfway} onGo={onResume} onLetGo={onLetGo} />}
       </header>
-      {large && <ul className="mt-8 lg:mt-10">{piece(large, true)}</ul>}
-      {over && <div className="mt-6">{next}</div>}
-      {others.length > 0 && (
-        <ul
-          aria-label={words.othersOfToday}
-          className="mt-12 grid gap-x-12 gap-y-8 border-t border-soft pt-10 lg:grid-cols-2"
-        >
-          {others.map((it) => piece(it))}
-        </ul>
-      )}
-      {toRead.length > 0 && (
-        <section className="mt-12 border-t border-soft pt-10">
-          <h2 className="part-title">{words.library.tabs.toread}</h2>
-          <ul className="mt-6 grid gap-x-12 gap-y-8 lg:grid-cols-2">{toRead.map((it) => piece(it))}</ul>
-        </section>
-      )}
-      {children && <div className="mt-12 empty:hidden">{children}</div>}
-      {!over && (
-        <footer className="mt-16 flex flex-col items-start gap-5 border-t border-soft pt-14 pb-6">
-          <h2 className="font-serif text-[1.75rem] leading-tight text-strong lg:text-[2rem]">{words.thatsAll}</h2>
-          {next}
-        </footer>
-      )}
-      {/* What was read is under the end, in the library's rows, with the way to why it was chosen. */}
-      {done.length > 0 && (
-        <section className="mt-14">
-          <div className="-me-3 flex min-h-9 items-center justify-between gap-3">
-            <h2 className="text-meta font-semibold text-muted">{words.readToday}</h2>
-            {why}
-          </div>
-          <ul aria-label={words.readToday} className="mt-1">
-            {done.map((it) => (
-              <LibraryRow
-                key={it.id}
-                item={it}
-                words={words}
-                lang={lang}
-                now={now}
-                dated={false}
-                selected={decide(it).selected}
-                decide={decide(it)}
-                onOpen={onOpen}
-              />
-            ))}
-          </ul>
-        </section>
-      )}
+      <Picked
+        words={words}
+        lang={lang}
+        now={now}
+        large={large}
+        others={others}
+        othersLabel={words.othersOfToday}
+        done={done}
+        over={over}
+        piece={piece}
+        decide={decide}
+        onOpen={onOpen}
+        next={next}
+        why={why}
+      >
+        {toRead.length > 0 && (
+          <section className="mt-12 border-t border-soft pt-10">
+            <h2 className="part-title">{words.library.tabs.toread}</h2>
+            <ul className="mt-6 grid gap-x-12 gap-y-8 lg:grid-cols-2">{toRead.map((it) => piece(it))}</ul>
+          </section>
+        )}
+        {children && <div className="mt-12 empty:hidden">{children}</div>}
+      </Picked>
     </div>
   )
 }

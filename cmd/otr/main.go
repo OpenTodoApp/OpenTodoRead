@@ -170,6 +170,15 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr today -draft         your prompt rewritten by the AI with your corrections (a draft: save it with -prompt)
   otr today -how           how your five are chosen: each signal's weight, what your corrections taught it
   otr today -weigh covered=1.5,recent=0   weigh signals from 0 (off) to 2 (twice): covered, echo, taste, rule, recent
+  otr front                your front pages: pages like Today that you make for a theme, chosen anew every day
+  otr front ID [-more]     the articles of one (by its id or its name); -more adds the next few
+  otr front -add NAME -about TEXT | -word W… | -source ID… | -folder NAME… | -collection NAME… [-not W…] [-either]
+                           make one: what it is about, in your words; words to look for, each written as a search; or
+                           where its articles come from. With a subject and places, articles fit both; -either, one of
+                           the two. -not leaves out what says a word
+  otr front -change ID …   the same flags for what changes, and -name; an empty one (-word "") empties it
+  otr front -preview …     what a page would hold now, saving nothing; with -change ID, that page with the changes
+  otr front -rm ID         remove a page; its articles stay where they are
   otr keep ID|ADDRESS… [-category PATH]   keep articles, or any web page by its address, for good in your memory, in a
                            collection like Tecnologia/Database
   otr import FILE [FILE] [-preview]   bring in what you saved in Pocket or Omnivore (the .zip it gave you, or a .csv
@@ -571,6 +580,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	cmd, args := args[0], args[1:]
+	if cmd == "front" {
+		return frontCommand(ctx, args, out)
+	}
 	fs := flag.NewFlagSet(cmd, flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	asJSON := fs.Bool("json", false, "")

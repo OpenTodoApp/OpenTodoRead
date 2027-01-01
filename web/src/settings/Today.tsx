@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api, type How, type Signal, type TriedPicks } from '../api'
-import { Icon, type IconName, SaveBar, SettingsSection, useDraft } from '../ui'
+import { Icon, SaveBar, SettingsSection, useDraft } from '../ui'
+import { signalIcon } from '../reader/reasons'
 import { OwnWords } from './OwnWords'
 import type { PageProps } from './page'
 import { go } from './route'
@@ -207,13 +208,3 @@ export function Today({ words, onNote, onFail, onToday }: PageProps & { onToday:
 /** The weights a signal can take, as the slider's steps: off, a little, usual, more, much more. */
 const steps = [0, 0.5, 1, 1.5, 2]
 const nearest = (w: number) => steps.reduce((best, s, i) => (Math.abs(s - w) < Math.abs(steps[best] - w) ? i : best), 0)
-
-const signalIcon: Record<Signal['kind'], IconName> = {
-  covered: 'newspaper',
-  echo: 'library',
-  taste: 'heart',
-  rule: 'layers',
-  recent: 'clock',
-  source: 'thumbs-up',
-  only: 'rss',
-}

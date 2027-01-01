@@ -538,6 +538,27 @@ var mcpTools = []schema{
 	{"name": "skip_rest", "title": "Skip the rest of the days away", "annotations": changes,
 		"description": "Skips every article that arrived in the time get_today gives as away and that nobody touched, except the five and what is on their news. What the person put off, began, kept or put in a collection stays, and so do podcasts. Only when the person asks. Answers with how many it changed and an undo for change_articles.",
 		"inputSchema": object(nil, schema{})},
+	{"name": "list_front_pages", "title": "Front pages", "annotations": readOnly,
+		"description": "The front pages the person made: pages like today's five, each for a theme, with what it draws from. An article fits when it comes from one of the places (sources, folders, collections) and is on the subject (says one of words, or is about about); with either, one of the two is enough. front_page gives the articles.",
+		"inputSchema": object(nil, schema{})},
+	{"name": "front_page", "title": "Read a front page", "annotations": changes,
+		"description": "The articles of a front page today, best first, each with why: at most five, chosen at the first look of the day. more true adds the next few at its end. note says why the AI did not choose when the page is about something. An empty page means that nothing unread fits: say so, do not fill it.",
+		"inputSchema": object([]string{"id"}, schema{"id": str("A front page id from list_front_pages."), "more": schema{"type": "boolean"},
+			"lang": schema{"type": "string", "enum": []string{"en", "it", "uk", "ru"}, "description": "The language of the reasons. Default en."}})},
+	{"name": "change_front_page", "title": "Make or change a front page", "annotations": changes,
+		"description": "Makes a front page, or with id changes one: what is not named stays as it is, and its articles are chosen anew when what it draws from changes. preview true saves nothing and says what it would hold now and how many unread articles of the last 30 days fit: do that first and show it. Only when the person asks.",
+		"inputSchema": object(nil, schema{"id": str("The page to change, from list_front_pages; none makes one."), "name": schema{"type": "string", "maxLength": 60},
+			"about":       schema{"type": "string", "maxLength": 500, "description": "What it is about, in the person's own words: judged by what the articles mean."},
+			"words":       schema{"type": "array", "items": schema{"type": "string"}, "maxItems": 30, "description": "Words to look for, one of which is enough; each is written as list_articles's query."},
+			"except":      schema{"type": "array", "items": schema{"type": "string"}, "maxItems": 30, "description": "What says one of these is left out."},
+			"sources":     schema{"type": "array", "items": schema{"type": "string"}, "maxItems": 200, "description": "Source ids from list_sources."},
+			"folders":     schema{"type": "array", "items": schema{"type": "string"}, "maxItems": 200, "description": "Folder names from list_sources."},
+			"collections": schema{"type": "array", "items": schema{"type": "string"}, "maxItems": 200, "description": "Label names from list_labels; a rule can fill one."},
+			"either":      schema{"type": "boolean", "description": "From one of the places or on the subject, not both."}, "preview": schema{"type": "boolean"},
+			"lang": schema{"type": "string", "enum": []string{"en", "it", "uk", "ru"}}})},
+	{"name": "remove_front_page", "title": "Remove a front page", "annotations": schema{"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
+		"description": "Removes a front page; its articles stay where they are. Only when the person asks.",
+		"inputSchema": object([]string{"id"}, schema{"id": str("A front page id from list_front_pages.")})},
 	{"name": "today_candidates", "title": "Candidates for today", "annotations": readOnly,
 		"description": "The person's unread articles of the last days that the five of today are chosen from, best first by the reader's signals, each with its strongest signal. Read the person's prompt with get_pick_prompt, choose, then set the choice with pick_today.",
 		"inputSchema": object(nil, schema{"limit": schema{"type": "integer", "minimum": 1, "maximum": 100, "description": "Default 40."}, "lang": schema{"type": "string", "enum": []string{"en", "it", "uk", "ru"}}})},
@@ -1732,6 +1753,59 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		return s.todayOf(ctx, v, lang(in.Lang), in.Again || in.Days != nil)
 	case "skip_rest":
 		return s.skipRest(ctx)
+	case "list_front_pages":
+		all, err := s.Store.Fronts(ctx)
+		return map[string]any{"fronts": all}, err
+	case "front_page":
+		var in struct {
+			ID, Lang string
+			More     bool
+		}
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		if in.More {
+			return s.extendFront(ctx, v, in.ID, lang(in.Lang))
+		}
+		return s.openFront(ctx, v, in.ID, lang(in.Lang))
+	case "change_front_page":
+		var in struct {
+			Lang    string
+			Preview bool
+			store.Front
+		}
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		if in.ID != "" {
+			f, err := s.Store.Front(ctx, in.ID)
+			if err != nil {
+				return nil, frontErr(err)
+			}
+			in.Front = *f
+			if err := decode(&in); err != nil { // over what it is: what is not named stays
+				return nil, err
+			}
+		}
+		if in.Preview {
+			return s.tryFront(ctx, in.FrontDraws, lang(in.Lang))
+		}
+		var err error
+		if in.ID == "" {
+			err = s.Store.AddFront(ctx, &in.Front, s.Now())
+		} else {
+			err = s.Store.ChangeFront(ctx, &in.Front)
+		}
+		return map[string]any{"front": in.Front}, frontErr(err)
+	case "remove_front_page":
+		var in struct{ ID string }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		if err := s.Store.RemoveFront(ctx, in.ID); err != nil {
+			return nil, frontErr(err)
+		}
+		return map[string]any{"removed": in.ID}, nil
 	case "today_candidates":
 		var in struct {
 			Limit int

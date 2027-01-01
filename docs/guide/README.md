@@ -3,6 +3,7 @@
 What each part of Read is for and how to use it. The question mark beside a title in the app opens its page here, in the person's language and without a network; the website shows the same pages at [read.open-todo.app/docs/guide](https://read.open-todo.app/docs/guide/).
 
 - [Your five](five.md)
+- [Front pages](fronts.md)
 - [Deciding what to read](deciding.md)
 - [Podcasts](listen.md)
 - [Explore](explore.md)

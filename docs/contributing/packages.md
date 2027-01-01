@@ -35,6 +35,7 @@ OpenTodo does (`docs/contributing/packages.md` in its repository).
 | Path | What it holds |
 | --- | --- |
 | `web/src/ui/` | Tokens and primitives, ported from OpenTodo's code (`Button`, `Field`, `Select`, `Switch`, `SettingsSection`, `SidebarItem`…), exported by `index.ts`. A screen never hand-makes one. |
+| `web/src/fronts/` | Front pages: the page, the dialog that makes one, what it draws from. |
 | `web/src/reader/` | The reader's pieces (sidebar, list header, rows, article, edition). They only draw what they are given. |
 | `web/src/galaxy` | The galaxy page: the canvas (`SkyCanvas.tsx`), the arithmetic of its look (`sky.ts`) and the lists beside it. |
 | `web/src/stats` | The statistics page and its charts, drawn by hand. |

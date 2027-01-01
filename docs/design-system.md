@@ -96,7 +96,7 @@ icons without names, prototype A chosen by pixari on 2026-12-27, the same in eve
 the text's colour, its greens the same in every theme. The name is a tip.
 
 The sidebar's places have no counts (`Proposals/calm`, A, chosen on 2026-12-24; before, three groups of eight with numbers):
-Today, Podcasts, Library, Galaxy and Explore, then what the person pinned (`pins.ts`; the pin is above each list). What cannot wait is a
+Today, Podcasts, Library, Galaxy and Explore, then the front pages the person made, then what they pinned (`pins.ts`; the pin is above each list). What cannot wait is a
 dot: a watcher that found something, a source that cannot be read. Who turns on "Folders, sources and unread counts" (Settings › Appearance, chosen on 2026-12-25 for who follows
 many sources, off at first) has them under the pins (`SidebarFolders.tsx`): the arrow opens a folder, the name lists it; no hue dots there, as a dot is for what cannot wait. The library (`LibraryPage.tsx`) has the look of Today too. On a phone, whose bar has
 four places, the galaxy's door is a strip of stars in the library (`galaxy/GalaxyDoor.tsx`). Everything else is reached from Explore (`ExplorePage.tsx`), which has the look of Today: the serif, `Piece` for an article, chips for names.
@@ -163,6 +163,11 @@ one highlight until 2026-12-26, when the maintainer found it out of place: it st
 memory. On a day with fewer than five, what waits under To read is under them. Once all is read the end comes first. It counts nothing. The article is the only large thing: the greeting is
 a quiet line. What explains the choice is in a dialog behind "Why these?" (`Day.tsx`): each of the five with one reason, never
 what waits beyond them.
+A front page (`web/src/fronts/`, 2027-01-01, built without a proposal as the maintainer asked for UI work then) is Today for one theme and has its look: `Picked` and
+`Piece` with the page's name as the title, and the same end. Front pages are a group in the sidebar between the places and the pins, without counts; with none
+there is one quiet entry. The dialog that makes one shows beside the form what the page would hold, and grows only as far as needed: how subject and places join
+appears once both are there, and what to leave out behind its own button.
+
 A `Piece` shows a source, the minutes, a title and the article's own picture; its decisions are under the title
 (`EntryBar`). An article without a picture has only words: nothing is drawn in its place.
 
