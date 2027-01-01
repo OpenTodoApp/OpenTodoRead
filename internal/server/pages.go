@@ -24,7 +24,9 @@ const (
 	pagesEvery = 5 * time.Minute
 	pagesMost  = 40 // articles in one pass
 	pageWait   = 20 * time.Second
-	pageLimit  = 4 << 20
+	// serviceMost is the longest address of a service for the whole text.
+	serviceMost = 1000
+	pageLimit   = 4 << 20
 	// transcriptLimit holds a transcript that times every word of a long episode.
 	transcriptLimit = 16 << 20
 	// pagePause is the time between two pages of the same site in the background.
@@ -37,10 +39,13 @@ func (s *Server) pageRoutes() {
 }
 
 var (
-	errPage     = &failure{http.StatusBadGateway, "page_unreadable", "The article's page could not be read."}
-	errSaid     = &failure{http.StatusBadGateway, "transcript_unreadable", "The episode's transcript could not be read."}
-	errPageLess = &failure{http.StatusUnprocessableEntity, "page_says_no_more", "The article's page has no more text than the feed."}
-	errPages    = &failure{http.StatusBadRequest, "pages", "Articles are read whole when opened, always or never."}
+	errPage        = &failure{http.StatusBadGateway, "page_unreadable", "The article's page could not be read."}
+	errSaid        = &failure{http.StatusBadGateway, "transcript_unreadable", "The episode's transcript could not be read."}
+	errPageLess    = &failure{http.StatusUnprocessableEntity, "page_says_no_more", "The article's page has no more text than the feed."}
+	errTextService = &failure{http.StatusBadRequest, "text_service", "The address of the service needs http or https, and {url} where the article's address goes, such as https://text.example.com/?url={url}."}
+	errTextPrivate = &failure{http.StatusBadRequest, "text_service_private", "This address is on a private network, which this server may reach only with OTR_ALLOW_PRIVATE=true."}
+	errTextSilent  = &failure{http.StatusBadGateway, "text_service_silent", "The service did not answer with a page for the newest article. Nothing changed."}
+	errPages       = &failure{http.StatusBadRequest, "pages", "Articles are read whole when opened, always or never."}
 )
 
 // pagesOf reads the person's choice for a source as the API says it.
@@ -134,18 +139,23 @@ func (s *Server) readPage(ctx context.Context, id int64) (*store.Item, error) {
 	} else if err != nil || it.FromPage && (it.Page.Said || it.TranscriptURL == "") {
 		return it, err
 	}
-	fetch := s.fetchPage
-	if it.TranscriptURL != "" {
-		fetch = s.fetchTranscript
+	var whole, by string
+	var settled bool
+	switch {
+	case it.TranscriptURL != "":
+		whole, settled, err = s.fetchTranscript(ctx, it)
+	case it.Page.Service != "":
+		whole, by, settled, err = s.fetchFromEither(ctx, it)
+	default:
+		whole, settled, err = s.fetchPage(ctx, it)
 	}
-	whole, settled, err := fetch(ctx, it)
 	if ctx.Err() != nil {
 		return nil, ctx.Err() // stopped: not a try
 	}
 	if err != nil {
 		return nil, errors.Join(err, s.Store.PageTried(ctx, id, settled, s.Now()))
 	}
-	if err := s.Store.SetPage(ctx, id, whole, content.Text(whole, content.MaxText), it.TranscriptURL != "", "", s.Now()); err != nil {
+	if err := s.Store.SetPage(ctx, id, whole, content.Text(whole, content.MaxText), it.TranscriptURL != "", by, s.Now()); err != nil {
 		return nil, err
 	}
 	if it.TranscriptURL == "" {
@@ -160,7 +170,12 @@ func (s *Server) readPage(ctx context.Context, id int64) (*store.Item, error) {
 // getPage asks for the web page at address, through outbound like a source. settled says that a failure would be the
 // same another time.
 func (s *Server) getPage(ctx context.Context, address string, login *outbound.Login, proxy bool) (a *outbound.Answer, settled bool, err error) {
-	a, settled, err = s.getFile(ctx, outbound.Request{URL: address, Login: login, Accept: "text/html,application/xhtml+xml;q=0.9", Limit: pageLimit, Proxy: proxy})
+	return s.askPage(ctx, outbound.Request{URL: address, Login: login, Proxy: proxy})
+}
+
+func (s *Server) askPage(ctx context.Context, ask outbound.Request) (a *outbound.Answer, settled bool, err error) {
+	ask.Accept, ask.Limit = "text/html,application/xhtml+xml;q=0.9", pageLimit
+	a, settled, err = s.getFile(ctx, ask)
 	if err != nil {
 		return nil, settled, err
 	}
@@ -181,7 +196,12 @@ func (s *Server) getFile(ctx context.Context, ask outbound.Request) (a *outbound
 	defer cancel()
 	a, err = s.Client.Get(ctx, ask)
 	if err != nil {
-		s.Log.Info("web page", "err", err)
+		why := err
+		var at *url.Error
+		if errors.As(err, &at) { // without the address, which may hold a key
+			why = at.Err
+		}
+		s.Log.Info("web page", "host", u.Host, "err", why)
 		return nil, errors.Is(err, outbound.ErrRefused), errors.Join(errPage, err)
 	}
 	if a.Status != http.StatusOK {
@@ -232,7 +252,74 @@ func (s *Server) fetchPage(ctx context.Context, it *store.Item) (whole string, s
 	if err != nil {
 		return "", settled, err
 	}
-	safe, text, err := content.Article(a.Body, a.ContentType, a.URL, signer)
+	return s.wholeOf(it, a, a.URL, signer)
+}
+
+// fetchFromEither is fetchPage from the person's own service for the source, and from the article's own page when the
+// service does not give the text; by is then empty.
+func (s *Server) fetchFromEither(ctx context.Context, it *store.Item) (whole, by string, settled bool, err error) {
+	whole, never, err := s.fetchFromService(ctx, it)
+	var f *failure
+	if err == nil {
+		return whole, store.ByService, false, nil
+	} else if !errors.As(err, &f) || ctx.Err() != nil {
+		return "", "", false, err
+	}
+	whole, settled, err = s.fetchPage(ctx, it)
+	return whole, "", settled && never, err
+}
+
+// serviceFor is where the service at address gives the text of the article at page.
+func serviceFor(address, page string) string {
+	return strings.ReplaceAll(address, store.ServiceURL, strings.ReplaceAll(url.QueryEscape(page), "+", "%20"))
+}
+
+// fetchFromService is fetchPage from the person's own service: its answer is a page of anyone's like any other. It gets the
+// address of the article and nothing else, neither the login of the source nor by way of its proxy.
+func (s *Server) fetchFromService(ctx context.Context, it *store.Item) (whole string, settled bool, err error) {
+	at, err := url.Parse(it.URL) // the article's: what its relative links and pictures start from
+	if err != nil || content.VideoID(it.URL) != "" {
+		return "", true, errPageLess
+	}
+	a, settled, err := s.askPage(ctx, outbound.Request{URL: serviceFor(it.Page.Service, it.URL), Stay: true})
+	if err != nil {
+		return "", settled, err
+	}
+	return s.wholeOf(it, a, at, s.Signer)
+}
+
+// textService checks the address of a service before sources take it: what it is, and that it answers for the newest article
+// of the first of them that has one.
+func (s *Server) textService(ctx context.Context, address string, ids []string) error {
+	u, err := url.Parse(serviceFor(address, "https://example.com/"))
+	if err != nil || len(address) > serviceMost || !strings.Contains(address, store.ServiceURL) || strings.Contains(u.Host, "example.com") ||
+		outbound.CheckURL(u) != nil {
+		return errTextService
+	}
+	if s.Client.Check(u) != nil {
+		return errTextPrivate
+	}
+	for _, id := range ids {
+		page, err := s.Store.NewestPage(ctx, id)
+		if err != nil {
+			return err
+		} else if page == "" {
+			continue
+		}
+		_, _, err = s.askPage(ctx, outbound.Request{URL: serviceFor(address, page), Stay: true})
+		if errors.Is(err, outbound.ErrRefused) {
+			return errTextPrivate
+		} else if err != nil {
+			return errors.Join(errTextSilent, err)
+		}
+		return nil
+	}
+	return nil
+}
+
+// wholeOf is the whole safe text of an article from a, its page, found at at.
+func (s *Server) wholeOf(it *store.Item, a *outbound.Answer, at *url.URL, signer content.Signer) (whole string, settled bool, err error) {
+	safe, text, err := content.Article(a.Body, a.ContentType, at, signer)
 	if err != nil {
 		s.Log.Info("article page", "err", err)
 		return "", true, errPage
@@ -340,7 +427,7 @@ func (s *Server) pagesPass(ctx context.Context, pause time.Duration) (int, error
 			}
 			continue
 		}
-		site := hostOf(cmp.Or(it.TranscriptURL, it.URL))
+		site := hostOf(cmp.Or(it.TranscriptURL, it.Page.Service, it.URL))
 		if site == last {
 			select {
 			case <-ctx.Done():
@@ -405,7 +492,15 @@ func (s *Server) renewPage(ctx context.Context, it *store.Item) (err error) {
 	if it.Content, err = s.Store.FeedContent(ctx, it.ID); err != nil { // what a page is measured against
 		return err
 	}
-	whole, _, err := s.fetchPage(ctx, it)
+	// From where its text came: that of another place would differ without any edit.
+	fetch := s.fetchPage
+	if it.Page.SaidBy == store.ByService {
+		if it.Page.Service == "" {
+			return s.Store.Looked(ctx, it.ID)
+		}
+		fetch = s.fetchFromService
+	}
+	whole, _, err := fetch(ctx, it)
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}

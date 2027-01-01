@@ -52,6 +52,7 @@ for people who run Read and the disclosure policy.
 | Browser → the owner's OpenID Connect provider and back | `/api/v1/oidc/start`, `/api/v1/oidc/callback` | Anyone with an account there |
 | Server → trace collector | `internal/observe` through `outbound.ForCollector` | The collector in `OTR_OTLP_URL`, only when the owner sets it |
 | Server → the owner's S3 storage | `internal/bucket` through `outbound.ForStorage` | The storage in `OTR_S3_URL`, only when the owner sets it: the originals of files, each by its hash, and nothing else |
+| Server → the person's own service for the whole text | `fetchFromService` (`internal/server/pages.go`) through `outbound.Client` | The address the person gave a source, only for that source: the addresses of its articles, and nothing else |
 | Server → AI provider | `internal/ai`, `internal/embed` through `outbound.ForModel` | The provider the owner configured; the external search model, only when the owner chose one (the built-in model makes no request) |
 | Server → search engine | `internal/discover` through `outbound.ForModel` | The engine the owner set up, when somebody searches for new sites and, every 8 hours, for each watcher told to look on the web: the words and the language |
 | Server → speech services | `internal/sound` through `outbound.ForSound` | The services the owner configured, only for an episode someone asked to have written or an article to have said |
@@ -426,6 +427,21 @@ A feed, a site, or whoever controls its DNS.
   the person connected over MCP can change them, as it can the prompt for the five: Settings › AI shows what they say.
   The language of a summary is one of a closed list (`summaryLanguages`): what the caller wrote never reaches the prompt, and
   anything else is refused before the model is asked (`TestAI`). Making one again spends the same 20 requests a minute.
+
+### The service a source's whole text comes from
+
+- **Defended:** the service, or whoever answers in its place, running code in the app, reaching the private network through Read or
+  getting the login of a source; an error of it replacing a text that was there; an agent pointing it at the server's own network.
+- **Mechanism:** the address is asked with the rules of a source (`internal/outbound`: http or https, no private address unless the owner
+  allows the local network, 4 MB, 20 seconds), follows no redirect to another site, and gets the address of the article alone: no login, no
+  cookie, no `Referer`, not by way of the owner's proxy. Its answer is a page of anyone's: cleaned by `content.Article`. One with an error,
+  that is not a page, or that says no more than the feed is not used. Closed on the demo. The log names the host and not the address.
+- **Verified by:** `TestTheWholeTextFromAServiceOfMine`, `TestAServiceOnAPrivateNetworkIsRefused`, `TestTheDemoTakesNoService`
+  (`internal/server/textservice_test.go`).
+- **Not defended:** whoever runs the service learns which articles of that source Read has, and decides what their text says. A page that
+  answers 200 with something else, longer than the feed's text, is taken for the article; the person can go back to the feed's. A key in
+  the address is in the database and its backups, and the person's tokens read it, as they do the address of a feed. An agent with a token that may write can set an
+  address: the tool says only one the person gave.
 
 ### Whoever makes a theme or a theme link
 

@@ -16,6 +16,7 @@ import { allowToo } from '../notify/device'
 import { Button, Icon, Notice, Select, Switch, type IconName } from '../ui'
 import { Archive } from './Archive'
 import { LoginForm } from './Login'
+import { TextService } from './TextService'
 import { partName } from './WatchPage'
 import { Fix, Folders, type Order, orders, sorted } from './Tidy'
 import { Meter, SourceAvatar, siteOf, Spark, WeeksChart } from './parts'
@@ -641,7 +642,7 @@ function Card({
   return (
     <aside
       aria-label={s.name}
-      className="fixed inset-0 z-20 flex flex-col gap-5 overflow-y-auto bg-surface px-5 pt-4 pb-10 sm:inset-y-0 sm:start-auto sm:w-[26rem] sm:border-s sm:border-default sm:shadow-3 xl:sticky xl:top-4 xl:z-0 xl:w-auto xl:rounded-card xl:border xl:pt-5 xl:pb-5 xl:shadow-1"
+      className="fixed inset-0 z-20 flex flex-col gap-5 overflow-y-auto bg-surface px-5 pt-4 pb-32 sm:inset-y-0 sm:start-auto sm:w-[26rem] sm:border-s sm:border-default sm:shadow-3 lg:pb-10 xl:sticky xl:top-4 xl:z-0 xl:w-auto xl:rounded-card xl:border xl:pt-5 xl:pb-5 xl:shadow-1"
     >
       <div className="flex items-center gap-3">
         <SourceAvatar name={s.name} size="lg" />
@@ -745,6 +746,9 @@ function Card({
               ))}
             </Select>
           </label>
+        )}
+        {!demo && s.url.startsWith('http') && !s.watch && !s.podcast && (
+          <TextService words={words} source={s} onSaved={onChanged} />
         )}
         {fetching && !demo && fetched(s) && (
           <label className={row}>

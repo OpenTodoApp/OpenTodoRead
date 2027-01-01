@@ -220,6 +220,11 @@ export const en = {
     waitingShort: 'Its articles come later',
   },
   sourceRefused: {
+    text_service:
+      'Write an address that begins with https:// or http:// and has {url} where the article’s address goes.',
+    text_service_private:
+      'This address is on your local network. Your server may reach it only when it is started with OTR_ALLOW_PRIVATE=true.',
+    text_service_silent: 'The service did not answer with a page for the newest article. Nothing changed.',
     no_text: 'Without its scripts this page has no text, so Read cannot tell what changes.',
     no_words: 'These words are not on the page. Write them as they are there.',
     address: 'Write the address of a site or a feed, such as https://go.dev/blog.',
@@ -271,6 +276,7 @@ export const en = {
   openOriginal: 'Open the original',
   pageReading: 'Reading the rest from its page…',
   pageRead: 'Whole text, from its page',
+  pageByService: 'Whole text, from your service',
   pageBack: 'Show the feed’s text',
   editedOn: (when: string) => `Edited ${when}`,
   editedShort: 'Edited',
@@ -947,6 +953,14 @@ export const en = {
     opened: 'When I open or keep an article',
     always: 'As soon as it arrives, also offline',
     never: 'Never',
+  },
+  textService: {
+    title: 'A service of yours for the whole text',
+    off: 'None',
+    address: 'Address of the service',
+    hint: 'Write {url} where the article’s address goes. If the service does not answer, Read takes the article’s page.',
+    trying: 'Trying it…',
+    remove: 'Remove',
   },
   weightName: ['Much less', 'Less', 'Like the others', 'More', 'Much more'],
   connection: 'Connection',
@@ -2473,6 +2487,12 @@ export const it: Words = {
     waitingShort: 'I suoi articoli arrivano più tardi',
   },
   sourceRefused: {
+    text_service:
+      'Scrivi un indirizzo che cominci con https:// o http:// e abbia {url} dove va l’indirizzo dell’articolo.',
+    text_service_private:
+      'Questo indirizzo è nella tua rete locale. Il tuo server può raggiungerlo solo se lo avvii con OTR_ALLOW_PRIVATE=true.',
+    text_service_silent:
+      'Il servizio non ha risposto con una pagina per l’articolo più recente. Non è cambiato niente.',
     no_text: 'Senza i suoi script questa pagina non ha testo: Read non può dire che cosa cambia.',
     no_words: 'Queste parole non sono nella pagina. Scrivile come sono lì.',
     address: 'Scrivi l’indirizzo di un sito o di un feed, per esempio https://go.dev/blog.',
@@ -2525,6 +2545,7 @@ export const it: Words = {
   openOriginal: 'Apri l’originale',
   pageReading: 'Leggo il resto dalla sua pagina…',
   pageRead: 'Testo intero, dalla sua pagina',
+  pageByService: 'Testo intero, dal tuo servizio',
   pageBack: 'Mostra il testo del feed',
   editedOn: (when: string) => `Modificato ${when}`,
   editedShort: 'Modificato',
@@ -3191,6 +3212,14 @@ export const it: Words = {
   roomHint: 'Quanto spazio ha quando si scelgono i tuoi 5',
   wholeText: 'Leggi il testo intero',
   wholeTextWhen: { opened: 'Quando apro o conservo un articolo', always: 'Appena arriva, anche offline', never: 'Mai' },
+  textService: {
+    title: 'Un tuo servizio per il testo intero',
+    off: 'Nessuno',
+    address: 'Indirizzo del servizio',
+    hint: 'Scrivi {url} dove va l’indirizzo dell’articolo. Se il servizio non risponde, Read prende la pagina dell’articolo.',
+    trying: 'Lo provo…',
+    remove: 'Togli',
+  },
   weightName: ['Molto meno', 'Meno', 'Come le altre', 'Di più', 'Molto di più'],
   connection: 'Connessione',
   connectionDirect: 'Diretta',

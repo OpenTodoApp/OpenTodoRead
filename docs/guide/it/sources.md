@@ -94,6 +94,21 @@ Molti feed danno solo le prime righe. Apri una fonte qui e scegli **Leggi il tes
 
 I tuoi 5, quello che rimandi e quello che conservi vengono sempre copiati. Apri Read una volta con la rete prima di partire. Quando il tuo server non risponde, Read apre la stessa copia, con una riga in alto che lo dice. Le impostazioni, in **Fonti**, dicono quanto c’è su questo dispositivo e permettono di spegnerlo. Le pagine dietro un accesso o un abbonamento restano come le dà il feed.
 
+## Il testo intero da un tuo servizio
+
+Certe pagine non danno testo a un server: le costruisce uno script, o prima chiedono un clic sui cookie. Se hai un servizio che legge le pagine e ne dà il testo, per esempio aprendole in un browser, una fonte può usarlo. Apri la fonte qui e, accanto a **Un tuo servizio per il testo intero**, scegli **Cambia**. Scrivi il suo indirizzo, con `{url}` dove va l’indirizzo dell’articolo:
+
+`https://text.example.com/?url={url}`
+
+- Read chiede al tuo servizio ogni volta che prenderebbe la pagina dell’articolo, e si aspetta una pagina web (HTML) entro 20 secondi. Menu, script e moduli restano fuori, come da qualsiasi pagina.
+- Quando salvi, Read lo prova con l’articolo più recente, e tiene l’indirizzo solo se risponde.
+- Se non risponde, risponde con un errore o non dà più testo del feed, Read prende la pagina dell’articolo. Quello che hai già letto non viene mai sostituito da un errore.
+- La riga sotto l’articolo dice da dove viene il testo. Il link, il punto in cui sei, le note e le evidenziazioni restano quelli dell’originale.
+- Il servizio riceve l’indirizzo dell’articolo e nient’altro: non il nome e la password della fonte.
+- Nella tua rete locale funziona solo se chi gestisce il server lo permette con `OTR_ALLOW_PRIVATE`.
+
+Read non ha un servizio così al suo interno, e non passa i tuoi articoli a nessuno se non scrivi tu un indirizzo qui.
+
 ## Podcast
 
 Un podcast si segue dal suo indirizzo o dal suo feed, come ogni altra fonte. I suoi episodi sono in [Podcast](listen.md), non tra gli articoli. Aprine uno per ascoltarlo: Read ricorda dove ti sei fermato e riprende da lì, anche sugli altri tuoi dispositivi. Quello ascoltato fino in fondo è segnato come letto; aprirlo non basta.

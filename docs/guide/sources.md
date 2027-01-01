@@ -94,6 +94,21 @@ Many feeds give only the first lines. Open a source here and choose **Read the w
 
 Your five, what you put off and what you keep are always copied. Open Read once with a network before you leave. When your server does not answer, Read opens the same copy, with a line at the top that says so. The settings, under **Sources**, say how much is on this device and can switch it off. Pages behind a sign-in or a paywall stay as their feed gives them.
 
+## The whole text from a service of yours
+
+Some pages give no text to a server: they are made by a script, or ask for a click on cookies first. If you run a service that reads pages and gives their text, such as one that opens them in a browser, a source can use it. Open the source here and, beside **A service of yours for the whole text**, choose **Change**. Write its address, with `{url}` where the article's address goes:
+
+`https://text.example.com/?url={url}`
+
+- Read asks your service whenever it would take the article's page, and expects a web page (HTML) within 20 seconds. Menus, scripts and forms are left out, as from any page.
+- When you save, Read tries it with the newest article, and keeps the address only if it answers.
+- When it does not answer, answers with an error, or gives no more than the feed, Read takes the article's own page. What you have already read is never replaced by an error.
+- The line under the article says where its text is from. Its link, your place, notes and highlights stay those of the original.
+- The service gets the article's address and nothing else: not the source's name and password.
+- On your local network, it works only if whoever runs the server allows it with `OTR_ALLOW_PRIVATE`.
+
+Read has no such service built in, and passes your articles to nobody unless you write an address here.
+
 ## Podcasts
 
 Follow a podcast by its address or its feed, as any other source. Its episodes are in [Podcasts](listen.md), not among the articles. Open one to listen to it: Read remembers where you stopped and goes on from there, on your other devices too. One heard to the end is marked read; opening it is not enough.

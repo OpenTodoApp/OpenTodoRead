@@ -56,6 +56,8 @@ type sourceView struct {
 	Every int `json:"every"`
 	// Pages is when its articles are read whole from their pages: opened, always or never.
 	Pages string `json:"pages"`
+	// TextService is the address of the person's own service that gives their whole text, before their pages are asked.
+	TextService string `json:"textService,omitempty"`
 	// Proxy says that it is read through the proxy the owner named in OTR_PROXY.
 	Proxy bool `json:"proxy"`
 	// Login says how it stands with a name and a password: left out when it needs none, kept, wanted or refused.
@@ -105,7 +107,7 @@ func archiveOf(a store.ArchiveView) *archiveView {
 }
 
 func viewOf(sub store.Subscription) sourceView {
-	v := sourceView{ID: sub.ID, URL: sub.URL, Name: sub.Name, Title: sub.Title, SiteURL: sub.SiteURL, Folder: sub.Folder, Unread: sub.Unread, Episodes: sub.Episodes, Podcast: sub.Podcast, Picture: sub.Picture, About: sub.About, Pages: pagesName(sub.Pages), Proxy: sub.Proxy, List: sub.List, Watch: sub.Watch, Says: content.Shorten(sub.Says, 200), Login: loginState(sub), Show: sub.Shows, Notify: sub.Notify}
+	v := sourceView{ID: sub.ID, URL: sub.URL, Name: sub.Name, Title: sub.Title, SiteURL: sub.SiteURL, Folder: sub.Folder, Unread: sub.Unread, Episodes: sub.Episodes, Podcast: sub.Podcast, Picture: sub.Picture, About: sub.About, Pages: pagesName(sub.Pages), TextService: sub.TextService, Proxy: sub.Proxy, List: sub.List, Watch: sub.Watch, Says: content.Shorten(sub.Says, 200), Login: loginState(sub), Show: sub.Shows, Notify: sub.Notify}
 	if !sub.LastFetch.IsZero() {
 		v.LastFetch = sub.LastFetch.UTC().Format("2006-01-02T15:04:05Z")
 		v.NextFetch = sub.NextFetch.UTC().Format("2006-01-02T15:04:05Z")

@@ -59,6 +59,8 @@ function server(
     const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status })
     if (url === '/api/v1/sources' && init.method === 'POST')
       return json({ source: { ...go, id: 's2', name: 'Ocean Daily' } }, 201)
+    if (String(init.body).includes('"textService"') && !String(init.body).includes('{url}'))
+      return json({ error: { code: 'text_service', message: 'No.' } }, 400)
     if (url === '/api/v1/sources' || url === '/api/v1/sources/bulk') return json({ sources, care })
     if (url === '/api/v1/sources/preview')
       return String(init.body).includes('nothing here')
@@ -144,6 +146,33 @@ describe('SourcesPage', () => {
       target: { value: '15' },
     })
     await waitFor(() => expect(calls).toContain('POST /api/v1/sources/bulk {"ids":["s1"],"every":15}'))
+  })
+
+  it('takes a service for the whole text, and says why it cannot', async () => {
+    const calls = server([go])
+    render(
+      <SourcesPage
+        words={en}
+        demo={false}
+        onMenu={nothing}
+        onOpenSource={opened}
+        onSettings={nothing}
+        onChanged={nothing}
+      />,
+    )
+    fireEvent.click((await screen.findByText('Go', { selector: 'span' })).closest('button')!)
+    fireEvent.click(screen.getByRole('button', { name: `${en.textService.title}: ${en.change}` }))
+    const field = screen.getByRole('textbox', { name: en.textService.address })
+    const save = () => fireEvent.submit(field.closest('form')!)
+    fireEvent.change(field, { target: { value: 'https://text.test/' } })
+    save()
+    expect(await screen.findByText(en.sourceRefused.text_service!)).toBeTruthy()
+    fireEvent.change(field, { target: { value: ' https://text.test/?url={url} ' } })
+    save()
+    await waitFor(() =>
+      expect(calls).toContain('POST /api/v1/sources/bulk {"ids":["s1"],"textService":"https://text.test/?url={url}"}'),
+    )
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: en.textService.address })).toBeNull())
   })
 
   it('with many sources, leaves out the empty groups and searches', async () => {

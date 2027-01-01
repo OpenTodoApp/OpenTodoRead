@@ -47,6 +47,8 @@ type Subscription struct {
 	Since time.Time
 	// Pages is when its articles are read whole from their pages: PagesOpened, PagesAlways or PagesNever.
 	Pages string
+	// TextService is the address of the person's own service that gives their whole text; empty for none.
+	TextService string
 	// Login says that a name and a password are kept for it.
 	Login bool
 	// Shows is what the person chose for its list: unread, all or read; empty when they did not.
@@ -370,7 +372,7 @@ func (s *Store) subscriptions(ctx context.Context, now time.Time, listed string)
 		SELECT `+sourceColumns+`, sub.title, sub.folder, sub.every, sub.pages, sub.created_at,
 		coalesce(c.listed, 0), coalesce(c.episodes, 0),
 		coalesce((SELECT avg(audio) >= 0.5 FROM (SELECT `+isAudio+` AS audio FROM items i
-		 WHERE i.source_id = s.id ORDER BY i.published DESC LIMIT 10)), 0), s.picture, s.about, sub.shows, sub.notify,
+		 WHERE i.source_id = s.id ORDER BY i.published DESC LIMIT 10)), 0), s.picture, s.about, sub.shows, sub.notify, sub.text_service,
 		coalesce((SELECT substr(w.text, 1, 300) FROM watched_pages w WHERE w.source_id = s.id), '')
 		FROM subscriptions sub JOIN sources s ON s.id = sub.source_id LEFT JOIN folder_ways w ON w.folder = sub.folder
 		LEFT JOIN counts c ON c.source_id = s.id ORDER BY `+arranged, now.Unix())
@@ -381,7 +383,7 @@ func (s *Store) subscriptions(ctx context.Context, now time.Time, listed string)
 	var all []Subscription
 	for rows.Next() {
 		var sub Subscription
-		src, err := scanSource(rows, &sub.Name, &sub.Folder, &chosen, &sub.Pages, &since, &sub.Unread, &sub.Episodes, &sub.Podcast, &sub.Picture, &sub.About, &sub.Shows, &sub.Notify, &sub.Says)
+		src, err := scanSource(rows, &sub.Name, &sub.Folder, &chosen, &sub.Pages, &since, &sub.Unread, &sub.Episodes, &sub.Podcast, &sub.Picture, &sub.About, &sub.Shows, &sub.Notify, &sub.TextService, &sub.Says)
 		if err != nil {
 			return nil, err
 		}

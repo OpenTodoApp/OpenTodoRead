@@ -150,20 +150,22 @@ func (s *Server) bulkSources(w http.ResponseWriter, r *http.Request, v *visitor)
 
 // bulkChange is one change to many sources.
 type bulkChange struct {
-	IDs      []string `json:"ids"`
-	Folder   *string  `json:"folder"`
-	Every    *int     `json:"every"`
-	Weight   *int     `json:"weight"`
-	Pages    *string  `json:"pages"`
-	Proxy    *bool    `json:"proxy"`
-	Notify   *bool    `json:"notify"`
-	Archive  *bool    `json:"archive"`
-	Unfollow bool     `json:"unfollow"`
+	IDs    []string `json:"ids"`
+	Folder *string  `json:"folder"`
+	Every  *int     `json:"every"`
+	Weight *int     `json:"weight"`
+	Pages  *string  `json:"pages"`
+	// TextService is the address of the person's own service for the whole text, with {url}; empty for none.
+	TextService *string `json:"textService"`
+	Proxy       *bool   `json:"proxy"`
+	Notify      *bool   `json:"notify"`
+	Archive     *bool   `json:"archive"`
+	Unfollow    bool    `json:"unfollow"`
 }
 
 func (s *Server) changeSources(ctx context.Context, in bulkChange) error {
 	changes := 0
-	for _, set := range []bool{in.Folder != nil, in.Every != nil, in.Weight != nil, in.Pages != nil, in.Proxy != nil, in.Notify != nil, in.Archive != nil, in.Unfollow} {
+	for _, set := range []bool{in.Folder != nil, in.Every != nil, in.Weight != nil, in.Pages != nil, in.TextService != nil, in.Proxy != nil, in.Notify != nil, in.Archive != nil, in.Unfollow} {
 		if set {
 			changes++
 		}
@@ -200,6 +202,9 @@ func (s *Server) changeSources(ctx context.Context, in bulkChange) error {
 			return errNoProxy
 		}
 	}
+	if in.TextService != nil && s.Demo {
+		return errDemoChange
+	}
 	if in.Notify != nil && s.Demo {
 		return errDemoNotify
 	}
@@ -213,6 +218,14 @@ func (s *Server) changeSources(ctx context.Context, in bulkChange) error {
 			return errNotFound
 		}
 	}
+	if in.TextService != nil {
+		*in.TextService = strings.TrimSpace(*in.TextService)
+		if *in.TextService != "" {
+			if err := s.textService(ctx, *in.TextService, in.IDs); err != nil {
+				return err
+			}
+		}
+	}
 	for _, id := range in.IDs {
 		var err error
 		switch {
@@ -224,6 +237,8 @@ func (s *Server) changeSources(ctx context.Context, in bulkChange) error {
 			err = s.Store.SetPickWeight(ctx, id, *in.Weight, s.Now())
 		case in.Pages != nil:
 			err = s.Store.ChoosePages(ctx, id, pages)
+		case in.TextService != nil:
+			err = s.Store.ChooseTextService(ctx, id, *in.TextService)
 		case in.Proxy != nil:
 			err = s.Store.ChooseProxy(ctx, id, *in.Proxy, s.Now())
 		case in.Notify != nil:
@@ -243,7 +258,7 @@ func (s *Server) changeSources(ctx context.Context, in bulkChange) error {
 	if in.Archive != nil && *in.Archive {
 		s.Fetcher.WakeArchives()
 	}
-	if pages == store.PagesAlways {
+	if pages == store.PagesAlways || in.TextService != nil && *in.TextService != "" {
 		s.wakePages()
 	}
 	return nil
