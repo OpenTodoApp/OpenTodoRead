@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **The iPhone app reads aloud in silent mode too,** as episodes already did. It needs the next version of the app
+  ([#320](https://github.com/OpenTodoApp/OpenTodoRead/issues/320)).
+- **From the demo to your own server, in the phone apps.** The demo has **Use your own server**, and the sign-in page **Change server**, so
+  the app need not be installed again. It needs the next version of the apps
+  ([#321](https://github.com/OpenTodoApp/OpenTodoRead/issues/321)).
+
 ## 0.13.0 - 2027-01-01
 
 - **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no

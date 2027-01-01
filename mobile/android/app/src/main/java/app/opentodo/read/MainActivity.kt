@@ -68,7 +68,7 @@ class MainActivity : ComponentActivity() {
             // Two fingers zoom only if the page lets them (its viewport, web/src/theme/zoom.ts); no +/- buttons.
             settings.builtInZoomControls = true
             settings.displayZoomControls = false
-            settings.userAgentString = settings.userAgentString + " OpenTodoRead-Android/" + appVersion() + SystemSignIn.MARK + News.MARK
+            settings.userAgentString = settings.userAgentString + " OpenTodoRead-Android/" + appVersion() + SystemSignIn.MARK + News.MARK + Bridge.SERVER_MARK
             webViewClient = Client()
             webChromeClient = Chrome()
             // A file the server sends (OPML, the memory's export, a backup) goes to the save dialog; nothing from
@@ -91,6 +91,7 @@ class MainActivity : ComponentActivity() {
                         Prefs.setBars(this, color)
                         Bars.apply(window, root, color)
                     } ?: News.parse(data)?.let { notify(it) }
+                    ?: Bridge.wantsServer(data).takeIf { it }?.let { changeServer() }
                     ?: Bridge.receive(applicationContext, data)
             }
         }

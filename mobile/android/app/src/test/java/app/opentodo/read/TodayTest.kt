@@ -24,6 +24,8 @@ class TodayTest {
     fun anythingElseIsNothing() {
         assertNull(Today.parse("""{"v":2,"kind":"today","picks":[]}"""))
         assertNull(Today.parse("""{"v":1,"kind":"signed-out"}"""))
+        assertEquals(true, Bridge.wantsServer("""{"v":1,"kind":"server"}"""))
+        assertEquals(false, Bridge.wantsServer("""{"v":1,"kind":"signed-out"}"""))
         assertNull(Today.parse("not json"))
         assertNull(Today.parse("""{"v":1,"kind":"today","picks":[{"title":"no id"}]}"""))
         assertEquals("signed-out", Today.kind("""{"v":1,"kind":"signed-out"}"""))

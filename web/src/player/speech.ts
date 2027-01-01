@@ -1,6 +1,7 @@
 import type { Item } from '../api'
 import { textMap } from '../memory/marks'
 import { languageOf } from './language'
+import type { Voices } from './appVoice'
 
 // An article said aloud by the device's own voice. It looks to the player like a sound element, so an article is
 // heard with the same player as an episode. Its seconds are a guess from the length of the text, at speed 1.
@@ -35,7 +36,7 @@ const voiceKey = (lang: string) => `otr.voice.${lang}`
 /** Some browsers cut what lasts longer than about 15 seconds. */
 const LONGEST = 180
 
-export function createSpeech(synth: SpeechSynthesis = window.speechSynthesis): Speech {
+export function createSpeech(synth: Voices = window.speechSynthesis): Speech {
   const events = new EventTarget()
   const fire = (name: string) => events.dispatchEvent(new Event(name))
   let units: Unit[] = []

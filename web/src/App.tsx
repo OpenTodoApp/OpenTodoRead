@@ -9,6 +9,7 @@ import { forgetCopy, useCopy } from './offline/copy'
 import { tellPlace } from './offline/reads'
 import { createPlayer, type Player } from './player/player'
 import { PlayerBar, playerRoom } from './player/PlayerBar'
+import { appSpeaks, createAppVoice } from './player/appVoice'
 import { createSpeech } from './player/speech'
 import { createQueue } from './player/queue'
 import { QueueContext } from './player/useQueue'
@@ -122,7 +123,7 @@ function Playing({
         half: async () => (await api.items({ show: 'listening' })).items,
         item: async (id) => (await api.itemAhead(id)).item,
       },
-      'speechSynthesis' in window ? createSpeech() : null,
+      appSpeaks() ? createSpeech(createAppVoice()) : 'speechSynthesis' in window ? createSpeech() : null,
     ),
   )
   const [queue] = useState(() => createQueue(player, api))
