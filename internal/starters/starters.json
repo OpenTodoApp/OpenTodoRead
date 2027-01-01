@@ -1,6 +1,7 @@
 [
  {
   "id": "technology",
+  "about": "software computers programming artificial intelligence internet security",
   "name": {
    "en": "Technology",
    "it": "Tecnologia",
@@ -78,6 +79,7 @@
  },
  {
   "id": "science",
+  "about": "science physics biology medical research mathematics",
   "name": {
    "en": "Science",
    "it": "Scienza",
@@ -143,6 +145,7 @@
  },
  {
   "id": "space",
+  "about": "space astronomy planets NASA rocket telescope",
   "name": {
    "en": "Space",
    "it": "Spazio",
@@ -202,6 +205,7 @@
  },
  {
   "id": "world",
+  "about": "politics government president war elections country",
   "name": {
    "en": "World",
    "it": "Mondo",
@@ -267,6 +271,7 @@
  },
  {
   "id": "design",
+  "about": "art design architecture museum exhibition photography",
   "name": {
    "en": "Art and design",
    "it": "Arte e design",
@@ -320,6 +325,7 @@
  },
  {
   "id": "books",
+  "about": "books novels literature philosophy writers essays",
   "name": {
    "en": "Books and ideas",
    "it": "Libri e idee",
@@ -391,6 +397,7 @@
  },
  {
   "id": "nature",
+  "about": "climate nature wildlife environment energy forests",
   "name": {
    "en": "Nature and climate",
    "it": "Natura e clima",
@@ -438,6 +445,7 @@
  },
  {
   "id": "history",
+  "about": "history ancient medieval historians empire century",
   "name": {
    "en": "History",
    "it": "Storia",
@@ -473,6 +481,7 @@
  },
  {
   "id": "cooking",
+  "about": "recipes cooking food restaurant baking",
   "name": {
    "en": "Cooking",
    "it": "Cucina",

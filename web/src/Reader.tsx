@@ -1760,6 +1760,17 @@ export function Reader({
                 void followed.reload()
               }}
               onPicking={setOnSky}
+              followed={sources.map((s) => s.id).join()}
+              onSubject={demo ? undefined : findSites}
+              onStart={(id) =>
+                void api.starters(lang).then(
+                  (r) => {
+                    const subject = r.subjects.find((s) => s.id === id)
+                    if (subject) setAdding({ subject })
+                  },
+                  () => setProblem(words.offline),
+                )
+              }
               onMenu={() => setMenu(true)}
               onOut={onOut}
             />

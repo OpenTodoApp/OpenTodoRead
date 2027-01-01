@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **The universe of your sources.** Choose **Sources** in the Galaxy, and every article flies into the source it comes from: each source is a small
+  galaxy in the colours of what it writes about, near those that write about the same. Beside it, Read names the sources that carry the same news, the
+  subjects only one or two of them write about, and some they hardly touch, with sources to begin from. Choose a source, or draw around many, to move
+  them to a folder, change their room in your five or stop following them.
+- *For scripts and agents:* `GET /api/v1/galaxy/sources`, `otr galaxy -sources` and the tool `source_map`.
 - **Work from the Galaxy.** Draw around some stars and mark those articles read, keep them or put them in a collection, all at once and
   with a way back. Colour the map by theme, collection or source; come closer, and the stars open into cards with titles and pictures.
   A collection shows the articles close to it that you have not filed yet, and a theme becomes a collection in one move. On a phone the

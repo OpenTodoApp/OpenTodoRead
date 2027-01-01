@@ -30,12 +30,7 @@ func showThemes(ctx context.Context, c *client, path string, out io.Writer) erro
 	if err := c.call(ctx, "GET", path, nil, &v); err != nil {
 		return err
 	}
-	switch v.State {
-	case "making":
-		fmt.Fprintln(out, "The map is being drawn: ask again in a few seconds.")
-		return nil
-	case "few":
-		fmt.Fprintln(out, "There are not enough articles yet to find themes in them.")
+	if noMap(v.State, out) {
 		return nil
 	}
 	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
@@ -48,6 +43,94 @@ func showThemes(ctx context.Context, c *client, path string, out io.Writer) erro
 		fmt.Fprintf(tw, "%d\t%d\t%d\t%d\t%s%s\n", t.ID, t.Articles, t.Unread, t.Kept, in, t.name())
 	}
 	return tw.Flush()
+}
+
+// noMap says why there is no map yet, if there is none.
+func noMap(state string, out io.Writer) bool {
+	switch state {
+	case "making":
+		fmt.Fprintln(out, "The map is being drawn: ask again in a few seconds.")
+	case "few":
+		fmt.Fprintln(out, "There are not enough articles yet to find themes in them.")
+	default:
+		return false
+	}
+	return true
+}
+
+// showWorlds prints the sources with what they write about, then what stands out among them.
+func showWorlds(ctx context.Context, c *client, out io.Writer) error {
+	type ref struct {
+		ID, Name string
+		Articles int
+	}
+	var v struct {
+		State   string
+		Sources []struct {
+			ID, Name string
+			Articles int
+			Recent   int
+			Themes   []struct{ Names []string }
+			Like     []ref
+			Same     []ref
+		}
+		Leaning []struct {
+			Names   []string
+			Sources []ref
+		}
+		Far []ref
+	}
+	if err := c.call(ctx, "GET", "/api/v1/galaxy/sources", nil, &v); err != nil {
+		return err
+	}
+	if noMap(v.State, out) {
+		return nil
+	}
+	named := func(refs []ref, most int) string {
+		var names []string
+		for _, r := range refs[:min(most, len(refs))] {
+			names = append(names, r.Name)
+		}
+		return strings.Join(names, ", ")
+	}
+	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+	fmt.Fprintln(tw, "\tARTICLES\tSOURCE\tWRITES ABOUT\tMOST LIKE IT")
+	for _, s := range v.Sources {
+		var about []string
+		for _, t := range s.Themes {
+			if len(t.Names) > 0 && len(about) < 3 {
+				about = append(about, t.Names[0])
+			}
+		}
+		fmt.Fprintf(tw, "%s\t%d\t%s\t%s\t%s\n", s.ID, s.Articles, s.Name, strings.Join(about, ", "), named(s.Like, 2))
+	}
+	if err := tw.Flush(); err != nil {
+		return err
+	}
+	said := ""
+	part := func(title, line string) {
+		if said != title {
+			fmt.Fprintf(out, "\n%s\n", title)
+			said = title
+		}
+		fmt.Fprintln(out, "  "+line)
+	}
+	for _, s := range v.Sources {
+		for _, o := range s.Same {
+			part("The same news, in the last 30 days", fmt.Sprintf("%d of %d articles of %s are in %s too", o.Articles, s.Recent, s.Name, o.Name))
+		}
+	}
+	for _, l := range v.Leaning {
+		who := "nobody for three months"
+		if len(l.Sources) > 0 {
+			who = named(l.Sources, 2)
+		}
+		part("On one or two sources", strings.Join(l.Names, ", ")+": "+who)
+	}
+	if len(v.Far) > 0 {
+		part("They hardly write about (otr starters has sources)", named(v.Far, len(v.Far)))
+	}
+	return nil
 }
 
 // showTheme prints a theme and its articles.

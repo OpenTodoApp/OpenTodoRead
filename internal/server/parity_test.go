@@ -258,6 +258,7 @@ var ways = map[string]way{
 	"GET /api/v1/galaxy/search":           {only: "which stars the app lights; list_articles, ask_articles and search_memory search"},
 	"GET /api/v1/galaxy/articles":         {only: "what a list says of the stars the app is close to; list_articles and otr list give articles"},
 	"GET /api/v1/galaxy/close":            {mcp: "article_themes", cli: "galaxy"},
+	"GET /api/v1/galaxy/sources":          {mcp: "source_map", cli: "galaxy"},
 	"GET /api/v1/galaxy/themes":           {mcp: "article_themes", cli: "galaxy"},
 	"GET /api/v1/galaxy/themes/{id}":      {mcp: "article_themes", cli: "galaxy"},
 	"GET /api/v1/stats":                   {mcp: "reading_stats", cli: "stats"},

@@ -109,12 +109,16 @@ from the tokens. The pictures are covers (`Cover`, an initial where there is non
 large play button is for one episode in a page, a row has the outlined one.
 
 The galaxy (`web/src/galaxy`, built on 2026-12-24 without a proposal, as the maintainer asked) is one canvas behind a list. A
-group (a theme, a collection or a source) has one of the accent hues; what is read is faint and what is kept has a ring, so that no
+group (a theme or a collection) has one of the accent hues; what is read is faint and what is kept has a ring, so that no
 meaning is in a hue alone. Names, then smaller groups, then articles on cards show the closer one looks, and none covers another.
 Everything the canvas can choose or do is beside it too, which is how a screen reader goes through it. Since 2027-01-01 it is a
 place to work from: drawing around stars selects them and brings the `SelectionBar` of every list; an article has its `EntryBar`. On
 a phone what is beside the sky is a `SkySheet` over its foot, with three heights; the sky knows how much is covered and lands its
 flights, names and cards in the rest.
+By source (2027-01-01), the same stars move into their source (`worlds.ts`), whose arms keep the colours of the themes: with a hundred
+sources a colour each would say nothing. There what stands out is lines, rings and places: a line for sources that are alike, in the
+accent when they carry the same news; an empty ring for one that is silent; a dotted ring with a plus, out of the map, for a subject to
+begin. A name never lies over another source: it waits for a closer look. `Bulk` of the Sources page, `brief`, changes them.
 
 The reader is "Quiete" (proposal C, chosen on 2026-12-20): the list beside the sidebar, its search, pills above the list
 on phones (on a computer for one source or folder, whose read articles the sidebar has no place for), the article in large type. `web/src/Reader.tsx` holds the state; the pieces in `web/src/reader/` only draw

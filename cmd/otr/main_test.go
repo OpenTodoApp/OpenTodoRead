@@ -171,6 +171,8 @@ func TestCLI(t *testing.T) {
 			_, _ = io.WriteString(w, `{"preview":{"url":"https://c.test/feed","title":"Ocean Daily","perDay":2.4,"minutes":3,"articles":[{"title":"Whales sing","published":"2026-12-21T10:00:00Z"}],"folder":"Natura","alike":["Whale Notes"],"cites":[{"site":"example.org","times":6}],"following":false}}`)
 		case r.URL.Path == "/api/v1/galaxy/themes":
 			_, _ = io.WriteString(w, `{"state":"ready","themes":[{"id":4,"parent":-1,"names":["Whales","Ocean"],"articles":12,"unread":5,"kept":1},{"id":9,"parent":4,"names":["Calves"],"articles":8,"unread":2,"kept":0}]}`)
+		case r.URL.Path == "/api/v1/galaxy/sources":
+			_, _ = io.WriteString(w, `{"state":"ready","sources":[{"id":"s1","name":"Ocean Daily","articles":12,"recent":8,"themes":[{"id":4,"names":["Whales"],"articles":12}],"like":[{"id":"s2","name":"Sea Notes","close":0.9,"themes":[4]}],"same":[{"id":"s2","name":"Sea Notes","articles":6}]}],"leaning":[{"themes":[9],"names":["Calves"],"sources":[{"id":"s1","name":"Ocean Daily"}]},{"themes":[],"collection":"Bread","names":["Bread"],"sources":[]}],"far":[{"id":"space","name":"Space"}]}`)
 		case r.URL.Path == "/api/v1/galaxy/close" && r.URL.Query().Get("collection") == "Sea life":
 			_, _ = io.WriteString(w, `{"articles":[{"id":33,"title":"Whales rest","source":"Ocean Daily","published":"2026-12-20T10:00:00Z","ties":4}]}`)
 		case r.URL.Path == "/api/v1/galaxy/themes/4":
@@ -600,6 +602,15 @@ func TestCLI(t *testing.T) {
 	}
 	if out, err := do("galaxy", "-label", "Sea life"); err != nil || !strings.Contains(out, "Whales rest") {
 		t.Fatalf("galaxy -label: %q %v", out, err)
+	}
+	worlds, err := do("galaxy", "-sources")
+	for _, want := range []string{"Ocean Daily  Whales", "Sea Notes", "6 of 8 articles of Ocean Daily are in Sea Notes too", "Calves: Ocean Daily", "Bread: nobody for three months", "Space"} {
+		if err != nil || !strings.Contains(worlds, want) {
+			t.Fatalf("galaxy -sources without %q: %q %v", want, worlds, err)
+		}
+	}
+	if _, err := do("galaxy", "-sources", "4"); err == nil {
+		t.Fatal("galaxy -sources took a theme")
 	}
 	if _, err := do("galaxy", "whales"); err == nil {
 		t.Fatal("galaxy took a word for a theme")

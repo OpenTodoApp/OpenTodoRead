@@ -528,6 +528,9 @@ var mcpTools = []schema{
 	{"name": "article_themes", "title": "The themes of the articles", "annotations": readOnly,
 		"description": "The themes the person's articles make by meaning (the galaxy in the app), with no AI: up to 12000 articles, everything kept and the newest of the last year. Without theme, every theme, the largest first and each followed by the smaller ones inside it (parent): its names (the words its articles share), articles, unread, kept, and weeks, how many came out in each of the last eight weeks, oldest first, to see what grows. With theme, its newest articles, at most 50, with near, the ids of those closest to each; a negative id is a kept thing whose article is gone (minus its id in the memory). The ids of themes change when the map is drawn again (made): list them just before asking for one. With collection, the articles close to that collection and not in it, at most 50, those tied to most of its articles first (ties): to propose what to file there with label_articles. state making: ask again in a few seconds; few: not enough articles yet.",
 		"inputSchema": object(nil, schema{"theme": schema{"type": "integer", "minimum": 0, "description": "The id of a theme from this tool."}, "collection": str("The name of a collection from list_labels.")})},
+	{"name": "source_map", "title": "The sources by what they write about", "annotations": readOnly,
+		"description": "How the person's sources stand to each other, with no AI, from the articles of the galaxy: each with the themes it writes about (ids and names of article_themes), those most like it (like: close from 0 to 1, and the themes they share), and how many of its articles of the last 30 days (recent) were on news another source had too (elsewhere), with those that had at least a quarter of them (same): two that mostly carry the same news are candidates to keep only one. leaning: the person's collections and the themes that one or two sources, or none any more, wrote about in the last 90 days; find_sources looks for more. far: subjects of starter_sources no source seems to write about; it can only name those ten, so never say that the person misses nothing else. Propose, and let the person choose, before changing a source with change_sources. state making: ask again in a few seconds; few: not enough articles yet.",
+		"inputSchema": object(nil, schema{"lang": schema{"type": "string", "enum": []string{"en", "it"}, "description": "The language of far. Default en."}})},
 	{"name": "set_ai_prices", "title": "Set what the AI costs", "annotations": changes,
 		"description": "Keeps the price of a million tokens in and out of each AI model, by the model's name, replacing all the prices there were: reading_stats counts the cost with them. Only with prices the person gives or confirms.",
 		"inputSchema": object([]string{"prices"}, schema{"prices": schema{"type": "object", "additionalProperties": object([]string{"in", "out"}, schema{"in": schema{"type": "number", "minimum": 0}, "out": schema{"type": "number", "minimum": 0}})}})},
@@ -1728,6 +1731,12 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return s.themesOf(ctx)
 		}
 		return s.themeOf(ctx, *in.Theme, galaxyListed)
+	case "source_map":
+		var in struct{ Lang string }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		return s.worlds(ctx, in.Lang)
 	case "set_ai_prices":
 		var in struct{ Prices map[string]cost }
 		if err := decode(&in); err != nil {

@@ -3541,6 +3541,265 @@
         ]
       }
     },
+    "/api/v1/galaxy/sources": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getGalaxySources",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "lang",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "far": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "x",
+                          "y"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "leaning": {
+                      "items": {
+                        "properties": {
+                          "articles": {
+                            "type": "integer"
+                          },
+                          "collection": {
+                            "type": "string"
+                          },
+                          "kept": {
+                            "type": "integer"
+                          },
+                          "names": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "sources": {
+                            "items": {
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "themes": {
+                            "items": {
+                              "type": "integer"
+                            },
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "articles",
+                          "kept",
+                          "names",
+                          "sources",
+                          "themes"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "made": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "sources": {
+                      "items": {
+                        "properties": {
+                          "articles": {
+                            "type": "integer"
+                          },
+                          "elsewhere": {
+                            "type": "integer"
+                          },
+                          "folder": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "like": {
+                            "items": {
+                              "properties": {
+                                "close": {
+                                  "type": "integer"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "themes": {
+                                  "items": {},
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "close",
+                                "id",
+                                "name",
+                                "themes"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "recent": {
+                            "type": "integer"
+                          },
+                          "same": {
+                            "items": {
+                              "properties": {
+                                "articles": {
+                                  "type": "integer"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "articles",
+                                "id",
+                                "name"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "size": {
+                            "type": "number"
+                          },
+                          "themes": {
+                            "items": {
+                              "properties": {
+                                "articles": {
+                                  "type": "integer"
+                                },
+                                "id": {
+                                  "type": "integer"
+                                },
+                                "names": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "articles",
+                                "id",
+                                "names"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "articles",
+                          "elsewhere",
+                          "folder",
+                          "id",
+                          "like",
+                          "name",
+                          "recent",
+                          "same",
+                          "size",
+                          "themes",
+                          "x",
+                          "y"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "state": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "far",
+                    "leaning",
+                    "sources",
+                    "state"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "The sources followed as a map: each made of its articles in the galaxy, near those that write about the same. Each says what it writes about (`themes`), which are most `like` it (`close`, 0 to 1), how many of its articles of the last 30 days (`recent`) were on news another source had too (`elsewhere`) and which had at least a quarter of them (`same`). `leaning` are the collections and themes that one or two sources, or none any more, wrote about in the last 90 days; `far` the subjects of `GET /api/v1/sources/starters` that no source seems to write about, from the titles of their articles. `lang` is the language of `far`.",
+        "tags": [
+          "Galaxy"
+        ]
+      }
+    },
     "/api/v1/galaxy/themes": {
       "get": {
         "description": "Signed in, with a session or a token.",

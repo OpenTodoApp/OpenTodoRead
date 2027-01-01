@@ -226,6 +226,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr galaxy [THEME]       the themes your articles make by meaning, with how many are unread and kept; with its number,
                            the articles of a theme
   otr galaxy -label NAME   articles close to that collection and not in it, to file there with otr change label
+  otr galaxy -sources      your sources by what they write about: the most alike, those that carry the same news, the
+                           subjects only one or two write about and those they hardly write about
   otr stats [-period 7|30|365|all]   what came in, what you opened and kept, your sources, memory and AI, and what
                            stands out; nothing is counted outside your server
   otr stats -prices MODEL=IN:OUT…   what a million tokens in and out of each AI model cost you, to count the cost
@@ -618,6 +620,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	care := fs.String("care", "", "")
 	mend := fs.Bool("mend", false, "")
 	tidy := fs.Bool("tidy", false, "")
+	bySource := fs.Bool("sources", false, "")
 	unfollow := fs.Bool("unfollow", false, "")
 	var folder *string
 	var every, weight *int
@@ -1828,6 +1831,15 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	case "galaxy":
 		if len(words) > 1 {
 			return errors.New("otr galaxy takes at most the number of a theme")
+		}
+		if *bySource {
+			if len(words) > 0 || *label != "" {
+				return errors.New("otr galaxy -sources takes nothing else")
+			}
+			if *asJSON {
+				return raw("GET", "/api/v1/galaxy/sources", nil)
+			}
+			return showWorlds(ctx, c, out)
 		}
 		if *label != "" {
 			path := "/api/v1/galaxy/close?collection=" + url.QueryEscape(*label)

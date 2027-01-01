@@ -19,8 +19,10 @@ type Source struct {
 
 // Subject is a selection, by its name in a language of the app.
 type Subject struct {
-	ID      string
-	Name    string
+	ID   string
+	Name string
+	// About are words on the subject, to tell which sources write about it; empty for one that is no subject (podcasts).
+	About   string
 	Sources []Source
 }
 
@@ -29,6 +31,7 @@ var file []byte
 
 var all = func() (list []struct {
 	ID      string            `json:"id"`
+	About   string            `json:"about"`
 	Name    map[string]string `json:"name"`
 	Sources []Source          `json:"sources"`
 }) {
@@ -56,7 +59,7 @@ func For(lang string) []Subject {
 				others = append(others, src)
 			}
 		}
-		out = append(out, Subject{ID: s.ID, Name: name, Sources: slices.Concat(theirs, others)})
+		out = append(out, Subject{ID: s.ID, Name: name, About: s.About, Sources: slices.Concat(theirs, others)})
 	}
 	return out
 }

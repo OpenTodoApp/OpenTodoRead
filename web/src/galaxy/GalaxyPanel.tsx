@@ -19,12 +19,12 @@ import { decidable, itemOf, MANY } from './entries'
 import { isOf, isShown, isUnread, type By, type Group, type Shown, type StarHue } from './sky'
 
 /** How many articles a list beside the map shows, and how many more each time. */
-const LISTED = 60
+export const LISTED = 60
 
 /** What changes articles from the map: says whether it was done. */
 export type Change = (ids: number[], bulk: Bulk) => Promise<boolean>
 
-type Shared = {
+export type Shared = {
   words: Words
   lang: string
   hues: Map<number, StarHue>
@@ -36,12 +36,27 @@ type Shared = {
   onOver: (id: number | null) => void
 }
 
+/** What the map is by: its themes, the collections, or the sources, each a world of its articles. */
+export function ByControl({ words, by, onBy }: { words: Words; by: By; onBy: (by: By) => void }) {
+  return (
+    <div className="px-4 pb-2 lg:px-2 lg:pt-4">
+      <SegmentedControl
+        label={words.galaxy.by}
+        className="w-full max-lg:*:min-h-11"
+        value={by}
+        onChange={onBy}
+        options={(['theme', 'collection', 'source'] as const).map((id) => ({ id, label: words.galaxy.kinds[id] }))}
+      />
+    </div>
+  )
+}
+
 /** The groups of a kind, the largest first. */
 export function GroupList({
   words,
   lang,
   by,
-  onBy,
+  control,
   groups,
   free,
   shown,
@@ -51,7 +66,8 @@ export function GroupList({
   words: Words
   lang: string
   by: By
-  onBy: (by: By) => void
+  /** What chooses the kind. */
+  control: ReactNode
   groups: Group[]
   /** What is in no collection. */
   free: Group
@@ -65,15 +81,7 @@ export function GroupList({
   if (by === 'collection' && count(free) > 0 && some.length > 0) some.push(free)
   return (
     <section className="pb-3 max-lg:pt-1 lg:px-2">
-      <div className="px-4 pb-2 lg:px-2 lg:pt-4">
-        <SegmentedControl
-          label={w.by}
-          className="w-full max-lg:*:min-h-11"
-          value={by}
-          onChange={onBy}
-          options={(['theme', 'collection', 'source'] as const).map((id) => ({ id, label: w.kinds[id] }))}
-        />
-      </div>
+      {control}
       {by === 'collection' && groups.length === 0 && (
         <div className="flex flex-col items-start gap-3 px-5 py-4 lg:px-2">
           <p className="text-body text-muted">{w.noCollections}</p>
@@ -137,7 +145,7 @@ export function GroupPanel({
   onGroup: (id: string) => void
   onPickAll: (ids: number[]) => void
   onChange: Change
-  /** Opens the list of a source or a collection, out of the map. */
+  /** Opens the list of a collection, out of the map. */
   onList?: () => void
 }) {
   const { words } = shared
@@ -502,7 +510,7 @@ function where(s: GalaxyStar, lang: string) {
 }
 
 /** Buttons one after the other: on a phone in one line that slides, so that the articles stay in sight. */
-const strip =
+export const strip =
   'flex flex-wrap gap-2 max-lg:-mx-5 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-5 max-lg:[scrollbar-width:none] *:shrink-0'
 
 const Back = ({ words, onBack }: { words: Words; onBack: () => void }) => (
@@ -517,7 +525,7 @@ const Back = ({ words, onBack }: { words: Words; onBack: () => void }) => (
   </Button>
 )
 
-function Head({
+export function Head({
   words,
   title,
   onBack,

@@ -1032,6 +1032,44 @@ export type GalaxyStar = {
   near: number[]
 }
 
+/** The map of the sources: each is a world of its articles, near those that write about the same. */
+export type Worlds = {
+  state: Galaxy['state']
+  made?: string
+  sources: World[]
+  leaning: Leaning[]
+  /** Read's own selections on subjects the sources hardly write about, out of the map. */
+  far: { id: string; name: string; x: number; y: number }[]
+}
+export type World = {
+  id: string
+  name: string
+  folder: string
+  x: number
+  y: number
+  /** How far its edge is from its middle. */
+  size: number
+  articles: number
+  /** What it writes about most, by the themes of the map. */
+  themes: { id: number; names: string[]; articles: number }[]
+  /** Those that write about the same, the most alike first, with the themes they share. */
+  like: { id: string; name: string; close: number; themes: number[] }[]
+  /** Its articles of the last 30 days, and those of them on news another source had too. */
+  recent: number
+  elsewhere: number
+  /** Those that had a good part of its news, with how much. */
+  same: { id: string; name: string; articles: number }[]
+}
+/** A collection, or some themes, that one or two sources write about, or none any more. */
+export type Leaning = {
+  themes: number[]
+  collection?: string
+  names: string[]
+  articles: number
+  kept: number
+  sources: { id: string; name: string }[]
+}
+
 /** What names a list of articles. */
 export type Listed = {
   show: Show
@@ -1366,6 +1404,7 @@ export const api = {
   galaxy: () => call<Galaxy>('GET', '/api/v1/galaxy'),
   /** The stars a search is about, best first: an article's id, or minus that of a kept thing. */
   /** What a list says of some of its articles: 60 at most. */
+  worlds: (lang: string) => call<Worlds>('GET', `/api/v1/galaxy/sources?lang=${encodeURIComponent(lang)}`),
   galaxyArticles: (ids: number[]) => call<{ items: Item[] }>('GET', `/api/v1/galaxy/articles?ids=${ids.join(',')}`),
   /** The articles close to a collection that are not in it, those with the most ties to it first. */
   closeTo: (collection: string) =>

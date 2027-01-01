@@ -11,15 +11,17 @@ import (
 type ToMap struct {
 	Item, Kept   int64
 	Title, Start string // Start is the beginning of its text
-	Vec          []byte
+	// Source is the source it came from, empty for what was kept.
+	Source string
+	Vec    []byte
 }
 
 // ToMap calls each with what has a vector of model: everything kept, then the newest articles published since then
 // that the person follows and did not keep, at most limit in all.
 func (s *Store) ToMap(ctx context.Context, model string, since time.Time, limit int, each func(ToMap)) error {
-	rows, err := s.rd.QueryContext(ctx, `SELECT * FROM (SELECT item_id, id, title, substr(text, 1, 240), vec FROM memory
+	rows, err := s.rd.QueryContext(ctx, `SELECT * FROM (SELECT item_id, id, title, substr(text, 1, 240), '', vec FROM memory
 		WHERE vec_model = ?1 AND vec IS NOT NULL ORDER BY kept_at DESC, id DESC LIMIT ?3)
-		UNION ALL SELECT * FROM (SELECT i.id, 0, i.title, substr(i.summary, 1, 240), v.vec FROM vectors v JOIN items i ON i.id = v.item_id
+		UNION ALL SELECT * FROM (SELECT i.id, 0, i.title, substr(i.summary, 1, 240), i.source_id, v.vec FROM vectors v JOIN items i ON i.id = v.item_id
 		JOIN subscriptions sub ON sub.source_id = i.source_id
 		WHERE v.model = ?1 AND i.published >= ?2 AND NOT `+isKept+` ORDER BY i.published DESC, i.id DESC LIMIT ?3)
 		LIMIT ?3`, model, since.Unix(), limit)
@@ -29,7 +31,7 @@ func (s *Store) ToMap(ctx context.Context, model string, since time.Time, limit 
 	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var m ToMap
-		if err := rows.Scan(&m.Item, &m.Kept, &m.Title, &m.Start, &m.Vec); err != nil {
+		if err := rows.Scan(&m.Item, &m.Kept, &m.Title, &m.Start, &m.Source, &m.Vec); err != nil {
 			return err
 		}
 		each(m)
@@ -81,4 +83,28 @@ func (s *Store) OnMap(ctx context.Context, items, kept []int64) ([]OnMap, error)
 		all = append(all, m)
 	}
 	return all, rows.Err()
+}
+
+// SourcesOnSameNews says, for each source followed, how many of its articles published since then are on a piece of news that
+// another source followed carried too: with each, and with any ("").
+func (s *Store) SourcesOnSameNews(ctx context.Context, since time.Time) (map[string]map[string]int, error) {
+	out := map[string]map[string]int{}
+	err := s.each(ctx, func(scan func(...any) error) error {
+		var id, other string
+		var n int
+		if err := scan(&id, &other, &n); err != nil {
+			return err
+		}
+		if out[id] == nil {
+			out[id] = map[string]int{}
+		}
+		out[id][other] = n
+		return nil
+	}, `WITH same AS (SELECT DISTINCT i.source_id AS mine, o.source_id AS theirs, i.id FROM items i
+		JOIN story_items a ON a.item_id = i.id JOIN story_items b ON b.story_id = a.story_id JOIN items o ON o.id = b.item_id
+		JOIN subscriptions x ON x.source_id = i.source_id JOIN subscriptions y ON y.source_id = o.source_id
+		WHERE i.published >= ? AND o.source_id != i.source_id)
+		SELECT mine, theirs, count(*) FROM same GROUP BY 1, 2
+		UNION ALL SELECT mine, '', count(DISTINCT id) FROM same GROUP BY 1`, since.Unix())
+	return out, err
 }
