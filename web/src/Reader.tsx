@@ -120,7 +120,7 @@ import { TextsWaiting } from './memory/TextsWaiting'
 import { GoBackOver } from './memory/GoBackOver'
 import { KeepPage } from './memory/KeepPage'
 import { Memory } from './memory/Memory'
-import { feel, useTodayForApp } from './appShell'
+import { canChangeServer, feel, useTodayForApp } from './appShell'
 import { PullToRefresh } from './reader/PullToRefresh'
 import { WhyThese } from './reader/WhyThese'
 import { useReach } from './offline/reach'
@@ -147,6 +147,7 @@ import { atOnce } from './settings/motion'
 import { go } from './settings/route'
 import { SettingsView } from './settings/SettingsView'
 import { Button, Problem, Resizer, Sheet } from './ui'
+import { ServerButton } from './ServerButton'
 import { WebsiteLink } from './WebsiteLink'
 
 /** The reader: OpenTodo's sidebar (design A), then the list as "Quiete" (search and, on a phone, pills on the canvas),
@@ -1809,7 +1810,11 @@ function Reading({
       {demo && (
         <div className="flex items-center justify-center gap-3 bg-warning-soft px-4 py-1.5 text-meta text-on-warning-soft">
           <p role="status">{words.demo}</p>
-          <WebsiteLink className="ui-btn--sm shrink-0" />
+          {canChangeServer() ? (
+            <ServerButton label={words.ownServer} size="sm" />
+          ) : (
+            <WebsiteLink className="ui-btn--sm shrink-0" />
+          )}
         </div>
       )}
       <div className="flex w-full flex-1 lg:min-h-0">

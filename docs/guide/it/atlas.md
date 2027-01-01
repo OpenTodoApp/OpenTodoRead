@@ -6,7 +6,7 @@ Si apre in alto in **Esplora**, e con `g` e poi `a`.
 
 ## La mappa
 
-- I nomi che stanno in più articoli, ognuno vicino a quelli con cui compare. Il colore del punto dice che cos’è: una persona, un’organizzazione, un luogo. Grigio vuol dire che Read non lo sa.
+- I nomi che stanno in più articoli, ognuno vicino a quelli con cui compare. Il colore del punto dice che cos’è: una persona, un’organizzazione, un luogo. Senza punto vuol dire che Read non lo sa.
 - Sul computer, punta un nome per vedere i suoi legami.
 - **Trova un nome** lo trova da come comincia una delle sue parole. Lo fa anche la ricerca della libreria.
 

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { api, Refusal, type Person, type Status } from './api'
 import type { Words } from './i18n/words'
 import { LINKS } from './links'
+import { ServerButton } from './ServerButton'
 import { FEEDBACK_EMAIL } from './settings/feedback'
 import { canSignIn, START, useEnded } from './signin'
 import { Button, Field, Logo, Problem } from './ui'
@@ -82,6 +83,7 @@ export function Gate({ words, status, onIn }: { words: Words; status: Status; on
         <Button variant="primary" disabled={busy} onClick={() => run(null, api.demo)}>
           {words.tryDemo}
         </Button>
+        <ServerButton label={words.ownServer} size="md" />
         <WebsiteLink className="ui-btn--md" />
       </Frame>
     )
@@ -128,6 +130,7 @@ export function Gate({ words, status, onIn }: { words: Words; status: Status; on
             {words.create}
           </Button>
         </form>
+        <ServerButton label={words.changeServer} variant="ghost" />
       </Frame>
     )
   }
@@ -144,6 +147,7 @@ export function Gate({ words, status, onIn }: { words: Words; status: Status; on
         ) : (
           <p className="text-muted">{words.ssoInBrowser(sso.name)}</p>
         )}
+        <ServerButton label={words.changeServer} variant="ghost" />
       </Frame>
     )
   }
@@ -178,6 +182,7 @@ export function Gate({ words, status, onIn }: { words: Words; status: Status; on
           {words.signInWith(sso.name)}
         </a>
       )}
+      <ServerButton label={words.changeServer} variant="ghost" />
     </Frame>
   )
 }

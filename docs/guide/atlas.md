@@ -6,7 +6,7 @@ It opens at the top of **Explore**, and with `g` then `a`.
 
 ## The map
 
-- The names most articles have, each near those it appears with. The colour of its dot says what it is: a person, an organisation, a place. Grey means that Read cannot tell.
+- The names most articles have, each near those it appears with. The colour of its dot says what it is: a person, an organisation, a place. No dot means that Read does not know.
 - On a computer, point at a name to see its own ties.
 - **Find a name** finds it by how any of its words begins. So does the search of the library.
 

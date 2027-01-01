@@ -80,7 +80,7 @@ final class ClientIdentityTests: XCTestCase {
         var certificate = false
         var failed = false
         let shell = WebShell.Coordinator(origin: server.origin, failed: Binding(get: { failed }, set: { failed = $0 }),
-                                         certificate: Binding(get: { certificate }, set: { certificate = $0 }), offline: .constant(false))
+                                         certificate: Binding(get: { certificate }, set: { certificate = $0 }), offline: .constant(false), onChangeServer: {})
         let web = WKWebView(frame: .zero)
         let page = Page(done: expectation(description: "the refusal"), shell: shell)
         web.navigationDelegate = page
@@ -93,7 +93,7 @@ final class ClientIdentityTests: XCTestCase {
 
     /// nginx takes the connection, asks, and refuses with a page.
     func testARefusalThatIsAPage() {
-        let shell = WebShell.Coordinator(origin: "https://read.example.com", failed: .constant(false), certificate: .constant(false), offline: .constant(false))
+        let shell = WebShell.Coordinator(origin: "https://read.example.com", failed: .constant(false), certificate: .constant(false), offline: .constant(false), onChangeServer: {})
         func answer(_ host: String, _ status: Int) -> Bool {
             shell.refused(HTTPURLResponse(url: URL(string: "https://\(host)/")!, statusCode: status, httpVersion: nil, headerFields: nil)!)
         }

@@ -40,6 +40,23 @@ describe('Gate', () => {
     expect(website()?.getAttribute('target')).toBe('_blank')
   })
 
+  it('leads to another server in an app that can change it, from the demo and from signing in', () => {
+    const told: unknown[] = []
+    window.ReadApp = { postMessage: (m) => told.push(m) }
+    const change = (name: string) => screen.queryByRole('button', { name })
+    gate()
+    expect(change(en.changeServer)).toBeNull() // an older app
+    cleanup()
+    vi.stubGlobal('navigator', { userAgent: 'OpenTodoRead-Android/0.14.0 SignIn/1 Notify/1 Server/1' })
+    gate()
+    expect(change(en.changeServer)).toBeTruthy()
+    cleanup()
+    render(<Gate words={en} status={{ ...status, demo: true }} onIn={() => {}} />)
+    change(en.ownServer)!.click()
+    expect(told).toEqual(['{"v":1,"kind":"server"}'])
+    vi.unstubAllGlobals()
+  })
+
   it('offers the provider beside the password', () => {
     gate({ name: 'Authentik', only: false })
     expect(link()?.getAttribute('href')).toBe('/api/v1/oidc/start')
