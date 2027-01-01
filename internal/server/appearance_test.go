@@ -154,6 +154,15 @@ func TestOwnKeys(t *testing.T) {
 	if len(out["keys"].(map[string]any)) != 2 || out["readAtEnd"] != false {
 		t.Errorf("after another change %v", out)
 	}
+	// What an article does once it is decided on, and when another is opened after it.
+	if out["advance"] != true || out["readOnNext"] != false {
+		t.Errorf("at first %v, %v", out["advance"], out["readOnNext"])
+	}
+	out = b.must(200, "PATCH", "/api/v1/appearance", map[string]any{"advance": false, "readOnNext": true})
+	if out["advance"] != false || out["readOnNext"] != true || out["readAtEnd"] != false {
+		t.Errorf("after both %v", out)
+	}
+	b.must(400, "PATCH", "/api/v1/appearance", map[string]any{"advance": "maybe"})
 	if k := set(200, map[string][]string{}); len(k) != 0 {
 		t.Errorf("not back to the app's own: %v", k)
 	}

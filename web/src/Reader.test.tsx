@@ -1314,6 +1314,30 @@ describe('Reader', () => {
     expect(calls.some((c) => c.method === 'PUT' && /^\/api\/v1\/items\/\d+\/labels\/Sea$/.test(c.url))).toBe(true)
   })
 
+  it('adds anything from the plus of the sidebar: a source, files, or what was copied', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    const add = async (what: string) => {
+      fireEvent.click(await sidebar().findByRole('button', { name: en.add }))
+      fireEvent.click(within(await screen.findByRole('dialog', { name: en.add })).getByRole('button', { name: what }))
+    }
+    await add(en.addFollow)
+    fireEvent(await screen.findByRole('dialog', { name: en.addSource }), new Event('close'))
+
+    const type = 'text/plain'
+    const read = async () => [{ types: [type], getType: async () => ({ text: async () => 'go.dev/blog' }) }]
+    Object.defineProperty(navigator, 'clipboard', { value: { read }, configurable: true })
+    await add(en.addPaste)
+    expect(((await screen.findByLabelText(en.addressOrText)) as HTMLTextAreaElement).value).toBe('go.dev/blog')
+    fireEvent(screen.getByRole('dialog', { name: en.savePage }), new Event('close'))
+
+    const files = [new File(['PK'], 'The harbour.epub'), new File(['Tides'], 'Tides.md')]
+    fireEvent.change(sidebar().getByLabelText(en.addFiles), { target: { files } })
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/files?name=Tides.md')).toBe(true))
+    expect(calls.some((c) => c.url === '/api/v1/files?name=The%20harbour.epub')).toBe(true)
+    Reflect.deleteProperty(navigator, 'clipboard')
+  })
+
   it('brings a book to read later', async () => {
     const calls = server()
     history.replaceState(null, '', '/share?title=A+post&url=https%3A%2F%2Fexample.org%2Fpost')
@@ -1321,7 +1345,7 @@ describe('Reader', () => {
     fireEvent.click(await screen.findByRole('button', { name: new RegExp(en.shareLater) }))
     fireEvent.click(await screen.findByRole('button', { name: en.savePage }))
     const file = new File(['PK'], 'The harbour.epub')
-    fireEvent.change(screen.getByLabelText(new RegExp(en.saveFile)), { target: { files: [file] } })
+    fireEvent.change(screen.getByLabelText(en.chooseFiles), { target: { files: [file] } })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(calls.some((c) => c.url === '/api/v1/files?name=The%20harbour.epub')).toBe(true)
   })
@@ -1550,7 +1574,11 @@ describe('Reader', () => {
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     // No five, and none asked for: the first place is what is unread.
     expect(await screen.findByRole('heading', { level: 1, name: en.unread })).toBeTruthy()
-    expect(sidebar().getByRole('button', { name: en.unread }).getAttribute('aria-current')).toBe('page')
+    expect(
+      sidebar()
+        .getByRole('button', { name: /^Unread/ })
+        .getAttribute('aria-current'),
+    ).toBe('page')
     expect(calls.some((c) => c.url.startsWith('/api/v1/today'))).toBe(false)
 
     const tree = within(await sidebar().findByRole('navigation', { name: en.sources }))
@@ -1570,6 +1598,102 @@ describe('Reader', () => {
     await waitFor(() => expect(order()).toBe('{"folders":[{"folder":"Science","sources":["s2","s1"]}]}'))
     fireEvent.click(tree.getByRole('button', { name: en.byName }))
     await waitFor(() => expect(order()).toBe('{"folders":[]}'))
+    localStorage.clear()
+    settle(forgetAppearance)
+  })
+
+  /** Every unread article by date, with the counts, as a person who reads a whole list has it. */
+  async function readingOn(look: Record<string, boolean> = {}) {
+    const sent: [number, unknown][] = []
+    server()
+    const answer = globalThis.fetch
+    const articles = [1, 2, 3, 4].map((id) => ({
+      ...{ id, sourceId: 's1', source: 'Go', url: '', title: `Article ${id}`, summary: '', read: false, labels: [] },
+      published: '2026-12-20T10:00:00Z',
+    }))
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const json = (v: unknown) => new Response(JSON.stringify(v))
+      const one = articles.find((a) => url === `/api/v1/items/${a.id}`)
+      if (one && init?.method === 'PATCH') {
+        sent.push([one.id, JSON.parse(String(init.body))])
+        return json({})
+      }
+      if (one) return json({ item: { ...one, state: 'started', content: `<p>Text ${one.id}</p>` } })
+      if (url.startsWith('/api/v1/items?')) return json({ items: articles, order: 'newest', upTo: 4 })
+      if (url === '/api/v1/sources')
+        return json({
+          sources: [
+            { ...{ id: 's1', url: '', name: 'Go', title: '', siteUrl: '', folder: '', unread: 4 } },
+            { ...{ id: 'p1', url: '', name: 'Low Tide', title: '', siteUrl: '', folder: 'Shows' } },
+          ].map((of) => (of.id === 'p1' ? { ...of, podcast: true, unread: 2, episodes: 2 } : of)),
+        })
+      if (url === '/api/v1/pins') return json({ pins: [{ kind: 'folder', ref: 'Shows', name: 'Shows' }], chosen: true })
+      if (url === '/api/v1/appearance')
+        return json({
+          ...{ mode: 'system', light: 'builtin:opentodo-light', dark: 'builtin:opentodo-dark', accent: '', themes: [] },
+          ...{ sidebarFolders: true, fiveFirst: false, fiveAtATime: false, ...look },
+        })
+      return answer(url, init)
+    })
+    await settle(refreshAppearance)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click((await screen.findAllByText('Article 1'))[0])
+    const on = (n: number) => screen.findByRole('article', { name: `Article ${n}` })
+    const press = (n: number, name: string) =>
+      on(n).then((a) => fireEvent.click(within(a).getAllByRole('button', { name })[0]))
+    const states = () => sent.map(([id, body]) => `${id} ${(body as { state?: string }).state}`)
+    return { on, press, states }
+  }
+  const swipe = (at: Element, from: number, to: number, clientY = 300) => {
+    const touch = { pointerType: 'touch', pointerId: 1, isPrimary: true, clientY: 300 }
+    fireEvent.pointerDown(at, { ...touch, clientX: from })
+    fireEvent.pointerUp(at, { ...touch, clientX: to, clientY })
+  }
+
+  it('reads a whole list without going back to it, and says how many are left', async () => {
+    const { on, press, states } = await readingOn()
+    const first = within(await on(1))
+    expect(first.getByText(en.leftToRead(4))).toBeTruthy()
+    expect((first.getByRole('button', { name: en.shortcuts.previousArticle }) as HTMLButtonElement).disabled).toBe(true)
+    const side = within(document.querySelector<HTMLElement>('[data-sidebar]')!)
+    expect(side.getByRole('button', { name: /^Unread/ }).textContent).toContain('4')
+    expect(side.getByRole('button', { name: /^Podcasts/ }).textContent).toContain('2')
+    expect(side.getAllByRole('button', { name: /^Shows/ })[0].textContent).toContain('2')
+
+    // Going on and back says nothing of the article left behind.
+    await press(1, en.shortcuts.nextArticle)
+    await press(2, en.shortcuts.previousArticle)
+    await press(1, en.shortcuts.nextArticle)
+    await on(2)
+    expect(states()).toEqual([])
+    // What is decided opens the next, and is one less.
+    await press(2, en.skip)
+    expect(within(await on(3)).getByText(en.leftToRead(3))).toBeTruthy()
+
+    // A finger: to the next and back, not when it scrolls, nor on what scrolls sideways.
+    const text = async (n: number) => within(await on(n)).findByText(`Text ${n}`)
+    swipe(await text(3), 300, 180, 500)
+    swipe(await text(3), 300, 250)
+    expect(await on(3)).toBeTruthy()
+    swipe(await text(3), 300, 180)
+    swipe(await text(4), 180, 300)
+    swipe(await text(3), 300, 180)
+    // After the last one, the list.
+    await press(4, en.skip)
+    await waitFor(() => expect(screen.queryByRole('article', { name: /^Article/ })).toBeNull())
+    localStorage.clear()
+    settle(forgetAppearance)
+  })
+
+  it('marks an article read on going to the next, and goes back to the list once it is decided, for who asks', async () => {
+    const { on, press, states } = await readingOn({ readOnNext: true, advance: false })
+    await press(1, en.shortcuts.nextArticle)
+    await press(2, en.shortcuts.previousArticle)
+    await on(1)
+    expect(states()).toEqual(['1 read'])
+    await press(1, en.shortcuts.nextArticle)
+    await press(2, en.skip)
+    await waitFor(() => expect(screen.queryByRole('article', { name: /^Article/ })).toBeNull())
     localStorage.clear()
     settle(forgetAppearance)
   })
@@ -1723,6 +1847,41 @@ describe('Reader', () => {
     )
     fireEvent.click(own.getByRole('button', { name: en.podcasts }))
     await waitFor(() => expect(location.pathname).toBe('/podcasts'))
+  })
+
+  it('marks the episodes of every podcast heard, or those of one folder', async () => {
+    const calls = server()
+    const answer = globalThis.fetch
+    const source = { url: '', title: '', siteUrl: '', last: '2026-12-20T10:00:00Z' }
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url !== '/api/v1/sources') return answer(url, init)
+      const sources = [
+        { ...source, id: 'p1', name: 'Low Tide', podcast: true, folder: 'Sea', unread: 3, episodes: 3 },
+        { ...source, id: 'p2', name: 'High Tide', podcast: true, folder: '', unread: 2, episodes: 2 },
+        { ...source, id: 's1', name: 'Harbour news', folder: 'Sea', unread: 4 },
+      ]
+      return new Response(JSON.stringify({ sources }))
+    })
+    const marked = () =>
+      calls.filter((c) => c.url === '/api/v1/items/read').map((c) => JSON.parse(c.body!) as Record<string, unknown>)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await sidebar().findByRole('button', { name: en.podcasts }))
+    const page = within(await screen.findByRole('main', { name: en.podcasts }))
+    const ask = async () => {
+      fireEvent.click(await page.findByRole('button', { name: en.listOptions }))
+      fireEvent.click(await screen.findByRole('button', { name: en.markAllHeard }))
+      return within(await screen.findByRole('dialog', { name: en.markAllHeardAsk(5) }))
+    }
+    fireEvent.click((await ask()).getByRole('button', { name: en.markAllHeardSure(5) }))
+    await waitFor(() => expect(marked()).toHaveLength(1))
+    expect(marked()[0]).toMatchObject({ episodes: true })
+    expect(marked()[0].folder).toBeUndefined()
+
+    const dialog = await ask()
+    fireEvent.change(dialog.getByRole('combobox', { name: en.markWhich }), { target: { value: '1' } })
+    fireEvent.click(screen.getByRole('button', { name: en.markAllHeardSure(3) }))
+    await waitFor(() => expect(marked()).toHaveLength(2))
+    expect(marked()[1]).toMatchObject({ episodes: true, folder: 'Sea' })
   })
 
   const low = { id: 's1', name: 'Low Tide', podcast: true, last: '2026-12-20T10:00:00Z' }
@@ -2031,7 +2190,7 @@ describe('Reader', () => {
       await inList()
       fireEvent.click((await screen.findAllByRole('button', { name: /^Go 2/ }))[0])
       fireEvent.change(await screen.findByLabelText(en.newLabel), { target: { value: 'Weekend' } })
-      fireEvent.click(screen.getByRole('button', { name: en.add }))
+      fireEvent.click(within(screen.getByLabelText(en.newLabel).closest('form')!).getByRole('button', { name: en.add }))
       expect(await screen.findByRole('button', { name: en.removeLabel('Weekend') })).toBeTruthy()
       expect(sent(calls, 'PUT')).toEqual(['/api/v1/items/1/labels/Weekend'])
     })
@@ -2366,7 +2525,7 @@ describe('dragging an article', () => {
     await screen.findAllByText('Go 2')
     await drag('new-label')
     fireEvent.change(screen.getByLabelText(en.collectionName), { target: { value: 'Fresh' } })
-    fireEvent.click(screen.getByRole('button', { name: en.add }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: en.add }))
     await sent(calls, 'PUT', '/api/v1/items/1/labels/Fresh')
     await sent(calls, 'DELETE', '/api/v1/items/1/labels/later')
     expect(screen.getByText(en.movedCollection('later', 'Fresh'))).toBeTruthy()

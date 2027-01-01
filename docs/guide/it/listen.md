@@ -14,6 +14,8 @@ Il primo episodio ha il player intero: trascina la linea, vai indietro o avanti,
 
 **Segna come ascoltato** manda via un episodio con cui hai finito, anche a metà: esce dalla pagina, dal player e da **In coda**. È la spunta, il primo dei pulsanti che ogni episodio ha, qui e nella sua pagina. **Annulla** lo riporta. Gli altri lo rimandano, lo conservano o lo saltano, e i puntini lo mettono in una raccolta. La lente cerca solo tra gli episodi.
 
+Dopo settimane di assenza, **Segna tutti ascoltati**, dietro i tre puntini in alto, riparte da zero: i nuovi episodi di tutti i podcast, o di una cartella. Una cartella che ha anche articoli lo ha nel suo menu, accanto a **Segna tutto letto**, che non tocca gli episodi.
+
 ## La pagina di un podcast
 
 Ha quello che il podcast dice di sé e tutti i suoi episodi. **Ascolta** fa partire il primo che non hai ascoltato. Il resto è dietro i tre puntini in alto: **Prima i più vecchi**, per una storia raccontata in ordine, **Fissa nella barra laterale**, **Avvisami dei nuovi episodi**, **Segna tutti ascoltati**.

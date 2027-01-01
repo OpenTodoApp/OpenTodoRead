@@ -403,7 +403,7 @@ export const ShareOn: StoryObj = {
 export const MarkAll: StoryObj = {
   render: () => (
     <div className="h-dvh bg-canvas">
-      <MarkAllDialog words={words} title={words.everything} count={42} onYes={nothing} onClose={nothing} />
+      <MarkAllDialog words={words} of={[{ title: words.everything, count: 42 }]} onYes={nothing} onClose={nothing} />
     </div>
   ),
 }
@@ -792,6 +792,7 @@ export const CollectedList: StoryObj = {
           onPlace={nothing}
           onHome={nothing}
           onSearch={nothing}
+          onAdd={{ follow: nothing, save: nothing }}
           onSettings={nothing}
         />
       </div>
@@ -1129,6 +1130,7 @@ export const Sidebar: StoryObj = {
         onPlace={nothing}
         onHome={nothing}
         onSearch={nothing}
+        onAdd={{ follow: nothing, save: nothing }}
         onSettings={nothing}
       />
     </div>
@@ -1152,6 +1154,7 @@ export const SidebarWithFolders: StoryObj = {
         onPlace={nothing}
         onHome={nothing}
         onSearch={nothing}
+        onAdd={{ follow: nothing, save: nothing }}
         onSettings={nothing}
       />
     </div>
@@ -1232,6 +1235,7 @@ export const SidebarStrip: StoryObj = {
         onPlace={nothing}
         onHome={nothing}
         onSearch={nothing}
+        onAdd={{ follow: nothing, save: nothing }}
         onSettings={nothing}
       />
       <SidebarEdge words={words} strip onToggle={nothing} />

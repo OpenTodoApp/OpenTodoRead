@@ -1,8 +1,13 @@
-import type { Item } from '../api'
+import type { Item, Source } from '../api'
 import type { Words } from '../i18n/words'
 
 /** Whether the article has a sound to listen to. */
 export const isEpisode = (item: Item) => !!item.enclosureUrl && !!item.enclosureType?.toLowerCase().startsWith('audio/')
+
+/** The episodes of some sources not heard yet. */
+export const episodesIn = (list: Source[]) => list.reduce((n, s) => n + (s.episodes ?? 0), 0)
+/** The unread articles of some sources: episodes are in the podcasts' own place. */
+export const articlesIn = (list: Source[]) => list.reduce((n, s) => n + s.unread - (s.episodes ?? 0), 0)
 
 /** Why what is in the player does not play: the podcast's sound, the one made of an article, or the device's voice. */
 export const silent = (words: Words, item: Item) =>

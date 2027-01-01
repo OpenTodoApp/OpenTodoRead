@@ -130,12 +130,23 @@ describe('Appearance', () => {
       [en.newsOnce, 'newsOnce'],
       [en.welcomeBackSetting, 'welcomeBack'],
       [en.suggestions, 'suggestions'],
+      [en.advance, 'advance'],
     ] as const) {
       const it = await screen.findByRole('switch', { name })
       expect(it.getAttribute('aria-checked')).toBe('true')
       fireEvent.click(it)
       await waitFor(() => expect(kept[key]).toBe(false))
     }
+  })
+
+  it('marks an article read on going to the next only for who asks', async () => {
+    server()
+    history.replaceState(null, '', '/settings/appearance')
+    app()
+    const it = await screen.findByRole('switch', { name: en.readOnNext })
+    expect(it.getAttribute('aria-checked')).toBe('false')
+    fireEvent.click(it)
+    await waitFor(() => expect(kept.readOnNext).toBe(true))
   })
 
   it('goes back to what the server has when it refuses', async () => {

@@ -20,6 +20,7 @@ type look struct {
 	FiveAtATime, Suggestions  bool
 	ReadAtEnd, FiveFirst      bool
 	NewsOnce, WelcomeBack     bool
+	Advance, ReadOnNext       bool
 	Keys                      map[string][]string
 	Themes                    []struct{ ID, Name, Author, Kind string }
 }
@@ -48,7 +49,7 @@ func theme(ctx context.Context, c *client, words []string, file, rm string, swit
 		case "on", "off":
 			change[name] = v == "on"
 		default:
-			return errors.New("otr theme: -folders, -five, -suggest, -read-at-end, -five-first, -news-once and -welcome-back are on or off")
+			return errors.New("otr theme: -folders, -five, -suggest, -read-at-end, -five-first, -news-once, -welcome-back, -advance and -read-on-next are on or off")
 		}
 	}
 	switch {
@@ -121,8 +122,8 @@ func theme(ctx context.Context, c *client, words []string, file, rm string, swit
 		return err
 	}
 	onOff := map[bool]string{true: "on", false: "off"}
-	fmt.Fprintf(out, "Mode: %s\nAccent: %s\nFolders in the sidebar: %s\nFive at a time: %s\nSuggestions: %s\nRead at the end: %s\nOpens on the five of today: %s\nEach news once: %s\nWelcomes you back after days away: %s\n", l.Mode, cmp.Or(l.Accent, "the theme's"),
-		onOff[l.SidebarFolders], onOff[l.FiveAtATime], onOff[l.Suggestions], onOff[l.ReadAtEnd], onOff[l.FiveFirst], onOff[l.NewsOnce], onOff[l.WelcomeBack])
+	fmt.Fprintf(out, "Mode: %s\nAccent: %s\nFolders in the sidebar: %s\nFive at a time: %s\nSuggestions: %s\nRead at the end: %s\nOpens on the five of today: %s\nEach news once: %s\nWelcomes you back after days away: %s\nRead, Later and Skip open the next: %s\nGoing on marks read: %s\n", l.Mode, cmp.Or(l.Accent, "the theme's"),
+		onOff[l.SidebarFolders], onOff[l.FiveAtATime], onOff[l.Suggestions], onOff[l.ReadAtEnd], onOff[l.FiveFirst], onOff[l.NewsOnce], onOff[l.WelcomeBack], onOff[l.Advance], onOff[l.ReadOnNext])
 	for _, action := range slices.Sorted(maps.Keys(l.Keys)) {
 		fmt.Fprintf(out, "Key %s: %s\n", action, cmp.Or(strings.Join(l.Keys[action], ", "), "none"))
 	}

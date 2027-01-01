@@ -81,10 +81,10 @@ kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
 dependencies {
     // The platform and AndroidX only, no third-party code (as OpenTodo's shells: no network calls of their own).
     // androidx.activity: the Back dispatcher, which predictive back on Android 16 needs.
-    implementation("androidx.activity:activity:1.10.1")
+    implementation("androidx.activity:activity:1.13.1")
     // androidx.webkit: the bridge's web message listener, which only the server's own origin reaches.
     implementation("androidx.webkit:webkit:1.18.0")
     testImplementation("junit:junit:4.13.2")
     // The platform's org.json is a stub in unit tests; the real one reads the bridge's messages there.
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.json:json:20260814")
 }

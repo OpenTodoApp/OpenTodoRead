@@ -39,6 +39,8 @@ export type AppearanceChange = Partial<
     | 'fiveFirst'
     | 'newsOnce'
     | 'welcomeBack'
+    | 'advance'
+    | 'readOnNext'
     | 'keys'
     | Side
   >
@@ -60,6 +62,10 @@ export type Appearance = {
   newsOnce?: boolean
   /** After days away, the five are chosen from all of them. */
   welcomeBack?: boolean
+  /** Read, Later and Skip in an article open the next one; else they go back to the list. */
+  advance?: boolean
+  /** Going to the next article marks the one that was open read. Off at first. */
+  readOnNext?: boolean
   /** The keyboard shortcuts the person changed (keys/shortcuts.ts). */
   keys?: Record<string, string[]>
   themes: Theme[]
@@ -1261,7 +1267,8 @@ export const api = {
   ) => call<void>('PATCH', `/api/v1/items/${id}`, state),
   /** Tells where the person is in an episode, also while the page closes. */
   hear: (id: number, heard: Heard) => call<void>('PATCH', `/api/v1/items/${id}`, heard, undefined, undefined, true),
-  markRead: (p: { source?: string; folder?: string; upTo: number }) =>
+  /** Marks every article read, or with episodes every episode heard, of what is given. */
+  markRead: (p: { source?: string; folder?: string; episodes?: boolean; upTo: number }) =>
     call<{ marked: number }>('POST', '/api/v1/items/read', p),
   label: (id: number, label: string, on: boolean) =>
     call<void>(on ? 'PUT' : 'DELETE', `/api/v1/items/${id}/labels/${encodeURIComponent(label)}`),

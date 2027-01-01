@@ -28,3 +28,19 @@ export function named(file: File, name: string): File {
     ? new File([file], name + file.name.slice(5), { type: file.type })
     : file
 }
+
+/** What is on the clipboard, a text or a picture. Nothing where the browser does not give it, or the person says no: they
+ * paste it themselves, in the window that opens. */
+export async function pasted(): Promise<{ text?: string; files?: File[] }> {
+  try {
+    for (const of of await navigator.clipboard.read()) {
+      // A text copied from a document may come with a picture of itself: the text is what one wants.
+      if (of.types.includes('text/plain')) return { text: await (await of.getType('text/plain')).text() }
+      const type = of.types.find((t) => t.startsWith('image/'))
+      if (type) return { files: [new File([await of.getType(type)], `image.${type.slice(6)}`, { type })] }
+    }
+  } catch {
+    // Said above.
+  }
+  return {}
+}

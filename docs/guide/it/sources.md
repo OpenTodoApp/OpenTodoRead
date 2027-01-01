@@ -4,7 +4,7 @@ Una fonte è qualunque cosa segui: un sito, un blog, un podcast, un feed o una [
 
 ## Seguirne una
 
-Scegli **Aggiungi una fonte** e dalle quello che hai: l’indirizzo di un sito, come lo scriveresti nel browser, un video, un articolo, un profilo, o un link copiato da un altro lettore. Read trova il feed che c’è dietro, anche quando il sito non dice di averlo: di un video prendi il canale, di un articolo il suo sito, di una pagina di GitHub le versioni del progetto. Vanno bene anche gli account di Mastodon e Bluesky, pure scritti come `@nome@server` o `@nome.bsky.social`, e le comunità di Reddit, come `r/nome`. Un indirizzo incollato viene guardato da solo.
+Scegli **Segui un sito o un podcast** dal **+** in cima alla barra laterale, o **Aggiungi una fonte**, e dalle quello che hai: l’indirizzo di un sito, come lo scriveresti nel browser, un video, un articolo, un profilo, o un link copiato da un altro lettore. Read trova il feed che c’è dietro, anche quando il sito non dice di averlo: di un video prendi il canale, di un articolo il suo sito, di una pagina di GitHub le versioni del progetto. Vanno bene anche gli account di Mastodon e Bluesky, pure scritti come `@nome@server` o `@nome.bsky.social`, e le comunità di Reddit, come `r/nome`. Un indirizzo incollato viene guardato da solo.
 
 Prima di seguirla vedi i suoi ultimi articoli, quanto scrive e la cartella in cui starebbe bene. Non conosci un indirizzo? Scrivi un argomento, e Read [cerca i siti sul web](explore.md).
 

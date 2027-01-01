@@ -13,6 +13,12 @@ Most articles can be decided from their title, without opening them. Each row in
 
 The buttons are the same, in the same order, wherever an article or an episode is shown, and on its own page: the tick, **Later**, **Keep**, **Skip**, and three dots with the rest by name. The one that is lit says where the article is; press **Read** or **Skip** again to take it back, or **Keep** for its category, its note and the way out of your memory. On a phone you can also swipe the row right for later and left to skip. Each choice can be undone for a few seconds. What you put off comes back at once with **Later › Now**.
 
+## One after the other
+
+The two arrows above an article open the next one of its list and the one before, as `j` and `k` do; on a phone, swipe left for the next and right for the one before. Between the arrows is how many are left to read there. Going on leaves the article as it is: to mark it read each time, turn on **Mark read when going to the next article** in **Settings › Appearance** (`otr theme -read-on-next on`).
+
+**Read**, **Later** and **Skip** in an article open the next one by themselves, and after the last you are back in the list. To go back to the list every time, turn off **After Read, Later or Skip, open the next article** (`otr theme -advance off`). **Keep** always stays.
+
 ## Many at once
 
 The ticked square at the top of a list, or of the [library](library.md), lets you choose many articles and decide on all of them together. Press the rows you want; with `Shift` you take all those between two. **Select all** takes the whole list, also what is not on the screen yet, or everything there is in it from the source of an article you chose. Then mark them read, put them off, keep them, skip them or put them in a collection, from the bar at the bottom.
@@ -71,7 +77,7 @@ On a computer, take a row with the mouse and drag it: in place of the sidebar yo
 
 ## Finding what you put off
 
-Everything you put off is in the [library](library.md), under **To read**, with what you left halfway. After you put an article off, **Show** takes you there. Opening one does not take it out: it goes once you reach its end, mark it read or skip it. On a phone, **Read** is beside Later, under the article: it marks it read and takes you back.
+Everything you put off is in the [library](library.md), under **To read**, with what you left halfway. After you put an article off, **Show** takes you there. Opening one does not take it out: it goes once you reach its end, mark it read or skip it. On a phone, **Read** is beside Later, under the article: it marks it read and opens the next one.
 
 ## Any page, for later
 
@@ -89,7 +95,7 @@ A YouTube video inside an article plays in its place when you press it; until th
 
 **+** in the library also takes a file: a book (EPUB), a PDF, a Word document (.docx), Markdown, text, a saved web page or a picture, up to 50 MB. It is read like any article: Read remembers where you are, finds its words and keeps your highlights. In a book, press a line of the contents to go to its chapter, or the number of a note to go to the note; the note’s own link takes you back. A PDF becomes text that fits your screen, so its figures and formulas are not there: choose **Pages** above it to see the pages as they are, with their number and a zoom, and **Text** to go back to where you were. Selecting, highlighting and following links are in the text. The pages need the connection; the original opens with `v` or from the end of the text. The file is kept as you gave it, also in your backups. A book locked by its shop, or a PDF with a password, cannot be read; a PDF made of pictures of pages has no text to search or highlight, and opens on its pages.
 
-You need not open that window first. Drop files anywhere on Read, or paste: a text you copied somewhere becomes an article, with its first line as the title, and a picture is saved as it is. You can put what you save in a collection at once. A Word document keeps its headings, lists, tables, notes and pictures; old `.doc` files have to be saved as `.docx` first. The words inside a picture are not read.
+Several files can be chosen or dropped there together. You need not open that window first. Drop files anywhere on Read, or paste: a text you copied somewhere becomes an article, with its first line as the title, and a picture is saved as it is. You can put what you save in a collection at once. A Word document keeps its headings, lists, tables, notes and pictures; old `.doc` files have to be saved as `.docx` first. The words inside a picture are not read.
 
 ## Later or keep?
 

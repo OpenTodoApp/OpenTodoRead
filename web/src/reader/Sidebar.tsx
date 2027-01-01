@@ -2,13 +2,16 @@ import type { Arranged, FamilyApp, Front, Person, Pin, Source, Watcher } from '.
 import type { Words } from '../i18n/words'
 import { useKeyOf } from '../keys/useKeys'
 import { Button, Face, Icon, Logo, SidebarGroup, SidebarItem, type IconName } from '../ui'
+import { articlesIn, episodesIn } from './episodes'
 import { pinOf, samePin } from './pins'
 import { plain, type Place } from './place'
+import { AddMenu } from './AddMenu'
+import type { Brought } from './SavePage'
 import { SidebarFolders } from './SidebarFolders'
 import { YourApps } from './YourApps'
 
-/** The places always in the sidebar and, but the collections and the galaxy, in the phone's bar ("La soglia", Proposals/calm), without counts:
- * Read is not a list to empty. */
+/** The places always in the sidebar and, but the collections and the galaxy, in the phone's bar ("La soglia", Proposals/calm), with how
+ * many are unread only for who wants the counts: Read is not a list to empty. */
 export type Home = 'today' | 'podcasts' | 'library' | 'collections' | 'galaxy' | 'explore'
 
 /** The app's sidebar, as OpenTodo's (design A, chosen by the maintainer): the logo and name at the top, the places, the
@@ -35,6 +38,7 @@ export function Sidebar({
   onFront = () => {},
   onNewFront,
   onSearch,
+  onAdd,
   onSettings,
   onClose,
   strip = false,
@@ -53,7 +57,8 @@ export function Sidebar({
   apps?: FamilyApp[]
   sources: Source[]
   watchers: Watcher[]
-  /** Whether every folder and source is there too, with how many articles are unread: the person's choice. */
+  /** Whether every folder and source is there too, with how many are unread, also beside the places and the pins: the
+   * person's choice. */
   folders?: boolean
   /** Whether the settings are what is shown. */
   settings?: boolean
@@ -67,6 +72,8 @@ export function Sidebar({
   /** Makes a page like Today for a theme; absent where there is nothing to make it of. */
   onNewFront?: () => void
   onSearch: () => void
+  /** What the plus adds; absent where nothing can be added. */
+  onAdd?: { follow: () => void; save: (brought: Brought) => void }
   /** Opens a section of the settings, or their list. */
   onSettings: (section?: string) => void
   /** In the drawer, a button to close it takes the search's place. */
@@ -77,9 +84,14 @@ export function Sidebar({
   const at = place && !plain(place) ? pinOf(place) : undefined
   const pinned = pins.some((p) => samePin(p, at))
   const inFolders = folders && (at?.kind === 'folder' || at?.kind === 'source')
-  const homes: { id: Home; icon: IconName; label: string }[] = [
-    { id: 'today', icon: byDate ? 'inbox' : 'sparkles', label: byDate ? words.unread : words.tabToday },
-    { id: 'podcasts', icon: 'headphones', label: words.podcasts },
+  const homes: { id: Home; icon: IconName; label: string; count?: number }[] = [
+    {
+      id: 'today',
+      icon: byDate ? 'inbox' : 'sparkles',
+      label: byDate ? words.unread : words.tabToday,
+      count: byDate ? articlesIn(sources) : undefined,
+    },
+    { id: 'podcasts', icon: 'headphones', label: words.podcasts, count: episodesIn(sources) },
     { id: 'library', icon: 'library', label: words.library.title },
     { id: 'collections', icon: 'tag', label: words.labels },
     { id: 'galaxy', icon: 'orbit', label: words.galaxy.title },
@@ -93,12 +105,21 @@ export function Sidebar({
           iconOnly={strip}
           icon={h.icon}
           label={h.label}
+          count={folders ? h.count : undefined}
           active={home === h.id && !pinned && !inFolders}
           onClick={() => onHome(h.id)}
         />
       ))}
     </nav>
   )
+  /** What is unread of what is pinned: a folder's articles, or its episodes when it has podcasts alone. */
+  function unreadOf(p: Pin) {
+    if (p.kind === 'source') return sources.find((s) => s.id === p.ref)?.unread
+    if (p.kind !== 'folder') return undefined
+    const its = sources.filter((s) => s.folder === p.ref)
+    return its.every((s) => s.podcast) ? episodesIn(its) : articlesIn(its)
+  }
+  const plus = onAdd && <AddMenu words={words} onFollow={onAdd.follow} onSave={onAdd.save} />
   function pin(p: Pin) {
     const watcher = p.kind === 'watcher' ? watchers.find((w) => w.id === p.ref) : undefined
     const broken = p.kind === 'source' && sources.find((s) => s.id === p.ref)?.error
@@ -127,6 +148,7 @@ export function Sidebar({
         }
         data-tip={broken ? `${words.sourceError}: ${broken}` : undefined}
         tone="own"
+        count={folders ? unreadOf(p) : undefined}
         active={samePin(p, at)}
         onClick={() => onPlace(to)}
       />
@@ -146,6 +168,7 @@ export function Sidebar({
         </button>
         <div className="mt-2 min-h-0 w-full flex-1 overflow-y-auto [scrollbar-width:none]">
           <SidebarItem iconOnly icon="search" label={words.search} onClick={onSearch} />
+          {plus && <div className="mt-0.5 flex justify-center">{plus}</div>}
           <div className="mt-2">{destinations}</div>
         </div>
         <YourApps apps={apps} words={words} strip />
@@ -155,17 +178,18 @@ export function Sidebar({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center gap-1 px-3 pt-3 lg:pt-5">
+      <div className="flex items-center pt-3 pr-2 pl-3 lg:pt-5">
         <span className="flex min-w-0 flex-1">
           <button
             type="button"
             onClick={() => onHome('today')}
-            className="flex min-h-8 min-w-0 cursor-pointer items-center gap-2 rounded-control px-2 hover:bg-hover max-lg:min-h-11"
+            className="flex min-h-8 min-w-0 cursor-pointer items-center gap-1.5 rounded-control pl-2 hover:bg-hover max-lg:min-h-11"
           >
             <Logo size={22} />
             <span className="truncate font-semibold tracking-tight text-strong">{words.name}</span>
           </button>
         </span>
+        {plus}
         {onClose ? (
           <Button variant="ghost" size="sm" className="ui-btn--icon" aria-label={words.close} onClick={onClose}>
             <Icon name="x" />

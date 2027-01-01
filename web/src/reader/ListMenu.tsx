@@ -19,18 +19,20 @@ export type ListAct = {
   run: () => void
 }
 
-/** The dots at the top of a list: what can be done with the whole of it, each by name instead of a row of icons. */
+/** The dots at the top of a list: what can be done with the whole of it, each by name instead of a row of icons. With
+ * another icon and name, another button's menu. */
 export function ListMenu({
   words,
   title,
-  label = words.listOptions,
   acts,
+  icon = 'ellipsis',
+  label = words.listOptions,
 }: {
   words: Words
   title: string
-  /** What the dots are called, where there are many. */
-  label?: string
   acts: ListAct[]
+  icon?: IconName
+  label?: string
 }) {
   const [open, setOpen] = useState(false)
   if (acts.length === 0) return null
@@ -44,7 +46,7 @@ export function ListMenu({
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        <Icon name="ellipsis" />
+        <Icon name={icon} />
       </Button>
       {open && (
         <Dialog title={title} words={words} onClose={() => setOpen(false)} menu>

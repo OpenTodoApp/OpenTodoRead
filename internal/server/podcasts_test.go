@@ -112,6 +112,18 @@ func TestPodcastsApart(t *testing.T) {
 	if out, failed := tool(t, agent, "list_sources", nil); failed || !strings.Contains(fmt.Sprint(out), "podcast:true") {
 		t.Errorf("list_sources: %v", out)
 	}
+	// Every episode at once leaves the articles, and those of another folder.
+	b.must(200, "POST", "/api/v1/items/read", map[string]any{"ids": []int64{ids["Article"]}, "read": false})
+	if n := b.must(200, "POST", "/api/v1/items/read", map[string]any{"upTo": last, "episodes": true, "folder": "Elsewhere"})["marked"]; n != 0.0 {
+		t.Errorf("marked %v of another folder", n)
+	}
+	if n := b.must(200, "POST", "/api/v1/items/read", map[string]any{"upTo": last, "episodes": true})["marked"]; n != 2.0 {
+		t.Errorf("marked %v episodes", n)
+	}
+	expect("show=episodes")
+	expect("show=unread", "Article")
+	b.must(200, "POST", "/api/v1/items/read", map[string]any{"ids": []int64{ids["Episode 1"], ids["Episode 2"]}, "read": false})
+	expect("show=episodes", "Episode 1", "Episode 2")
 	b.must(200, "POST", "/api/v1/items/read", map[string]any{"upTo": last, "source": podcast})
 	expect("show=episodes")
 

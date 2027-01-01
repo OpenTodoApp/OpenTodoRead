@@ -171,6 +171,30 @@ export function Appearance({ words, onNote, onFail }: PageProps) {
           }
           inline
         />
+        <SettingRow
+          label={words.advance}
+          control={
+            <Switch
+              checked={looks.advance !== false}
+              onChange={(advance) => change({ advance })}
+              label={words.advance}
+              hideLabel
+            />
+          }
+          inline
+        />
+        <SettingRow
+          label={words.readOnNext}
+          control={
+            <Switch
+              checked={looks.readOnNext === true}
+              onChange={(readOnNext) => change({ readOnNext })}
+              label={words.readOnNext}
+              hideLabel
+            />
+          }
+          inline
+        />
       </SettingsSection>
       {touch && (
         <SettingsSection title={words.thisDevice}>

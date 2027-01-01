@@ -36,7 +36,7 @@ On a phone the round button brings you here from anywhere, ready to write.
 
 ## Adding one
 
-**+** adds any web page or a file to read. In **Kept** it keeps a web page for good, or brings in what you saved in another app.
+**+** adds any web page or a file to read. So does the one beside the search at the top of the sidebar, from anywhere: it also follows a site or a podcast, and pastes what you copied. In **Kept** it keeps a web page for good, or brings in what you saved in another app.
 
 ## With the keyboard
 

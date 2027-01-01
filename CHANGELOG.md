@@ -56,6 +56,18 @@ until 1.0, a new 0.x may need a step, and it is written here.
   sky has the whole page, with the list on a sheet you pull up. **See in the Galaxy** takes you there from an article, a collection or a
   source.
 - **Better names for the themes of the Galaxy**: the words closest to what a theme is about, and no longer those of a single title.
+- **Mark all heard, for every podcast or a whole folder,** behind the three dots of the podcasts, and of a folder that has articles too.
+  *For scripts:* `episodes` in `POST /api/v1/items/read`
+  ([#324](https://github.com/OpenTodoApp/OpenTodoRead/issues/324)).
+- **Read a whole list without going back to it.** An article has arrows to the next one and the one before, with how many are left to read, and on
+  a phone you swipe left and right. **Read**, **Later** and **Skip** now open the next article; to go back to the list instead, as before, turn off
+  **After Read, Later or Skip, open the next article** in **Settings › Appearance**. **Mark read when going to the next article** is there too, off
+  until you want it. With the counts in the sidebar on, **Unread**, **Podcasts** and what you pinned have theirs. *For scripts and agents:*
+  `advance` and `readOnNext` in `/api/v1/appearance` and `set_appearance`, `otr theme -advance` and `-read-on-next`
+  ([#322](https://github.com/OpenTodoApp/OpenTodoRead/issues/322)).
+- **Add anything, from anywhere.** The plus beside the search in the sidebar follows a site or a podcast, saves a page or a text, takes files and
+  pictures, or what you copied. The window to save something has a place to drop files, a button to choose several, and says which kinds it reads
+  ([#325](https://github.com/OpenTodoApp/OpenTodoRead/issues/325)).
 
 ## 0.13.0 - 2027-01-01
 

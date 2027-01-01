@@ -601,6 +601,8 @@ func (s *Server) markRead(w http.ResponseWriter, r *http.Request, v *visitor) er
 		Source string `json:"source"`
 		Folder string `json:"folder"`
 		UpTo   int64  `json:"upTo"`
+		// Episodes marks the episodes heard in place of the articles: of a folder, or of every podcast.
+		Episodes bool `json:"episodes"`
 		// IDs are the articles to mark instead, read unless Read is false.
 		IDs  []int64 `json:"ids"`
 		Read *bool   `json:"read"`
@@ -609,7 +611,7 @@ func (s *Server) markRead(w http.ResponseWriter, r *http.Request, v *visitor) er
 		return err
 	}
 	if len(in.IDs) > 0 {
-		if in.Source != "" || in.Folder != "" || in.UpTo != 0 || len(in.IDs) > markMost {
+		if in.Source != "" || in.Folder != "" || in.Episodes || in.UpTo != 0 || len(in.IDs) > markMost {
 			return errMark
 		}
 		on, ids := in.Read == nil || *in.Read, in.IDs
@@ -633,7 +635,7 @@ func (s *Server) markRead(w http.ResponseWriter, r *http.Request, v *visitor) er
 	if in.Read != nil {
 		return errMark
 	}
-	n, err := s.Store.MarkAllRead(r.Context(), store.Query{SourceID: in.Source, Folder: in.Folder}, in.UpTo, s.Now())
+	n, err := s.Store.MarkAllRead(r.Context(), store.Query{SourceID: in.Source, Folder: in.Folder, Episodes: in.Episodes}, in.UpTo, s.Now())
 	if err != nil {
 		return err
 	}

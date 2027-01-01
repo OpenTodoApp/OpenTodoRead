@@ -1,7 +1,7 @@
-import { useEffect, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useState, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { api, type Item } from '../api'
 import type { Words } from '../i18n/words'
-import { FileRow } from '../memory/FileRow'
+import { FileButton } from '../memory/FileRow'
 import { useWebPage } from '../memory/useWebPage'
 import { Button, Field, Problem } from '../ui'
 import { Dialog } from './Dialog'
@@ -33,6 +33,7 @@ export function SavePage({
   const [file, setFile] = useState(false)
   const { take, busy, problem } = useWebPage(words)
   const address = isAddress(text)
+  const [over, setOver] = useState(false)
 
   /** Saves one after the other, each in the collection: a problem stops there. */
   async function save(asks: (() => Promise<{ item: Item }>)[]) {
@@ -67,6 +68,17 @@ export function SavePage({
     e.preventDefault()
     bring(files)
   }
+  /** Files let go anywhere on the window. */
+  const drop = {
+    onDragOver: (e: DragEvent) => e.dataTransfer.types.includes('Files') && (e.preventDefault(), setOver(true)),
+    onDragLeave: (e: DragEvent) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setOver(false),
+    onDrop: (e: DragEvent) => {
+      e.preventDefault()
+      setOver(false)
+      const files = [...e.dataTransfer.files]
+      if (files.length > 0 && !busy) bring(files)
+    },
+  }
   function key(e: KeyboardEvent) {
     if (e.key === 'Enter' && (address || e.ctrlKey || e.metaKey) && !e.shiftKey) {
       e.preventDefault()
@@ -83,48 +95,57 @@ export function SavePage({
 
   return (
     <Dialog title={words.savePage} words={words} onClose={onClose}>
-      <form className="flex flex-col gap-5" onSubmit={submit} onPaste={paste}>
-        <label className="flex flex-col gap-1.5">
-          <span className="text-meta font-medium text-default">{words.addressOrText}</span>
-          <textarea
-            className="ui-input [field-sizing:content] max-h-72 min-h-10 resize-none"
-            rows={text.includes('\n') ? 6 : 1}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={key}
-            placeholder="https://go.dev/blog/go1.22"
-            autoFocus
-            data-focus
-            required
+      <div className="flex flex-col gap-5" {...drop}>
+        <form className="flex flex-col gap-5" onSubmit={submit} onPaste={paste}>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-meta font-medium text-default">{words.addressOrText}</span>
+            <textarea
+              className="ui-input [field-sizing:content] max-h-72 min-h-10 resize-none"
+              rows={text.includes('\n') ? 6 : 1}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={key}
+              placeholder="https://go.dev/blog/go1.22"
+              autoFocus
+              data-focus
+              required
+            />
+          </label>
+          <Field
+            label={words.saveIn}
+            value={collection}
+            onChange={(e) => setCollection(e.target.value)}
+            list="save-collections"
           />
-        </label>
-        <Field
-          label={words.saveIn}
-          value={collection}
-          onChange={(e) => setCollection(e.target.value)}
-          list="save-collections"
-        />
-        <datalist id="save-collections">
-          {collections.map((c) => (
-            <option key={c} value={c} />
-          ))}
-        </datalist>
-        <Problem>{problem}</Problem>
-        <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>{words.cancel}</Button>
-          <Button variant="primary" type="submit" disabled={busy || !text.trim()}>
-            {busy && !file ? words.keeping : words.save}
-          </Button>
+          <datalist id="save-collections">
+            {collections.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
+          <Problem>{problem}</Problem>
+          <div className="flex justify-end gap-2">
+            <Button onClick={onClose}>{words.cancel}</Button>
+            <Button variant="primary" type="submit" disabled={busy || !text.trim()}>
+              {busy && !file ? words.keeping : words.save}
+            </Button>
+          </div>
+        </form>
+        <div
+          className={`flex flex-col items-center gap-3 rounded-card border border-dashed p-5 text-center ${over ? 'border-accent bg-accent-soft' : 'border-default'}`}
+        >
+          <p className="text-body text-default pointer-coarse:hidden">{words.dropFiles}</p>
+          <FileButton
+            className="ui-btn--secondary ui-btn--md max-lg:min-h-11"
+            accept={FILES}
+            disabled={busy}
+            multiple
+            onFiles={bring}
+          >
+            {busy && file ? words.importReading : words.chooseFiles}
+          </FileButton>
+          <p className="text-meta text-muted">{words.fileKinds}</p>
         </div>
-      </form>
-      <FileRow
-        label={words.saveFile}
-        choose={busy && file ? words.importReading : words.importChoose}
-        accept={FILES}
-        disabled={busy}
-        multiple
-        onFiles={bring}
-      />
+      </div>
     </Dialog>
   )
 }

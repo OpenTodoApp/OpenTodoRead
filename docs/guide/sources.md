@@ -4,7 +4,7 @@ A source is anything you follow: a site, a blog, a podcast, a feed or a [newslet
 
 ## Following one
 
-Choose **Add a source** and give it what you have: the address of a site, as you would write it in a browser, a video, an article, a profile, or a link copied from another reader. Read finds the feed behind it, also when the site does not say it has one: of a video you get its channel, of an article its site, of a page on GitHub the releases of the project. Accounts on Mastodon and Bluesky work too, also written as `@name@server` or `@name.bsky.social`, and so do communities on Reddit, as `r/name`. An address you paste is looked at by itself.
+Choose **Follow a site or a podcast** from the **+** at the top of the sidebar, or **Add a source**, and give it what you have: the address of a site, as you would write it in a browser, a video, an article, a profile, or a link copied from another reader. Read finds the feed behind it, also when the site does not say it has one: of a video you get its channel, of an article its site, of a page on GitHub the releases of the project. Accounts on Mastodon and Bluesky work too, also written as `@name@server` or `@name.bsky.social`, and so do communities on Reddit, as `r/name`. An address you paste is looked at by itself.
 
 Before you follow it you see its latest articles, how much it writes and the folder it would fit in. You do not know an address? Write a subject instead, and Read [searches the web](explore.md) for sites.
 

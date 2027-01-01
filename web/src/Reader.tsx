@@ -46,7 +46,7 @@ import { useSelection } from './reader/useSelection'
 import { EmptyList, placeTitle, ProposalNote, SourceErrorNote, SuggestionNote, WebNote } from './reader/ListNotes'
 import { CollectMenu } from './reader/DecideMenus'
 import { Dialog } from './reader/Dialog'
-import { MarkAllDialog } from './reader/MarkAllDialog'
+import { MarkAllDialog, type Marked } from './reader/MarkAllDialog'
 import { Pause, useEnough } from './reader/pace'
 import { Pills } from './reader/Pills'
 import { inOrder } from './reader/arrange'
@@ -99,7 +99,7 @@ import { CollectionPlaces, PagesIn } from './reader/CollectionParts'
 import { usePagesIn } from './reader/usePagesIn'
 import { pinOf, samePin, togglePin } from './reader/pins'
 import { useAppearance } from './theme/appearance'
-import { isEpisode } from './reader/episodes'
+import { articlesIn, episodesIn, isEpisode } from './reader/episodes'
 import { useArticle } from './reader/useArticle'
 import { cardsGrid, useLook } from './reader/useLook'
 import { CompactRow } from './reader/CompactRow'
@@ -298,7 +298,7 @@ export function Reader({
   const [held, setHeld] = useState<{ item: Item } | null>(null)
   const [naming, setNaming] = useState<Item | null>(null)
   // "Mark all read" waits for a yes, which says how many.
-  const [marking, setMarking] = useState(false)
+  const [marking, setMarking] = useState<'read' | 'heard'>()
   const [keysShown, setKeysShown] = useState(false)
   const [commanding, setCommanding] = useState(false)
   const [aiReady, setAIReady] = useState(false)
@@ -759,6 +759,12 @@ export function Reader({
 
   const folders = useMemo(() => [...new Set(sources.map((s) => s.folder))].filter(Boolean), [sources])
 
+  const heardIn = (folder: string): Marked => ({
+    title: folder,
+    folder,
+    count: episodesIn(sources.filter((s) => s.folder === folder)),
+  })
+
   function countUnread(of: Item, by: number) {
     const add = (n = 0) => Math.max(0, n + by)
     setSources((list) =>
@@ -1097,15 +1103,13 @@ export function Reader({
     window.scrollTo({ top: 0 })
   }
 
-  async function markAll() {
-    setMarking(false)
+  async function markAll({ source, folder }: Marked) {
+    const episodes = marking === 'heard'
+    setMarking(undefined)
+    const upTo = podcastShown ? podcasts.show?.upTo : page === '/podcasts' ? podcasts.area?.fresh.upTo : list.upTo
     try {
-      await api.markRead(
-        podcastShown
-          ? { source: podcastShown.id, upTo: podcasts.show?.upTo ?? 0 }
-          : { source: place.source, folder: place.folder, upTo: list.upTo },
-      )
-      await Promise.all([podcastShown ? podcasts.reload() : list.reload(), followed.reload()])
+      await api.markRead({ source, folder, upTo: upTo ?? 0, ...(episodes && !source && { episodes }) })
+      await Promise.all([podcasts.reload(), list.reload(), followed.reload()])
     } catch {
       setProblem(words.offline)
     }
@@ -1164,6 +1168,18 @@ export function Reader({
       : plain(place)
         ? articlesIn(sources)
         : 0
+  // The episodes that can be marked heard here: of the podcast shown, of the folder, or of every podcast and of each folder.
+  const everyEpisode = episodesIn(sources)
+  const toHear: Marked[] = podcastShown
+    ? [{ title: podcastShown.name, count: podcastShown.unread, source: podcastShown.id }]
+    : page === '/podcasts'
+      ? [
+          { title: words.podcasts, count: everyEpisode },
+          ...folders.map(heardIn).filter((f) => f.count > 0 && f.count < everyEpisode),
+        ]
+      : place.folder
+        ? [heardIn(place.folder)]
+        : []
   // Unread beyond those in view: what "the rest stays here" counts.
   const unreadShown = shown.filter((i) => !i.read && !putOff(i)).length
   const rest = paced ? Math.max(0, count - unreadShown) : 0
@@ -1343,18 +1359,39 @@ export function Reader({
   const inLibrary = under === '/library' && (!!open || !library.typed.trim() || library.loaded)
   const scope =
     memory || (page && page !== '/library') || settings ? 'everywhere' : open && !selection.on ? 'article' : 'list'
-  const around = inLibrary ? library.items : laid ? [] : shown
+  const around = inLibrary ? library.items : open && under === '/fronts' ? front.items : laid ? [] : shown
   const at = rowOf(around, open?.id ?? peek)
   const peeked = open && !selection.on ? undefined : around[at]
+  // After the last of five at a time, the list goes on with the rest: who reads on does not come back to ask for it.
+  const following =
+    at < 0
+      ? undefined
+      : (around[at + 1] ?? (inLibrary || laid || onToday ? undefined : items[rowOf(items, open?.id) + 1]))
+  const before = at > 0 ? around[at - 1] : undefined
+  /** Opens the next article, or the one before, which leaves the open one as it is. */
+  function step(to: Item | undefined, on: boolean) {
+    if (!to || !open) return false
+    if (on && looks?.readOnNext && !open.read && !putOff(open) && !isEpisode(open)) patch(open.id, { read: true })
+    void show(to)
+  }
   const filed = open?.id === filing ? open : around.find((i) => i.id === filing)
   /** Marks the article a person is on, read or not, and goes on to the next: open when it was, else its row. */
   function mark(item: Item, read: boolean) {
     if (item.read !== read) patch(item.id, { read })
-    const after = around[at + 1]
+    const after = open ? following : around[at + 1]
     if (at < 0 || !after) return
     if (open) void show(after)
     else setPeek(after.id)
   }
+  // Going from one article to the next, the rest of a long list is there before its end; each part is asked for once.
+  const goingOn = inLibrary ? library : laid || onToday ? undefined : list
+  const nearEnd = !!open && !!goingOn?.hasMore && rowOf(goingOn.items, open.id) >= Math.max(0, goingOn.items.length - 3)
+  const askedAt = useRef(0)
+  useEffect(() => {
+    if (!nearEnd || !goingOn || askedAt.current === goingOn.items.length) return
+    askedAt.current = goingOn.items.length
+    goingOn.more().catch(() => {}) // the list says so when it is looked at
+  }, [nearEnd, goingOn])
   useKeys(scope, {
     commands: () => setCommanding(true),
     search: () => search(),
@@ -1394,8 +1431,8 @@ export function Reader({
           unreadNext: () => (peeked ? mark(peeked, false) : false),
           readRow: () => (peeked ? patch(peeked.id, { read: !peeked.read }) : false),
         }),
-    nextArticle: () => (at >= 0 && at < around.length - 1 ? void show(around[at + 1]) : false),
-    previousArticle: () => (at > 0 ? void show(around[at - 1]) : false),
+    nextArticle: () => step(following, true),
+    previousArticle: () => step(before, false),
     markRead: () => (open ? patch(open.id, { read: !open.read }) : false),
     readOn: () => (open ? mark(open, true) : false),
     unreadOn: () => (open ? mark(open, false) : false),
@@ -1665,6 +1702,20 @@ export function Reader({
       onArrange={arrange}
       onHome={goHome}
       onSearch={() => search(false)}
+      onAdd={
+        demo
+          ? undefined
+          : {
+              follow: () => {
+                setMenu(false)
+                setAdding('site')
+              },
+              save: (it) => {
+                setMenu(false)
+                setSaving(it)
+              },
+            }
+      }
       onSettings={(section) => {
         setMenu(false)
         go({ view: 'settings', section })
@@ -1779,7 +1830,7 @@ export function Reader({
                     onBack={() => stepBack(() => openPodcast('', true), '/podcasts')}
                     onTurn={() => void turnPodcast(podcastShown.id)}
                     onNotify={demo ? undefined : () => void notifySource(podcastShown, !podcastShown.notify)}
-                    onMarkAll={podcastShown.unread > 0 ? () => setMarking(true) : undefined}
+                    onMarkAll={podcastShown.unread > 0 ? () => setMarking('heard') : undefined}
                     onMenu={() => setMenu(true)}
                     {...episodes}
                   />
@@ -1793,6 +1844,7 @@ export function Reader({
                   fieldRef={podcastsRef}
                   onShow={openPodcast}
                   onAdd={() => setAdding('site')}
+                  onMarkAll={everyEpisode > 0 ? () => setMarking('heard') : undefined}
                   onMenu={() => setMenu(true)}
                   {...episodes}
                 />
@@ -2014,7 +2066,8 @@ export function Reader({
                           : undefined
                       }
                       onQueue={place.label ? lineUp : undefined}
-                      onMarkAll={canMarkAll && !onToday ? () => setMarking(true) : undefined}
+                      onMarkAll={canMarkAll && !onToday ? () => setMarking('read') : undefined}
+                      onMarkHeard={place.folder && toHear[0]?.count > 0 ? () => setMarking('heard') : undefined}
                       onSelect={selectIt}
                       onEdit={
                         place.watcher
@@ -2292,6 +2345,17 @@ export function Reader({
                         seen={article.seen}
                         onOpenKept={(id) => void goKept(id)}
                         next={nextAfter(open)}
+                        advance={looks?.advance !== false}
+                        steps={
+                          at >= 0
+                            ? {
+                                // Said where a number is what the list is of, and not on Today, which is not a list to empty.
+                                left: inLibrary || laid || onToday ? 0 : count,
+                                next: following && (() => void step(following, true)),
+                                previous: before && (() => void step(before, false)),
+                              }
+                            : undefined
+                        }
                         onNextNear={article.comeNext}
                         onOpenTodo={article.sendToOpenTodo}
                       />
@@ -2462,12 +2526,15 @@ export function Reader({
       {marking && (
         <MarkAllDialog
           words={words}
-          podcast={podcastShown}
-          // From Today it marks every unread article there is, not the five alone: it says so.
-          title={plain(place) ? words.everything : title}
-          count={count}
-          onYes={() => void markAll()}
-          onClose={() => setMarking(false)}
+          heard={marking === 'heard'}
+          of={
+            marking === 'heard'
+              ? toHear
+              : // From Today it marks every unread article there is, not the five alone: it says so.
+                [{ title: plain(place) ? words.everything : title, count, source: place.source, folder: place.folder }]
+          }
+          onYes={(it) => void markAll(it)}
+          onClose={() => setMarking(undefined)}
         />
       )}
       {commanding && (
@@ -2621,9 +2688,6 @@ export function Reader({
 }
 
 const nothing: Item[] = []
-
-/** The unread articles of some sources: episodes are in the podcasts' own place. */
-const articlesIn = (list: Source[]) => list.reduce((n, s) => n + s.unread - (s.episodes ?? 0), 0)
 
 /** A column's chosen width, for its style: `--col-w` stays unset, and the usual width holds, until one is chosen. */
 function wide(rem?: number): CSSProperties | undefined {
