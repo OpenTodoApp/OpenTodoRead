@@ -130,9 +130,22 @@ A feed has only the latest articles, and Read keeps the newest 500 of each sourc
 - **Not working**: the last fetch failed. The source says why. When it is `403` and the site opens in your browser, the site may refuse your server's address: a proxy can help (see below).
 - **Gone quiet**: nothing new in 30 days.
 - **Never read**: you have followed it for a week or more, it writes, and you never open it.
+- **Too noisy**: it writes five or more articles a day, and you open less than one in ten.
 - **Loved**: you open much of what it writes.
 
+Choose a group, and the button over its list acts on all the sources you see:
+
+- **Try again** fetches the broken ones now. When one still fails, Read looks on its site for a new address of the feed and takes it. Articles, folder and settings stay. A site that became another site is left alone.
+- **Show less often** gives the noisy ones less room in [your five](five.md). They leave the group.
+- **Unfollow** is for the quiet and the never read. It asks once more first.
+
+To see the list another way, choose its order: by folder, writes most, read least, silent longest, or by name.
+
 Choose **Select**, then as many as you want, to move them to a folder, change how often they are fetched, give them more or less room in [your five](five.md), or unfollow them.
+
+## Folders for those without one
+
+Choose **No folder**. When what a source writes is close to what one of your folders already has, Read proposes that folder. Take off those you do not agree with, and **Move** puts the rest in place. Your server does this from its [search](search.md), and nothing moves before you say so.
 
 ## Through a proxy
 
@@ -144,4 +157,4 @@ What you kept, put in a collection or put off for later stays. The rest goes.
 
 ## From elsewhere
 
-`otr sources`, `otr add` and `otr preview`, the API and an agent over MCP do the same.
+`otr sources` (with `-mend` and `-tidy`), `otr add` and `otr preview`, the API and an agent over MCP do the same.

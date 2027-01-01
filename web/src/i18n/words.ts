@@ -820,14 +820,44 @@ export const en = {
       : `${articles} ${articles === 1 ? 'article' : 'articles'}; you opened ${opened || 'none'}` +
         // Where most of the reading comes from says something only when it is fewer than all of them.
         (opened > 1 && few < all ? `, most of them (80%) from ${few} ${few === 1 ? 'source' : 'sources'}.` : '.')),
-  careName: { broken: 'Not working', quiet: 'Gone quiet', never: 'Never read', loved: 'Loved' } as Record<
-    string,
-    string
-  >,
+  /** Keeping many sources in order (sources/Tidy.tsx). */
+  tidy: {
+    mend: (n: number) => `Try ${n} again`,
+    mending: (done: number, n: number) => `${done} of ${n}`,
+    mended: (works: number, moved: number, still: number) =>
+      [
+        works > 0 && `${works} ${works === 1 ? 'works' : 'work'} again`,
+        moved > 0 && `${moved} found at a new address`,
+        still > 0 && `${still} still not working`,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    lessRoom: (n: number) => `Show ${n} less often`,
+    quieter: (n: number) => (n === 1 ? 'It has less room in your five now.' : `${n} have less room in your five now.`),
+    folders: 'These fit in folders you have',
+    move: (n: number) => `Move ${n}`,
+    answered: (code: string) => `error ${code}`,
+    order: 'Order',
+    orders: {
+      folder: 'By folder',
+      writes: 'Writes most',
+      unread: 'Read least',
+      silent: 'Silent longest',
+      name: 'By name',
+    },
+  },
+  careName: {
+    broken: 'Not working',
+    quiet: 'Gone quiet',
+    never: 'Never read',
+    noisy: 'Too noisy',
+    loved: 'Loved',
+  } as Record<string, string>,
   careHint: {
     broken: 'Their last fetch failed',
     quiet: 'Nothing new in 30 days',
     never: 'They write, you never open them',
+    noisy: 'Five or more articles a day, and you open hardly any',
     loved: 'You open much of what they write',
   } as Record<string, string>,
   careAll: 'All',
@@ -885,6 +915,7 @@ export const en = {
     broken: 'Its last fetch failed: check the address, or try fetching it now.',
     quiet: 'It may have stopped. If you do not miss it, unfollow it.',
     never: 'If you do not miss it, give it less room in your five, or unfollow it.',
+    noisy: 'It writes a lot and you open little: give it less room in your five.',
     loved: 'It gets its room in your five; give it more if you want it there more often.',
     none: 'In your five it takes its turn like the others.',
   } as Record<string, string>,
@@ -2775,16 +2806,44 @@ export const it: Words = {
       : `${all === 1 ? 'ha' : 'hanno'} scritto ${articles} ${articles === 1 ? 'articolo' : 'articoli'}; ` +
         (opened === 0 ? 'non ne hai aperto nessuno' : `ne hai ${opened === 1 ? 'aperto' : 'aperti'} ${opened}`) +
         (opened > 1 && few < all ? `, quasi tutti (80%) da ${few} ${few === 1 ? 'fonte' : 'fonti'}.` : '.')),
+  tidy: {
+    mend: (n: number) => `Riprova (${n})`,
+    mending: (done: number, n: number) => `${done} di ${n}`,
+    mended: (works: number, moved: number, still: number) =>
+      [
+        works > 0 && `${works} ${works === 1 ? 'funziona' : 'funzionano'} di nuovo`,
+        moved > 0 && `${moved} ${moved === 1 ? 'ritrovata' : 'ritrovate'} a un nuovo indirizzo`,
+        still > 0 && `${still} ancora ${still === 1 ? 'ferma' : 'ferme'}`,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    lessRoom: (n: number) => `Mostrane meno (${n})`,
+    quieter: (n: number) =>
+      n === 1 ? 'Ora ha meno spazio nei tuoi 5.' : `Ora ${n} fonti hanno meno spazio nei tuoi 5.`,
+    folders: 'Queste stanno bene in cartelle che hai',
+    move: (n: number) => `Sposta (${n})`,
+    answered: (code: string) => `errore ${code}`,
+    order: 'Ordine',
+    orders: {
+      folder: 'Per cartella',
+      writes: 'Scrivono di più',
+      unread: 'Le leggi meno',
+      silent: 'Ferme da più tempo',
+      name: 'Per nome',
+    },
+  },
   careName: {
     broken: 'Non funzionano',
     quiet: 'Si sono fermate',
     never: 'Non le leggi mai',
+    noisy: 'Troppo rumorose',
     loved: 'Le ami',
   } as Record<string, string>,
   careHint: {
     broken: 'L’ultimo scaricamento è fallito',
     quiet: 'Niente di nuovo da 30 giorni',
     never: 'Scrivono, e non le apri mai',
+    noisy: 'Cinque o più articoli al giorno, e ne apri pochissimi',
     loved: 'Apri molto di quello che scrivono',
   } as Record<string, string>,
   careAll: 'Tutte',
@@ -2839,6 +2898,7 @@ export const it: Words = {
     broken: 'L’ultimo scaricamento è fallito: controlla l’indirizzo, o prova a scaricarla ora.',
     quiet: 'Forse ha smesso. Se non ti manca, smetti di seguirla.',
     never: 'Se non ti manca, dalle meno spazio nei tuoi 5, o smetti di seguirla.',
+    noisy: 'Scrive tanto e ne apri poco: dalle meno spazio nei tuoi 5.',
     loved: 'Ha il suo spazio nei tuoi 5; dagliene di più se la vuoi più spesso.',
     none: 'Nei tuoi 5 fa il suo turno come le altre.',
   } as Record<string, string>,

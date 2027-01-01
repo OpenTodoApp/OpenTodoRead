@@ -337,6 +337,11 @@ A feed, a site, or whoever controls its DNS.
   fetcher, redirects included; the feeds of a file are only listed, not asked. A password in an address is not given back. What
   sites say comes back as titles, shown as text. Closed on the demo. Verified by `TestManySourcesAtOnce`,
   `TestManyReachesNoPrivateAddress`, `TestManyIsClosedOnTheDemo` (`internal/server/many_test.go`).
+- **Mending a broken source** (`POST /api/v1/sources/{id}/mend`) asks the address the source has and its own site, through the same fetcher, one
+  request of the person for each source. The page of the site may name a feed anywhere: only one on the same host, or on a host below or above
+  it, takes the place of the old address, so a domain that changed hands cannot slip another site into what the person reads through
+  this. A source with a name and password is only tried again, never looked for elsewhere. Closed on the demo. Verified by `TestMendASource`
+  (`internal/server/tidy_test.go`). Not defended: a new owner who serves a feed on the very same host.
 - **A source's name and password** (HTTP Basic) go to the site they were given for and nowhere else: same host and port,
   never from https to http; not to a subdomain, a redirect elsewhere, or a feed that moved to another site, which has to be
   given them anew. `outbound.Login` decides it for the first request and every redirect (`signIn`), whatever the caller asks.

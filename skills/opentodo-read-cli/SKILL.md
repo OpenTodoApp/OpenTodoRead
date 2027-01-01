@@ -127,7 +127,9 @@ Prefer the user's existing collections (`otr labels`: they hold articles and wha
 
 ```bash
 otr sources -json                  # with articles last week, opened in 30 days, care group
-otr sources -care broken -json     # broken, quiet, never or loved
+otr sources -care broken -json     # broken, quiet, never, noisy or loved
+otr sources -mend -json            # tries the broken ones again, or those with the ids given, also at a new address on their site
+otr sources -tidy -json            # a folder for each source without one; with -all they are moved, only after their yes
 otr preview https://example.com    # what following it would bring, without following
 otr find physics made simple -json   # new sites on the web about a subject, with the engine they set up in the app; show them, and otr add what they choose
 otr find -refuse https://example.com # never propose a site again, only when they say so

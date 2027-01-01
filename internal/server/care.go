@@ -19,19 +19,22 @@ import (
 
 // Care: with two hundred sources, a person needs to see which ones work, which they read, which they never open, and
 // to change many at once. A source is in one care group at most, the first that fits: broken (its last fetch failed),
-// quiet (nothing in 30 days), never (followed for a week, at least 3 articles in 30 days and none opened), loved (opened 2 or more and at
+// quiet (nothing in 30 days), never (followed for a week, at least 3 articles in 30 days and none opened),
+// noisy (followed for a week, at least 150 articles in 30 days, less than 10% opened and no less room given), loved (opened 2 or more and at
 // least 40% of them, or given more room in the five).
 
 func (s *Server) careRoutes() {
 	s.handle("POST /api/v1/sources/bulk", signedIn, s.bulkSources)
 	s.handle("POST /api/v1/sources/preview", signedIn, s.previewSource)
 	s.loginRoutes()
+	s.tidyRoutes()
 }
 
 const (
 	careBroken = "broken"
 	careQuiet  = "quiet"
 	careNever  = "never"
+	careNoisy  = "noisy"
 	careLoved  = "loved"
 )
 
@@ -60,6 +63,8 @@ func careOf(sub store.Subscription, st *store.SourceStats, weight int, now time.
 		return careQuiet
 	case st.Articles30 >= 3 && st.Opened30 == 0 && now.Sub(sub.Since) >= 7*24*time.Hour:
 		return careNever
+	case weight >= 0 && st.Articles30 >= 150 && float64(st.Opened30) < 0.1*float64(st.Articles30) && now.Sub(sub.Since) >= 7*24*time.Hour:
+		return careNoisy
 	case weight > 0 || st.Opened30 >= 2 && float64(st.Opened30) >= 0.4*float64(st.Articles30):
 		return careLoved
 	}
@@ -86,7 +91,7 @@ func (s *Server) sourceList(ctx context.Context) ([]sourceView, careSummary, err
 	if err != nil {
 		return nil, sum, err
 	}
-	sum.Groups = map[string]int{careBroken: 0, careQuiet: 0, careNever: 0, careLoved: 0}
+	sum.Groups = map[string]int{careBroken: 0, careQuiet: 0, careNever: 0, careNoisy: 0, careLoved: 0}
 	folders := map[string]bool{}
 	var opens []int
 	list := make([]sourceView, 0, len(subs))

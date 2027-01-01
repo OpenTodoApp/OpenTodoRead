@@ -81,6 +81,8 @@ var apiDocs = map[string]apiDoc{
 	"DELETE /api/v1/discover/engine":    {"Sources", "Removes the search engine and its key."},
 	"POST /api/v1/discover/engine/try":  {"Sources", "Makes one search with an engine, saved or not, and says how many pages it found."},
 	"POST /api/v1/sources/look":         {"Sources", "Looks at every address in a text, at most 50, without following any: a list, a message with links, an OPML file (whose feeds are only listed, up to 5,000). Each is a source to follow or has a `problem`: `no_feed`, `closed_site` (with the `network`), `unreachable`, `login_wanted`, `twice`. With `Accept: application/x-ndjson` each comes on a line of its own as soon as it is known, after one with their number."},
+	"POST /api/v1/sources/{id}/mend":    {"Sources", "Tries a broken source again, and looks for its feed on its own site when it still fails."},
+	"GET /api/v1/sources/folders":       {"Sources", "The folders that fit the sources without one, by what they write; nothing is moved."},
 	"GET /api/v1/sources/starters":      {"Sources", "A few sources on each of some subjects, chosen by hand, to start from."},
 	"POST /api/v1/sources/many":         {"Sources", "Follows many sources, as /sources/look gives them, each in its folder. Their articles come in the background."},
 	"GET /api/v1/sources/follows":       {"Sources", "The accounts that a public Bluesky or Mastodon account follows, each with its feed, and whether Read follows it already."},

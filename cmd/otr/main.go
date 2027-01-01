@@ -41,7 +41,10 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr login URL TOKEN      remember the server and a token from Settings → Connected apps
   otr whoami               who the token signs in as
   otr sources [-care GROUP]   the sources you follow: articles last week, opened in 30 days, care group
-      GROUP: broken (fetch fails), quiet (nothing in 30 days), never (never opened), loved
+      GROUP: broken (fetch fails), quiet (nothing in 30 days), never (never opened),
+      noisy (a lot, hardly opened), loved
+  otr sources -mend [ID…]   try the broken ones again, or these, and look for their new address on their site
+  otr sources -tidy [-all]  a folder for each source without one, by what it writes; -all moves them there
   otr sources ID… -folder NAME | -every MIN | -weight N | -pages WHEN | -proxy on|off | -notify on|off | -archive on|off | -unfollow   one change to many sources
       -every 15, 30, 60, 180, 360, 720, 1440 or 0 (your default); -weight -2..2 (room in your five);
       -pages opened (default), always or never: when articles are read whole from their own pages;
@@ -612,6 +615,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	how := fs.Bool("how", false, "")
 	weigh := fs.String("weigh", "", "")
 	care := fs.String("care", "", "")
+	mend := fs.Bool("mend", false, "")
+	tidy := fs.Bool("tidy", false, "")
 	unfollow := fs.Bool("unfollow", false, "")
 	var folder *string
 	var every, weight *int
@@ -870,6 +875,12 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	case "theme":
 		return theme(ctx, c, words, *themeFile, *rm, map[string]string{"sidebarFolders": *folders, "fiveAtATime": *five, "suggestions": *suggest, "readAtEnd": *readAtEnd, "fiveFirst": *fiveFirst, "newsOnce": *newsOnce, "welcomeBack": *welcomeBack}, keys, *asJSON, out)
 	case "sources":
+		if *mend {
+			return mendSources(ctx, c, words, *asJSON, out)
+		}
+		if *tidy {
+			return tidySources(ctx, c, *all, *asJSON, out)
+		}
 		path, body := "/api/v1/sources", any(nil)
 		if *arrange {
 			if err := c.call(ctx, "PUT", path+"/order", map[string]any{"folders": arrangement(words)}, nil); err != nil {
@@ -933,8 +944,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		fmt.Fprintf(out, "%d sources in %d folders. Last week: %d articles, %d opened, 80%% of them from %d sources.\n",
 			r.Care.All, r.Care.Folders, r.Care.Week.Articles, r.Care.Week.Opened, r.Care.Week.Few)
-		fmt.Fprintf(out, "broken %d · quiet %d · never opened %d · loved %d\n\n",
-			r.Care.Groups["broken"], r.Care.Groups["quiet"], r.Care.Groups["never"], r.Care.Groups["loved"])
+		fmt.Fprintf(out, "broken %d · quiet %d · never opened %d · noisy %d · loved %d\n\n",
+			r.Care.Groups["broken"], r.Care.Groups["quiet"], r.Care.Groups["never"], r.Care.Groups["noisy"], r.Care.Groups["loved"])
 		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
 		fmt.Fprintln(t, "ID\tCARE\tWEEK\tOPENED 30D\tWEIGHT\tNAME\tFOLDER")
 		for _, s := range r.Sources {

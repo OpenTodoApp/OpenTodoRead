@@ -12,6 +12,13 @@ until 1.0, a new 0.x may need a step, and it is written here.
   source appears as it is found, and one press follows those you leave ticked.
 - **Somewhere to start.** Ten subjects, each with a few sources chosen by hand, in Italian and English, on the first screen and where you add a source.
 - **The articles of what you just followed appear by themselves,** and a feed that does not answer right now can be followed all the same.
+- **Put right a whole group of sources in one press.** On the Sources page, those that do not work are tried again and looked for at a new address on their
+  site, keeping their articles; those gone quiet or never read are unfollowed together, after asking once more. A new group, **Too noisy**, has those
+  that write five or more articles a day of which you open hardly any, and gives them less room in your five.
+- **Folders for the sources without one.** Under **No folder**, Read proposes one of your folders for each source that fits, from what it writes.
+- **The list of sources has an order:** writes most, read least, silent longest, by name.
+- *For scripts and agents:* `POST /api/v1/sources/{id}/mend` and `GET /api/v1/sources/folders`; `otr sources -mend` and `-tidy`; the tools
+  `mend_source` and `propose_folders`. `care` of a source can now be `noisy`.
 - *For scripts and agents:* `POST /api/v1/sources/look`, `POST /api/v1/sources/many` and `GET /api/v1/sources/starters`; `otr preview` and `otr add` with
   several addresses or `-file`, and `otr starters`; the tools `preview_sources`, `follow_sources` and `starter_sources`.
 - **The Galaxy is back at hand.** It has its place in the sidebar, under the library, and the keys `g g`. On a phone, a strip of stars at the

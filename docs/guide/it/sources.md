@@ -130,9 +130,22 @@ Un feed ha solo gli ultimi articoli, e Read tiene i 500 più recenti di ogni fon
 - **Non funzionano**: l’ultimo scaricamento è fallito. La fonte dice perché. Se è `403` e il sito si apre nel tuo browser, forse il sito rifiuta l’indirizzo del tuo server: può aiutare un proxy (vedi sotto).
 - **Si sono fermate**: niente di nuovo da 30 giorni.
 - **Non le leggi mai**: le segui da una settimana o più, scrivono, e non le apri mai.
+- **Troppo rumorose**: scrivono cinque o più articoli al giorno, e ne apri meno di uno su dieci.
 - **Le ami**: apri molto di quello che scrivono.
 
+Scegli un gruppo, e il pulsante sopra l’elenco agisce su tutte le fonti che vedi:
+
+- **Riprova** scarica subito quelle che non funzionano. Se una fallisce ancora, Read cerca sul suo sito un nuovo indirizzo del feed e lo prende. Articoli, cartella e impostazioni restano. Un sito che è diventato un altro sito non viene toccato.
+- **Mostrane meno** dà a quelle rumorose meno spazio nei [tuoi 5](five.md). Così escono dal gruppo.
+- **Non seguire più** è per quelle ferme e per quelle mai lette. Prima lo chiede un’altra volta.
+
+Per vedere l’elenco in un altro modo, scegli l’ordine: per cartella, scrivono di più, le leggi meno, ferme da più tempo, o per nome.
+
 Scegli **Seleziona**, poi tutte quelle che vuoi, per spostarle in una cartella, cambiare ogni quanto vengono scaricate, dare più o meno spazio nei [tuoi 5](five.md), o smettere di seguirle.
+
+## Cartelle per quelle che non ne hanno
+
+Scegli **Senza cartella**. Quando quello che scrive una fonte è vicino a quello che c’è già in una tua cartella, Read propone quella cartella. Togli quelle che non ti convincono, e **Sposta** mette a posto le altre. Lo fa il tuo server con la sua [ricerca](search.md), e niente si sposta prima che tu lo dica.
 
 ## Attraverso un proxy
 
@@ -144,4 +157,4 @@ Quello che hai conservato, messo in una raccolta o rimandato a più tardi resta.
 
 ## Da altre parti
 
-`otr sources`, `otr add` e `otr preview`, l’API e un agente via MCP fanno lo stesso.
+`otr sources` (con `-mend` e `-tidy`), `otr add` e `otr preview`, l’API e un agente via MCP fanno lo stesso.

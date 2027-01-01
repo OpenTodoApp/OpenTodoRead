@@ -130,7 +130,7 @@ export type Login = { name: string; password: string }
 /** When a source's articles are read whole from their pages, if its feed cuts them. */
 export type Pages = 'opened' | 'always' | 'never'
 /** The care group of a source: its fetch fails, it wrote nothing in 30 days, it is never opened, or it is loved. */
-export type Care = 'broken' | 'quiet' | 'never' | 'loved'
+export type Care = 'broken' | 'quiet' | 'never' | 'noisy' | 'loved'
 /** The whole of what a person follows. */
 export type CareSummary = {
   all: number
@@ -139,6 +139,10 @@ export type CareSummary = {
   /** The last 7 days: articles in, opened, and how many sources gave 80% of those opened. */
   week: { articles: number; opened: number; few: number }
 }
+/** One of the person's folders, and the sources without one that fit in it. */
+export type FolderFor = { folder: string; sources: { id: string; name: string }[] }
+/** What became of a broken source: it works, it works at a new address, or still not. */
+export type Mended = 'works' | 'moved' | 'still'
 /** What a source would bring, before following it. */
 export type Preview = {
   url: string
@@ -1089,6 +1093,8 @@ export const api = {
     ),
   /** The person's own order of the folders and of the sources in each; none is by name again. */
   arrange: (folders: Arranged[]) => call<{ sources: Source[] }>('PUT', '/api/v1/sources/order', { folders }),
+  mendSource: (id: string) => call<{ outcome: Mended; url: string }>('POST', `/api/v1/sources/${id}/mend`),
+  foldersForLoose: () => call<{ folders: FolderFor[] }>('GET', '/api/v1/sources/folders'),
   changeSources: (ids: string[], change: SourcesChange) =>
     call<{ sources: Source[]; care: CareSummary }>('POST', '/api/v1/sources/bulk', { ids, ...change }),
   otd: () => call<OTDView>('GET', '/api/v1/opentodo'),
