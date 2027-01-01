@@ -5,7 +5,7 @@ import { Button, Icon, SidebarGroup, SidebarItem } from '../ui'
 import { arrangedOf, dropped, stepped, type Moved } from './arrange'
 import { startDrag } from './drag'
 import type { Place } from './place'
-import { articlesIn } from './episodes'
+import { newIn } from './episodes'
 
 const key = 'otr.folders'
 /** Under what the pointer holds. */
@@ -173,7 +173,7 @@ export function SidebarFolders({
       {all.slice(0, -1).map(({ folder, sources: ids }) => {
         const holds = !!current && ids.includes(current)
         const open = turned[folder] ?? holds
-        const unread = articlesIn(ids.map((id) => byId.get(id)!))
+        const unread = newIn(ids.map((id) => byId.get(id)!))
         return (
           <div key={folder}>
             {row(

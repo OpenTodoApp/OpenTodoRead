@@ -1936,6 +1936,38 @@ describe('Reader', () => {
     expect(location.pathname).toBe(podcasts ? '/podcasts' : '/')
   })
 
+  it('counts the episodes of a folder of podcasts, in the tree and pinned', async () => {
+    server()
+    const answer = globalThis.fetch
+    const source = { url: '', title: '', siteUrl: '', folder: 'Shows' }
+    const last = '2026-12-20T10:00:00Z'
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url === '/api/v1/pins')
+        return new Response(JSON.stringify({ pins: [{ kind: 'folder', ref: 'Shows', name: 'Shows' }], chosen: true }))
+      if (url === '/api/v1/appearance')
+        return new Response(
+          JSON.stringify({
+            ...{ mode: 'system', light: 'builtin:opentodo-light', dark: 'builtin:opentodo-dark', accent: '' },
+            ...{ themes: [], sidebarFolders: true },
+          }),
+        )
+      if (url !== '/api/v1/sources') return answer(url, init)
+      const sources = [
+        // One of its unread is a post with no sound.
+        { ...source, id: 'p1', name: 'Low Tide', podcast: true, last, unread: 501, episodes: 500 },
+        { ...source, id: 'p2', name: 'High Tide', podcast: true, last, unread: 13, episodes: 13 },
+        { ...source, id: 's1', name: 'New', unread: 0 },
+      ]
+      return new Response(JSON.stringify({ sources }))
+    })
+    await settle(refreshAppearance)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    for (const name of [en.sources, en.pinned]) {
+      const within_ = within(await sidebar().findByRole('navigation', { name }))
+      expect((await within_.findByRole('button', { name: /^Shows/ })).textContent).toBe('Shows513')
+    }
+  })
+
   it('opens the page of a podcast from the address of its list', async () => {
     server()
     const answer = globalThis.fetch

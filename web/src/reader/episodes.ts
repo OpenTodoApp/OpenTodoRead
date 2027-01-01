@@ -8,6 +8,14 @@ export const isEpisode = (item: Item) => !!item.enclosureUrl && !!item.enclosure
 export const episodesIn = (list: Source[]) => list.reduce((n, s) => n + (s.episodes ?? 0), 0)
 /** The unread articles of some sources: episodes are in the podcasts' own place. */
 export const articlesIn = (list: Source[]) => list.reduce((n, s) => n + s.unread - (s.episodes ?? 0), 0)
+/** Whether a folder's sources are podcasts and nothing else. A source with no item yet (no last) says nothing of what
+ * its folder holds. */
+export function podcastsAlone(list: Source[]): boolean {
+  const known = list.filter((s) => s.podcast || s.last)
+  return known.length > 0 && known.every((s) => s.podcast)
+}
+/** What is new in a folder: its episodes when it has podcasts alone, else its articles. */
+export const newIn = (folder: Source[]) => (podcastsAlone(folder) ? episodesIn(folder) : articlesIn(folder))
 
 /** Why what is in the player does not play: the podcast's sound, the one made of an article, or the device's voice. */
 export const silent = (words: Words, item: Item) =>

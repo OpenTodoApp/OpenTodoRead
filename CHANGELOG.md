@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **A folder of podcasts says how many episodes are left to hear** in the sidebar, as when it is pinned. It left the episodes out, and could show
+  1 above podcasts with hundreds each ([#364](https://github.com/OpenTodoApp/OpenTodoRead/issues/364)).
 - **The universe of your sources.** Choose **Sources** in the Galaxy, and every article flies into the source it comes from: each source is a small
   galaxy in the colours of what it writes about, near those that write about the same. Beside it, Read names the sources that carry the same news, the
   subjects only one or two of them write about, and some they hardly touch, with sources to begin from. Choose a source, or draw around many, to move
