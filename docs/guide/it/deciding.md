@@ -111,7 +111,7 @@ In un elenco `j` e `k`, o le frecce, si spostano; `Invio` o `→` apre, `d` rima
 
 In un articolo `j` e `k` vanno al successivo e al precedente, e le frecce scorrono il testo o, con le pagine, le girano, come la barra spaziatrice. `n` lo segna letto e va al successivo, `u` lo lascia da leggere e va al successivo, `m` lo segna letto o da leggere. `f` legge il testo intero dalla sua pagina, o torna a quello del feed. `s` lo conserva, `v` apre l’originale ed `Esc` torna indietro.
 
-Da ogni posto `/` cerca, e `g` seguito da una lettera va in un posto: `t` Oggi, `h` Podcast, `l` Libreria, `m` ciò che hai conservato, `e` Esplora, `s` Impostazioni. `?` mostra tutti i tasti, prima quelli della schermata in cui sei.
+Da ogni posto `/` cerca, e `g` seguito da una lettera va in un posto: `t` Oggi, `h` Podcast, `l` Libreria, `m` ciò che hai conservato, `g` la Galassia, `e` Esplora, `s` Impostazioni. `?` mostra tutti i tasti, prima quelli della schermata in cui sei.
 
 Ogni tasto si può cambiare in **Impostazioni › Tastiera**. Premi **+** accanto a ciò che fa, poi il tasto: fino a quattro per ciascuno. Premi un tasto già scelto per toglierlo. Un tasto fa una cosa sola in un posto, quindi lascia ciò che faceva prima. **Usa le frecce** fa fare tutto a loro: su e giù cambiano anche articolo, destra apre e sinistra torna indietro; le lettere restano. La barra dei comandi tiene il suo tasto. Da un terminale: `otr theme -key 'next=j,↓'`.
 

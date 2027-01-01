@@ -2,6 +2,8 @@
 
 Every article you follow or keep, as a map. Two articles that say much the same are near each other, even from different sources or in different languages. If you kept something about the oceans last spring, what has come out since is right beside it.
 
+It is in the sidebar, under the library (`g` then `g`). On a phone, it is the strip of stars at the top of the library.
+
 ## Moving around
 
 - Drag to move, scroll or pinch to zoom, and choose **See it all** to come back.

@@ -42,7 +42,8 @@ export function TabBar({
           className="pointer-events-auto flex flex-1 items-center rounded-full border border-soft bg-pop p-1 shadow-3"
         >
           {(byDate ? [everyUnread, ...tabs.slice(1)] : tabs).map((t) => {
-            const on = current === t.id
+            // The galaxy has no tab: on a phone its door is in the library.
+            const on = (current === 'galaxy' ? 'library' : current) === t.id
             return (
               <button
                 key={t.id}

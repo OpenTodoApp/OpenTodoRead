@@ -14,6 +14,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **The articles of what you just followed appear by themselves,** and a feed that does not answer right now can be followed all the same.
 - *For scripts and agents:* `POST /api/v1/sources/look`, `POST /api/v1/sources/many` and `GET /api/v1/sources/starters`; `otr preview` and `otr add` with
   several addresses or `-file`, and `otr starters`; the tools `preview_sources`, `follow_sources` and `starter_sources`.
+- **The Galaxy is back at hand.** It has its place in the sidebar, under the library, and the keys `g g`. On a phone, a strip of stars at the
+  top of the library opens it.
 - **OpenTodo Wall among your other apps.** When Wall is on the list in your OpenTodo, its icon is at the foot of the sidebar, beside the
   others.
 - **A feed cannot fill the disk of your server.** One that gave its articles a new name at every fetch left a few more names noted each

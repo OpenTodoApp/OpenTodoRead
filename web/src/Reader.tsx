@@ -1275,6 +1275,7 @@ export function Reader({
     goPodcasts: () => goHome('podcasts'),
     goLibrary: () => goHome('library'),
     goKept: () => openLibrary('kept'),
+    goGalaxy: () => goHome('galaxy'),
     goExplore: () => goHome('explore'),
     goSettings: () => go({ view: 'settings' }),
     // Deciding in the list: the keys move between rows, and act on the one they are on.
@@ -1446,25 +1447,28 @@ export function Reader({
   )
   // Reading, an article has the window to itself: the sidebar and the list are gone until it is closed.
   const reading = !!open && whole && !memory && !page && !over
-  // Which of the places always at hand what is shown belongs to: the memory, the galaxy and the collections are part of
-  // the library, and whatever else is not Today is part of Explore.
+  // Which of the places always at hand what is shown belongs to: the memory and the collections are part of the
+  // library, and whatever else is not Today is part of Explore.
   const home: Home | undefined = over
     ? undefined
-    : page === '/library' || galaxyPage || memory
+    : page === '/library' || memory
       ? 'library'
-      : page === '/podcasts'
-        ? 'podcasts'
-        : page
-          ? 'explore'
-          : isToday(place)
-            ? 'today'
-            : place.label
-              ? 'library'
-              : 'explore'
+      : galaxyPage
+        ? 'galaxy'
+        : page === '/podcasts'
+          ? 'podcasts'
+          : page
+            ? 'explore'
+            : isToday(place)
+              ? 'today'
+              : place.label
+                ? 'library'
+                : 'explore'
   function goHome(to: Home) {
     if (to === 'library') return openLibrary()
     if (to === 'today') setPlace({ show: 'unread' })
     else if (to === 'podcasts') openPodcast()
+    else if (to === 'galaxy') openPage('/galaxy')
     else openPage('/explore')
     window.scrollTo({ top: 0 })
   }
@@ -1616,7 +1620,6 @@ export function Reader({
                     onOpenKept={(id) => void goKept(id)}
                     onShelf={(category) => goMemory({ category })}
                     onCollection={(label) => setPlace({ show: 'all', label })}
-                    onGalaxy={() => openPage('/galaxy')}
                   />
                 }
                 onTab={(to) => {
@@ -1629,6 +1632,7 @@ export function Reader({
                 onAdd={demo ? undefined : () => (tab === 'kept' ? setKeeping(true) : setSaving({}))}
                 onWatch={(q) => void watch(q)}
                 onMute={setMuting}
+                onGalaxy={() => goHome('galaxy')}
                 onMenu={() => setMenu(true)}
                 onSelect={selectIt}
                 choosing={selectionBar}

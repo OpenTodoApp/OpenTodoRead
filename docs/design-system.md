@@ -96,10 +96,10 @@ icons without names, prototype A chosen by pixari on 2026-12-27, the same in eve
 the text's colour, its greens the same in every theme. The name is a tip.
 
 The sidebar's places have no counts (`Proposals/calm`, A, chosen on 2026-12-24; before, three groups of eight with numbers):
-Today, Podcasts, Library and Explore, then what the person pinned (`pins.ts`; the pin is above each list). What cannot wait is a
+Today, Podcasts, Library, Galaxy and Explore, then what the person pinned (`pins.ts`; the pin is above each list). What cannot wait is a
 dot: a watcher that found something, a source that cannot be read. Who turns on "Folders, sources and unread counts" (Settings › Appearance, chosen on 2026-12-25 for who follows
-many sources, off at first) has them under the pins (`SidebarFolders.tsx`): the arrow opens a folder, the name lists it; no hue dots there, as a dot is for what cannot wait. The library (`LibraryPage.tsx`) has the look of Today too. The galaxy is reached from what is kept,
-everything else from Explore (`ExplorePage.tsx`), which has the look of Today: the serif, `Piece` for an article, chips for names.
+many sources, off at first) has them under the pins (`SidebarFolders.tsx`): the arrow opens a folder, the name lists it; no hue dots there, as a dot is for what cannot wait. The library (`LibraryPage.tsx`) has the look of Today too. On a phone, whose bar has
+four places, the galaxy's door is a strip of stars in the library (`galaxy/GalaxyDoor.tsx`). Everything else is reached from Explore (`ExplorePage.tsx`), which has the look of Today: the serif, `Piece` for an article, chips for names.
 There is one way to put an article aside for good, Keep, with the bookmark: no star, no second place.
 
 The podcasts (`web/src/podcasts/`, "In copertina", proposal A of `Proposals/podcasts`, chosen on 2026-12-27) are apart from the

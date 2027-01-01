@@ -58,6 +58,7 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
     calls.push({ method: init.method ?? 'GET', url, body: init.body as string | undefined })
     const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200 })
     if (url.startsWith('/api/v1/sources/starters')) return json({ subjects: [] })
+    if (url.startsWith('/api/v1/galaxy')) return json({ state: 'few', needs: 30, themes: [], stars: [] })
     if (url.startsWith('/api/v1/sources'))
       return json({ sources: [{ id: 's1', url: '', name: 'Go', title: '', siteUrl: '', folder: '', unread: many }] })
     if (url === '/api/v1/labels/Space/keep') return json({})
@@ -457,6 +458,26 @@ describe('Reader', () => {
     expect(within(drawer).queryByText(/0\.9\.0/)).toBeNull()
     fireEvent.click(within(drawer).getByRole('button', { name: en.library.title }))
     expect(screen.queryByRole('dialog', { name: en.menu })).toBeNull()
+  })
+
+  it('has the galaxy in the sidebar and under its keys, and at the top of the library on a phone', async () => {
+    server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    const places = await screen.findByRole('navigation', { name: en.show })
+    fireEvent.click(within(places).getByRole('button', { name: en.galaxy.title }))
+    expect(location.pathname).toBe('/galaxy')
+    expect(within(places).getByRole('button', { name: en.galaxy.title }).getAttribute('aria-current')).toBe('page')
+    // The phone's bar has no galaxy: it is in the library there.
+    const bar = screen.getByRole('navigation', { name: en.places })
+    expect(within(bar).getByRole('button', { name: en.library.title }).getAttribute('aria-current')).toBe('page')
+    fireEvent.click(within(bar).getByRole('button', { name: en.library.title }))
+    const library = await screen.findByRole('main', { name: en.library.title })
+    fireEvent.click(within(library).getByRole('button', { name: en.galaxy.title }))
+    expect(location.pathname).toBe('/galaxy')
+    fireEvent.click(within(places).getByRole('button', { name: en.library.title }))
+    fireEvent.keyDown(document.body, { key: 'g' })
+    fireEvent.keyDown(document.body, { key: 'g' })
+    await waitFor(() => expect(location.pathname).toBe('/galaxy'))
   })
 
   it('asks the AI and opens what the answer cites', async () => {
@@ -1409,7 +1430,7 @@ describe('Reader', () => {
     expect(await screen.findByRole('dialog', { name: en.newWatcher })).toBeTruthy()
   })
 
-  it('has four places without a count, and what is pinned', async () => {
+  it('has five places without a count, and what is pinned', async () => {
     const calls = server(12, true, 2)
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     const places = within(await sidebar().findByRole('navigation', { name: en.show }))
@@ -1417,6 +1438,7 @@ describe('Reader', () => {
       en.tabToday,
       en.podcasts,
       en.library.title,
+      en.galaxy.title,
       en.explore,
     ])
     // A source is unpinned from its list, and pinned again.
