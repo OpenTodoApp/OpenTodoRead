@@ -5,6 +5,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **A page made to be slow no longer keeps the server busy.** One of a few megabytes could take it hours to tidy, each time it was fetched.
 - **Articles behind a paywall are recognised.** Newspapers say on each page whether an article is for subscribers only: Read shows a small lock on
   those, and a rule can take them, such as to mark them as read when you do not subscribe. It is the new block **Paywall** in **Settings › Rules**,
   and before you save it looks at the newest ten articles to show what it would take. It needs no AI. Sites that do not open to a server are not known. The guide:

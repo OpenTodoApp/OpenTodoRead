@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestTidy(t *testing.T) {
@@ -82,4 +83,20 @@ func TestTidyPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Log(safe)
+}
+
+// A page of a few megabytes made to be slow: each of these took minutes or hours when its work grew with its square.
+func TestTidyHasAnEnd(t *testing.T) {
+	signer := Signer{Key: []byte("k")}
+	for name, page := range map[string]string{
+		"a class read again for each block of code": `<div class="` + strings.Repeat("a ", 500_000) + `">` + strings.Repeat("<pre>a</pre>", 80_000) + `</div>`,
+		"pictures of formulas in one box":           `<p>` + strings.Repeat("<img class=latex>", 120_000) + `</p>`,
+		"galleries in galleries":                    strings.Repeat("<div class=gallery>", 400) + "<img src=a><img src=b>" + strings.Repeat("<i>a</i> ", 100_000),
+	} {
+		start := time.Now()
+		Clean(page, nil, signer)
+		if took := time.Since(start); took > 20*time.Second { // well under a second, but for a busy machine with the race detector
+			t.Errorf("%s: %v", name, took)
+		}
+	}
 }
