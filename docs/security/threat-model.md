@@ -273,6 +273,8 @@ A feed, a site, or whoever controls its DNS.
   commands that make links, pictures or attributes (`trust` off), at most 4000 characters each and 200 expansions; what it draws is MathML alone
   (`web/src/rich/rich.test.ts`). Of the names a page gives its parts only those its own links lead to stay, each renamed `in-1`, `in-2`…, so none can pass for a part of the
   app.
+  Tidying a page (`internal/content/tidy.go`) takes time that grows with its size and no faster: of one element at most 100 attributes and
+  2,000 characters of classes are read, a formula is looked for only right beside its picture, and a gallery has at most 20,000 elements (`TestTidyHasAnEnd`).
   The same page says who may read the article (`content.Access`: JSON-LD, read by Go's decoder to a depth of five, and two attributes; of it only
   "paid" or "free" is kept, never text). For a rule on that, Read asks for the page of each article that meets its other conditions
   (`internal/server/access.go`): by the same client, one at a time in the background with two seconds between two of one site, or ten when the person tries the rule;

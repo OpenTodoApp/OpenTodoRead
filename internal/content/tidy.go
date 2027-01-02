@@ -30,7 +30,22 @@ func tidy(doc *html.Node) {
 			c = next
 		}
 	}
+	for n := range doc.Descendants() {
+		bound(n)
+	}
 	walk(doc)
+}
+
+const (
+	mostAttributes = 100  // of one element
+	longestClass   = 2000 // characters of its classes
+)
+
+// bound leaves out what no page needs: what is in an element is told by the classes around it, so that they are read
+// again for each of them.
+func bound(n *html.Node) {
+	n.Attr = n.Attr[:min(len(n.Attr), mostAttributes)]
+	n.Attr = slices.DeleteFunc(n.Attr, func(a html.Attribute) bool { return a.Key == "class" && len(a.Val) > longestClass })
 }
 
 func tidyElement(n *html.Node) {
@@ -40,7 +55,9 @@ func tidyElement(n *html.Node) {
 	}
 	switch n.Data {
 	case "math":
-		tidyMath(n)
+		if !within(n, "math") { // one in another is tidied with it
+			tidyMath(n)
+		}
 	case "script":
 		if kind := attr(n, "type"); strings.HasPrefix(kind, "math/tex") {
 			formula(n, rawText(n), strings.Contains(kind, "mode=display"))
@@ -178,7 +195,7 @@ var drawnTeX = regexp.MustCompile(`(?i)^(https?:)?//([\w.]+\.)?(wp|wordpress)\.c
 func tidyImage(n *html.Node) {
 	alt := attr(n, "alt")
 	if hasClass(n, "mwe-math-fallback-image-inline") || hasClass(n, "mwe-math-fallback-image-display") || hasClass(n, "latex") || drawnTeX.MatchString(attr(n, "src")) {
-		if box := n.Parent; box != nil && find(box, "math") != nil { // the same, for browsers that had no MathML
+		if besideMath(n) { // the same, for browsers that had no MathML
 			remove(n)
 			return
 		}
@@ -217,6 +234,27 @@ func tidyImage(n *html.Node) {
 		}
 	}
 	setAttr(n, largeKey, to)
+}
+
+// besideMath says whether a formula is right before or after a picture, in the same box. It looks no further: a page can
+// have any number of pictures in one box.
+func besideMath(n *html.Node) bool {
+	before, after := n.PrevSibling, n.NextSibling
+	for range 4 {
+		if before != nil {
+			if find(before, "math") != nil {
+				return true
+			}
+			before = before.PrevSibling
+		}
+		if after != nil {
+			if find(after, "math") != nil {
+				return true
+			}
+			after = after.NextSibling
+		}
+	}
+	return false
 }
 
 // largeKey is the attribute with a larger copy of a picture, for who looks at it alone.
@@ -269,6 +307,12 @@ var gallery = regexp.MustCompile(`(?i)(^|[\s_-])(gallery|galleries|photogrid|ima
 // tidyGallery makes a group of pictures a plain row of figures, each with its words, whatever boxes the page had around
 // them. It leaves alone a part of a page that only has the name: one with more words than pictures.
 func tidyGallery(n *html.Node) {
+	size := 0
+	for range n.Descendants() {
+		if size++; size > largestGallery {
+			return
+		}
+	}
 	all := elements(n, "img")
 	if len(all) < 2 || len(all) > mostPictures || find(n, "table") != nil || slices.ContainsFunc(elements(n, "div"), isGallery) {
 		return
@@ -326,8 +370,9 @@ func tidyGallery(n *html.Node) {
 }
 
 const (
-	mostPictures = 300 // of one gallery
-	mostWords    = 700 // characters, beside a picture of a gallery or around them all
+	mostPictures   = 300    // of one gallery
+	mostWords      = 700    // characters, beside a picture of a gallery or around them all
+	largestGallery = 20_000 // elements and texts in one
 )
 
 func isGallery(n *html.Node) bool {
